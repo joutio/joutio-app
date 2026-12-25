@@ -42,7 +42,13 @@ class SecurityConfiguration {
         browsers.setAllowedHeaders(List.of("*"));
         browsers.setAllowCredentials(true);
         browsers.setMaxAge(Duration.ofHours(1));
+        // Le temps réel s'authentifie au CONNECT STOMP, jamais par un cookie. L'application mobile y envoie comme origine
+        // l'adresse du serveur, que Traefik présente en `wss` : la liste des sites la refuserait.
+        CorsConfiguration socket = new CorsConfiguration();
+        socket.addAllowedOriginPattern("*");
+        socket.setAllowedMethods(List.of("GET"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/ws", socket);
         source.registerCorsConfiguration("/**", browsers);
         return source;
     }

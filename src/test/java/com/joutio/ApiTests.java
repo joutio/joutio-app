@@ -83,4 +83,10 @@ class ApiTests {
         assertThat(preflight("http://localhost:5175")).hasStatusOk().hasHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:5175");
         assertThat(preflight("https://ailleurs.test")).hasStatus(HttpStatus.FORBIDDEN);
     }
+
+    @Test
+    void theMobileAppOpensTheSocketWithAnyOrigin() {
+        // Sans demande de montée en WebSocket, 400 : la requête a passé le filtre CORS, qui répondrait 403.
+        assertThat(mvc.get().uri("/ws").header(HttpHeaders.ORIGIN, "https://api.joutio.test")).hasStatus(HttpStatus.BAD_REQUEST);
+    }
 }
