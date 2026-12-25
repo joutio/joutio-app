@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/joutio/joutio-app/compare/v1.1.0...v1.1.1) (2026-12-25)
+
+### Bug Fixes
+
+* accept any origin on the websocket endpoint ([b4f01ad](https://github.com/joutio/joutio-app/commit/b4f01ad6640db961fcd63ca572ada99d9bdda85f))
+
 ## [1.1.0](https://github.com/joutio/joutio-app/compare/v1.0.0...v1.1.0) (2026-12-25)
 
 ### Features
