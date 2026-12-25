@@ -1,0 +1,118 @@
+package com.joutio.moderation.service;
+
+import lombok.RequiredArgsConstructor;
+import org.jmolecules.ddd.annotation.Service;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.TransientDataAccessException;
+import org.springframework.resilience.annotation.Retryable;
+import org.springframework.transaction.annotation.Transactional;
+import java.time.Clock;
+import java.util.List;
+import java.util.Optional;
+import org.jspecify.annotations.Nullable;
+import com.joutio.shared.exception.Problem;
+import org.springframework.http.HttpStatus;
+import org.jmolecules.ddd.types.Association;
+import org.springframework.modulith.events.ApplicationModuleListener;
+import com.joutio.player.identifier.PlayerIdentifier;
+import com.joutio.game.aggregate.Game;
+import com.joutio.game.identifier.GameIdentifier;
+import com.joutio.game.service.GameService;
+import com.joutio.game.valueobject.GameStatus;
+import com.joutio.identity.aggregate.Account;
+import com.joutio.identity.event.AccountEvent.AccountDeleted;
+import com.joutio.identity.identifier.AccountIdentifier;
+import com.joutio.identity.service.AccountService;
+import com.joutio.moderation.aggregate.ReportedPlayer;
+import com.joutio.moderation.identifier.PlayerReportIdentifier;
+import com.joutio.moderation.identifier.ReportedPlayerIdentifier;
+import com.joutio.moderation.repository.ReportedPlayers;
+import com.joutio.moderation.valueobject.PlayerReportReason;
+import com.joutio.moderation.valueobject.ReportOutcome;
+import com.joutio.moderation.valueobject.ReportStatus;
+import com.joutio.player.service.PlayerService;
+import java.util.Set;
+import org.hibernate.Hibernate;
+
+@Service
+@Transactional
+@Retryable(includes = {TransientDataAccessException.class, DataIntegrityViolationException.class}, delay = 20, jitter = 10)
+@RequiredArgsConstructor
+public class PlayerReportService {
+
+    private final ReportedPlayers reportedPlayers;
+    private final AccountService accounts;
+    private final PlayerService players;
+    private final GameService games;
+    private final Clock clock;
+
+    /** Depuis la fiche d'un joueur, ou depuis une partie finie qui les opposait. */
+    public void report(PlayerIdentifier reporter, PlayerIdentifier target, Set<PlayerReportReason> reasons, @Nullable String comment,
+                       @Nullable GameIdentifier game) {
+        requireReportable(reporter, target);
+        if (game != null) {
+            requireOpponents(game, reporter, target);
+        }
+        ReportedPlayer reported = reportedPlayers.findByPlayer(Association.forId(target)).orElseGet(() -> new ReportedPlayer(target));
+        String pseudonym = players.find(target).map(it -> it.getPseudonym().pseudonym()).orElse(null);
+        reportedPlayers.save(reported.report(reporter, pseudonym, game, reasons, comment, clock.instant()));
+    }
+
+    /** La décision du staff sur un signalement ; {@code thread} désigne le joueur signalé. */
+    public void resolve(ReportedPlayerIdentifier thread, PlayerReportIdentifier report, ReportOutcome outcome, @Nullable String note,
+                        PlayerIdentifier by) {
+        ReportedPlayer reported = reportedPlayers.findById(thread).orElseThrow(ReportedPlayer::reportNotFound);
+        reportedPlayers.save(reported.resolve(report, outcome, by, note, clock.instant()));
+    }
+
+    /** Les signalements qui visent ce joueur. */
+    @Transactional(readOnly = true)
+    public Optional<ReportedPlayer> find(PlayerIdentifier player) {
+        Optional<ReportedPlayer> reported = reportedPlayers.findByPlayer(Association.forId(player));
+        reported.ifPresent(found -> found.getReports().forEach(it -> Hibernate.initialize(it.getReasons())));
+        return reported;
+    }
+
+    @Transactional(readOnly = true)
+    public long openReports() {
+        return reportedPlayers.countReports(ReportStatus.OPEN);
+    }
+
+    /** Ses signalements sont effacés, et ceux qui le visent. */
+    @ApplicationModuleListener
+    void on(AccountDeleted event) {
+        PlayerIdentifier player = new PlayerIdentifier(event.account().id());
+        reportedPlayers.findByPlayer(Association.forId(player)).ifPresent(reportedPlayers::delete);
+        reportedPlayers.findByReporter(Association.forId(player)).forEach(it -> reportedPlayers.save(it.erase(player)));
+    }
+
+    private void requireReportable(PlayerIdentifier reporter, PlayerIdentifier target) {
+        if (target.equals(reporter)) {
+            throw notAllowed("A player cannot report themselves");
+        }
+        AccountIdentifier account = new AccountIdentifier(target.id());
+        if (account.equals(Account.SYSTEM)) {
+            throw new Problem(HttpStatus.FORBIDDEN, "urn:joutio:bff:user:protectedAccount", "The system account cannot be moderated");
+        }
+        Account found = accounts.findAny(account)
+                .orElseThrow(() -> new Problem(HttpStatus.NOT_FOUND, "urn:joutio:user:notFound", "This account does not exist"));
+        if (found.getDeletedAt() != null) {
+            throw new Problem(HttpStatus.BAD_REQUEST, "urn:joutio:bff:userReport:targetDeleted", "The user has deleted their account");
+        }
+    }
+
+    private void requireOpponents(GameIdentifier id, PlayerIdentifier reporter, PlayerIdentifier target) {
+        Game game = games.find(id)
+                .orElseThrow(() -> new Problem(HttpStatus.NOT_FOUND, "urn:joutio:game:notFound", "Cette partie n'existe pas"));
+        if (game.getStatus() != GameStatus.FINISHED) {
+            throw notAllowed("The game is not finished");
+        }
+        if (!game.players().contains(reporter) || !game.players().contains(target)) {
+            throw notAllowed("The reported player was not the opponent in this game");
+        }
+    }
+
+    private static Problem notAllowed(String detail) {
+        return new Problem(HttpStatus.FORBIDDEN, "urn:joutio:bff:user:reportNotAllowed", detail);
+    }
+}

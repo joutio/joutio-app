@@ -1,0 +1,484 @@
+package com.joutio;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.BDDMockito.given;
+
+import com.joutio.game.GameFixtures;
+import com.joutio.identity.aggregate.Account;
+import com.joutio.game.identifier.GameIdentifier;
+import com.joutio.game.service.GameService;
+import com.joutio.game.valueobject.CancelReason;
+import com.joutio.game.valueobject.GameStatus;
+import com.joutio.identity.identifier.AccountIdentifier;
+import com.joutio.identity.service.AccountService;
+import com.joutio.identity.service.MobileTokenService;
+import com.joutio.identity.service.RefreshTokenService;
+import com.joutio.identity.valueobject.Email;
+import com.joutio.identity.valueobject.PremiumSource;
+import com.joutio.identity.valueobject.SuspensionReason;
+import com.joutio.identity.valueobject.TermsVersion;
+import com.joutio.matchmaking.identifier.RoomIdentifier;
+import com.joutio.notification.service.NotificationPreferencesService;
+import com.joutio.notification.valueobject.NotificationCategory;
+import com.joutio.matchmaking.service.RoomService;
+import com.joutio.player.identifier.PlayerIdentifier;
+import com.joutio.progression.service.LockerService;
+import com.joutio.progression.valueobject.Avatar;
+import com.joutio.progression.valueobject.AvatarStyle;
+import com.joutio.topic.identifier.TopicIdentifier;
+import com.joutio.player.service.BlockService;
+import com.joutio.player.service.FollowService;
+import com.joutio.player.service.PlayerService;
+import com.joutio.player.valueobject.Pseudonym;
+import com.joutio.topic.identifier.TopicIdentifier;
+import com.joutio.topic.service.TopicFollowService;
+import com.joutio.topic.service.TopicService;
+import com.joutio.topic.identifier.QuestionIdentifier;
+import com.joutio.topic.service.QuestionService;
+import com.joutio.topic.valueobject.Choice;
+import com.joutio.topic.valueobject.Wording;
+import com.joutio.topic.service.TopicTeamService;
+import com.joutio.topic.valueobject.TeamRole;
+import com.joutio.topic.valueobject.TopicCategory;
+import com.joutio.topic.valueobject.TopicName;
+import com.joutio.shared.valueobject.Language;
+import com.joutio.presence.service.PresenceService;
+import com.joutio.presence.service.VisitService;
+import java.lang.reflect.Type;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.messaging.converter.JacksonJsonMessageConverter;
+import org.springframework.messaging.simp.stomp.ConnectionLostException;
+import org.springframework.messaging.simp.stomp.StompFrameHandler;
+import org.springframework.messaging.simp.stomp.StompHeaders;
+import org.springframework.messaging.simp.stomp.StompSession;
+import org.springframework.messaging.simp.stomp.StompSessionHandlerAdapter;
+import org.springframework.messaging.simp.user.SimpUserRegistry;
+import org.springframework.security.oauth2.jwt.BadJwtException;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.web.socket.WebSocketHttpHeaders;
+import org.springframework.web.socket.client.standard.StandardWebSocketClient;
+import org.springframework.web.socket.messaging.WebSocketStompClient;
+
+/** Le temps réel vu d'un client STOMP, comme le web et le mobile. */
+@Import(TestcontainersConfiguration.class)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "joutio.presence.grace=1s")
+class RealTimeTests {
+
+    @LocalServerPort int port;
+    @MockitoBean JwtDecoder tokens;
+    @Autowired AccountService accounts;
+    @Autowired MobileTokenService mobileTokens;
+    @Autowired RefreshTokenService refreshTokens;
+    @Autowired PlayerService players;
+    @Autowired NotificationPreferencesService notificationSettings;
+    @Autowired LockerService lockers;
+    @Autowired FollowService follows;
+    @Autowired BlockService blocks;
+    @Autowired GameService games;
+    @Autowired TopicFollowService topicFollows;
+    @Autowired TopicService workshop;
+    @Autowired QuestionService workshopQuestions;
+    @Autowired TopicTeamService topicTeam;
+    @Autowired RoomService rooms;
+    @Autowired PresenceService presence;
+    @Autowired VisitService visits;
+    @Autowired SimpUserRegistry connections;
+    @Autowired JdbcClient jdbc;
+    @Autowired TransactionTemplate transactions;
+
+    final PlayerIdentifier ada = new PlayerIdentifier(UUID.randomUUID());
+    final PlayerIdentifier bob = new PlayerIdentifier(UUID.randomUUID());
+
+    @BeforeEach
+    void theTokenIsThePlayer() {
+        accounts.register(new AccountIdentifier(ada.id()), new Email(ada.id() + "@joutio.test"), null);
+        accounts.register(new AccountIdentifier(bob.id()), new Email(bob.id() + "@joutio.test"), null);
+        given(tokens.decode(anyString())).willAnswer(call -> Jwt.withTokenValue("t").header("alg", "none")
+                .subject(call.getArgument(0)).claim("roles", List.of("ROLE_USER")).build());
+    }
+
+    StompSession connect(PlayerIdentifier player) throws Exception {
+        var client = new WebSocketStompClient(new StandardWebSocketClient());
+        client.setMessageConverter(new JacksonJsonMessageConverter());
+        var headers = new StompHeaders();
+        headers.add("Authorization", "Bearer " + player.id());
+        return client.connectAsync("ws://localhost:" + port + "/ws", new WebSocketHttpHeaders(), headers,
+                new StompSessionHandlerAdapter() {}).get(5, TimeUnit.SECONDS);
+    }
+
+    /** Ce que reçoit cet appareil sur une de ses files, une fois l'abonnement connu du serveur. */
+    BlockingQueue<Map<String, Object>> listen(StompSession device, PlayerIdentifier player, String queue) {
+        BlockingQueue<Map<String, Object>> received = new LinkedBlockingQueue<>();
+        long before = subscriptions(player);
+        device.subscribe("/user/queue/" + queue, new StompFrameHandler() {
+            @Override
+            public Type getPayloadType(StompHeaders headers) {
+                return Map.class;
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public void handleFrame(StompHeaders headers, Object payload) {
+                received.add((Map<String, Object>) payload);
+            }
+        });
+        await().atMost(Duration.ofSeconds(3)).until(() -> subscriptions(player) == before + 1);
+        return received;
+    }
+
+    long subscriptions(PlayerIdentifier player) {
+        return connections.findSubscriptions(it -> it.getSession().getUser().getName().equals(player.id().toString())).size();
+    }
+
+    @Test
+    void aSignalLeavesAfterTheCommitAndNeverAfterARollback() throws Exception {
+        StompSession device = connect(bob);
+        var feed = listen(device, bob, "feed");
+        transactions.executeWithoutResult(status -> {
+            blocks.block(bob, new PlayerIdentifier(UUID.randomUUID()));
+            status.setRollbackOnly();
+        });
+        assertThat(feed.poll(700, TimeUnit.MILLISECONDS)).isNull();
+
+        blocks.block(ada, bob);
+        assertThat(feed.poll(3, TimeUnit.SECONDS)).containsEntry("type", "BLOCKS").containsEntry("ids", List.of(ada.id().toString()));
+        blocks.unblock(ada, bob);
+        assertThat(feed.poll(3, TimeUnit.SECONDS)).containsEntry("type", "BLOCKS");
+        device.disconnect();
+    }
+
+    @Test
+    void eachChangeOfTheProfileOrTheAccountSendsItsSignals() throws Exception {
+        AccountIdentifier account = new AccountIdentifier(ada.id());
+        await().atMost(Duration.ofSeconds(3)).until(() -> players.find(ada).isPresent() && players.find(bob).isPresent());
+        StompSession device = connect(ada);
+        var feed = listen(device, ada, "feed");
+
+        accounts.updateBirthDate(account, LocalDate.of(1990, 6, 15));
+        assertSignals(feed, "ACCOUNT");
+        players.updatePseudonym(ada, new Pseudonym("Ada_" + ada.id().toString().substring(0, 8)));
+        assertSignals(feed, "PROFILE");
+        players.updateLanguage(ada, Language.EN);
+        assertSignals(feed, "SETTINGS");
+        follows.follow(ada, bob);
+        assertThat(feed.poll(3, TimeUnit.SECONDS)).containsEntry("type", "FOLLOWS").containsEntry("ids", List.of(bob.id().toString()));
+        accounts.grantPremium(account, PremiumSource.MANUAL, null, Account.SYSTEM);
+        assertSignals(feed, "ACCOUNT", "PROFILE", "LOCKER");
+        accounts.suspend(account, SuspensionReason.SPAM, null, null, Account.SYSTEM);
+        assertSignals(feed, "ACCOUNT", "PROFILE", "NOTIFICATIONS");
+        device.disconnect();
+    }
+
+    /** Les signaux sans identifiant d'un même changement, dans l'ordre d'envoi ou non : le broker ne le garantit pas. */
+    void assertSignals(BlockingQueue<Map<String, Object>> feed, String... types) throws InterruptedException {
+        List<Object> received = new ArrayList<>();
+        for (int i = 0; i < types.length; i++) {
+            Map<String, Object> signal = feed.poll(3, TimeUnit.SECONDS);
+            assertThat(signal).containsEntry("ids", List.of());
+            received.add(signal.get("type"));
+        }
+        assertThat(received).containsExactlyInAnyOrder((Object[]) types);
+    }
+
+    @Test
+    void aNotificationIsPushedWithItsSignal() throws Exception {
+        await().atMost(Duration.ofSeconds(3)).until(() -> players.find(ada).isPresent() && players.find(bob).isPresent());
+        StompSession device = connect(bob);
+        var toasts = listen(device, bob, "notifications");
+        var feed = listen(device, bob, "feed");
+
+        follows.follow(ada, bob);
+
+        Map<String, Object> toast = toasts.poll(3, TimeUnit.SECONDS);
+        assertThat(toast).containsEntry("type", "FOLLOW").containsEntry("read", false);
+        assertThat(toast.get("actor")).asInstanceOf(org.assertj.core.api.InstanceOfAssertFactories.MAP).containsEntry("playerId", ada.id().toString());
+        List<Object> types = new ArrayList<>();
+        types.add(feed.poll(3, TimeUnit.SECONDS).get("type"));
+        types.add(feed.poll(3, TimeUnit.SECONDS).get("type"));
+        assertThat(types).containsExactlyInAnyOrder("FOLLOWS", "NOTIFICATIONS");
+
+        notificationSettings.disable(bob, NotificationCategory.ROOM);
+        assertSignals(feed, "SETTINGS");
+        device.disconnect();
+    }
+
+    @Test
+    void anAvatarChangeSignalsThePlayer() throws Exception {
+        StompSession device = connect(ada);
+        var feed = listen(device, ada, "feed");
+        lockers.wearAvatar(ada, new Avatar(AvatarStyle.BASE, Map.of()));
+        assertSignals(feed, "LOCKER", "PROFILE");
+        lockers.takeOffAvatar(ada);
+        assertSignals(feed, "LOCKER", "PROFILE");
+        device.disconnect();
+    }
+
+    @Test
+    void followingATopicSignalsThePlayer() throws Exception {
+        TopicIdentifier topic = new TopicIdentifier(UUID.randomUUID());
+        StompSession device = connect(ada);
+        var feed = listen(device, ada, "feed");
+        topicFollows.follow(ada, topic);
+        assertThat(feed.poll(3, TimeUnit.SECONDS)).containsEntry("type", "FOLLOWED_TOPICS").containsEntry("ids", List.of(topic.id().toString()));
+        topicFollows.unfollow(ada, topic);
+        assertThat(feed.poll(3, TimeUnit.SECONDS)).containsEntry("type", "FOLLOWED_TOPICS");
+        device.disconnect();
+    }
+
+    @Test
+    void aTopicChangeSignalsItsTeam() throws Exception {
+        accounts.grantPremium(new AccountIdentifier(ada.id()), PremiumSource.MANUAL, null, Account.SYSTEM);
+        StompSession device = connect(bob);
+        var feed = listen(device, bob, "feed");
+        TopicIdentifier topic = workshop.create(ada, Map.of(Language.FR, new TopicName("Histoire")), null, TopicCategory.HISTORY, null);
+        topicTeam.add(topic, ada, bob, TeamRole.WRITER);
+        assertThat(feed.poll(3, TimeUnit.SECONDS)).containsEntry("type", "WORKSHOP").containsEntry("ids", List.of(topic.id().toString()));
+        workshop.rename(topic, ada, Language.FR, new TopicName("Géographie"));
+        assertThat(feed.poll(3, TimeUnit.SECONDS)).containsEntry("type", "WORKSHOP");
+        topicTeam.remove(topic, ada, bob);
+        assertThat(feed.poll(3, TimeUnit.SECONDS)).containsEntry("type", "WORKSHOP");
+        workshop.rename(topic, ada, Language.FR, new TopicName("Histoire"));
+        assertThat(feed.poll(700, TimeUnit.MILLISECONDS)).isNull();
+        device.disconnect();
+    }
+
+    @Test
+    void aQuestionChangeSignalsTheTeam() throws Exception {
+        TopicIdentifier topic = workshop.create(ada, Map.of(Language.FR, new TopicName("Histoire")), null, TopicCategory.HISTORY, null);
+        StompSession device = connect(ada);
+        var feed = listen(device, ada, "feed");
+        QuestionIdentifier question = workshopQuestions.create(topic, ada,
+                Map.of(Language.FR, new Wording("?", "a", "b", "c", "d", null)), Choice.A, null);
+        assertThat(feed.poll(3, TimeUnit.SECONDS)).containsEntry("type", "WORKSHOP").containsEntry("ids", List.of(topic.id().toString()));
+        workshopQuestions.approve(question, ada);
+        assertThat(feed.poll(3, TimeUnit.SECONDS)).containsEntry("type", "WORKSHOP");
+        workshopQuestions.delete(question, ada);
+        assertThat(feed.poll(3, TimeUnit.SECONDS)).containsEntry("type", "WORKSHOP");
+        device.disconnect();
+    }
+
+    @Test
+    void aSignalReachesEveryDeviceOfThePlayer() throws Exception {
+        StompSession phone = connect(bob);
+        StompSession laptop = connect(bob);
+        var onPhone = listen(phone, bob, "feed");
+        var onLaptop = listen(laptop, bob, "feed");
+        blocks.block(ada, bob);
+        assertThat(onPhone.poll(3, TimeUnit.SECONDS)).isNotNull().containsEntry("type", "BLOCKS");
+        assertThat(onLaptop.poll(3, TimeUnit.SECONDS)).isNotNull().containsEntry("type", "BLOCKS");
+        phone.disconnect();
+        laptop.disconnect();
+    }
+
+    @Test
+    void aCountedDuelSignalsBothPlayers() throws Exception {
+        StompSession adasDevice = connect(ada);
+        StompSession bobsDevice = connect(bob);
+        var onAda = listen(adasDevice, ada, "feed");
+        var onBob = listen(bobsDevice, bob, "feed");
+        GameIdentifier game = games.create(GameFixtures.PLAYED, GameFixtures.opponents(ada, bob), GameFixtures.questions());
+        games.forfeit(game, bob);
+        assertGameReward(onAda, game);
+        assertGameReward(onBob, game);
+        adasDevice.disconnect();
+        bobsDevice.disconnect();
+    }
+
+    void assertGameReward(BlockingQueue<Map<String, Object>> feed, GameIdentifier game) {
+        await().atMost(Duration.ofSeconds(5)).until(() -> feed.stream().anyMatch(it -> it.get("type").equals("GAME_REWARD") && it.get("ids").equals(List.of(game.id().toString()))));
+    }
+
+    @Test
+    void enteringARoomSignalsTheOtherPlayer() throws Exception {
+        await().atMost(Duration.ofSeconds(3)).until(() -> players.find(ada).isPresent() && players.find(bob).isPresent());
+        TopicIdentifier topic = new TopicIdentifier(UUID.randomUUID());
+        jdbc.sql("insert into topic (id, creator, category, search_text, official, closed, updated_by, status, plays, created_at, updated_at, version) values (?, ?, 'HISTORY', '', false, false, ?, 'PUBLISHED', 0, now(), now(), 0)").params(topic.id(), ada.id(), ada.id()).update();
+        jdbc.sql("insert into topic_names (topic_id, language, name) values (?, 'FR', 'Histoire')").param(topic.id()).update();
+        RoomIdentifier room = rooms.share(ada, topic);
+        StompSession device = connect(ada);
+        var feed = listen(device, ada, "feed");
+        rooms.enter(room, bob);
+        assertThat(feed.poll(3, TimeUnit.SECONDS)).containsEntry("type", "ROOMS").containsEntry("ids", List.of(room.id().toString()));
+        device.disconnect();
+    }
+
+    @Test
+    void aSignalLeavesNoTraceInTheRegistry() {
+        blocks.block(ada, bob);
+        assertThat(jdbc.sql("select count(*) from event_publication where listener_id like 'com.joutio.screen.%'").query(Long.class).single()).isZero();
+    }
+
+    @Test
+    void eachChangeOfADuelIsPushedToItsTwoPlayersOnly() throws Exception {
+        PlayerIdentifier eve = new PlayerIdentifier(UUID.randomUUID());
+        accounts.register(new AccountIdentifier(eve.id()), new Email(eve.id() + "@joutio.test"), null);
+        StompSession adasDevice = connect(ada);
+        StompSession bobsDevice = connect(bob);
+        StompSession evesDevice = connect(eve);
+        var seenByAda = listen(adasDevice, ada, "games");
+        var seenByBob = listen(bobsDevice, bob, "games");
+        var seenByEve = listen(evesDevice, eve, "games");
+
+        GameIdentifier game = games.create(GameFixtures.PLAYED, GameFixtures.opponents(ada, bob), GameFixtures.questions());
+        assertThat(seenByAda.poll(3, TimeUnit.SECONDS)).containsEntry("gameId", game.id().toString()).containsEntry("status", "IN_PROGRESS");
+        assertThat(seenByBob.poll(3, TimeUnit.SECONDS)).containsEntry("gameId", game.id().toString());
+        games.forfeit(game, bob);
+        Map<String, Object> last = seenByAda.poll(3, TimeUnit.SECONDS);
+        assertThat(last).containsEntry("status", "FINISHED").containsEntry("forfeiterId", bob.id().toString());
+        assertThat((Integer) last.get("version")).isPositive();
+        assertThat(seenByEve.poll(300, TimeUnit.MILLISECONDS)).isNull();
+        List.of(adasDevice, bobsDevice, evesDevice).forEach(StompSession::disconnect);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void aPlayerReadsTheDuelInTheirLanguage() throws Exception {
+        await().atMost(Duration.ofSeconds(3)).until(() -> players.find(ada).isPresent() && players.find(bob).isPresent());
+        players.updateLanguage(bob, Language.EN);
+        StompSession adasDevice = connect(ada);
+        StompSession bobsDevice = connect(bob);
+        var seenByAda = listen(adasDevice, ada, "games");
+        var seenByBob = listen(bobsDevice, bob, "games");
+        GameIdentifier game = games.create(GameFixtures.PLAYED, GameFixtures.opponents(ada, bob), GameFixtures.illustratedQuestions());
+        assertThat(firstQuestion(seenByAda)).containsEntry("text", "Question 1");
+        assertThat(firstQuestion(seenByBob)).containsEntry("text", "English 1");
+        games.cancel(game, CancelReason.PLAYER_CANCELLED);
+        List.of(adasDevice, bobsDevice).forEach(StompSession::disconnect);
+    }
+
+    /** La question de la première manche, dès qu'un état poussé la montre. */
+    @SuppressWarnings("unchecked")
+    Map<String, Object> firstQuestion(BlockingQueue<Map<String, Object>> duel) throws InterruptedException {
+        while (true) {
+            Map<String, Object> state = duel.poll(10, TimeUnit.SECONDS);
+            assertThat(state).isNotNull();
+            Object question = ((List<Map<String, Object>>) state.get("rounds")).getFirst().get("question");
+            if (question != null) {
+                return (Map<String, Object>) question;
+            }
+        }
+    }
+
+    /** Un appareil n'écoute que ses propres files, et n'envoie rien. */
+    @ParameterizedTest
+    @ValueSource(strings = {"/queue/**", "/queue/feed", "/user/topic/feed"})
+    void listeningToSomeoneElseClosesTheConnection(String destination) throws Exception {
+        StompSession device = connect(ada);
+        device.subscribe(destination, new StompSessionHandlerAdapter() {});
+        await().atMost(Duration.ofSeconds(3)).until(() -> !device.isConnected());
+        StompSession other = connect(ada);
+        other.send("/user/" + bob.id() + "/queue/feed", Map.of("type", "GAMES", "ids", List.of()));
+        await().atMost(Duration.ofSeconds(3)).until(() -> !other.isConnected());
+    }
+
+    @Test
+    void anExpiredTokenClosesTheConnection() {
+        given(tokens.decode(ada.id().toString())).willThrow(new BadJwtException("expired"));
+        assertThatThrownBy(() -> connect(ada)).hasCauseInstanceOf(ConnectionLostException.class);
+        assertThat(presence.online(ada)).isFalse();
+    }
+
+    void assertClosed(StompSession... devices) {
+        for (StompSession device : devices) {
+            await().atMost(Duration.ofSeconds(8)).until(() -> !device.isConnected());
+        }
+    }
+
+    @Test
+    void aSuspensionClosesEveryConnectionAndRefusesTheNextOne() throws Exception {
+        StompSession phone = connect(ada);
+        StompSession laptop = connect(ada);
+        StompSession other = connect(bob);
+        accounts.suspend(new AccountIdentifier(ada.id()), SuspensionReason.SPAM, null, null, Account.SYSTEM);
+        assertClosed(phone, laptop);
+        assertThat(other.isConnected()).isTrue();
+        assertThatThrownBy(() -> connect(ada)).hasCauseInstanceOf(ConnectionLostException.class);
+        other.disconnect();
+    }
+
+    @Test
+    void aDeletedAccountIsDisconnectedAndLeavesNoVisit() throws Exception {
+        StompSession device = connect(ada);
+        accounts.delete(new AccountIdentifier(ada.id()));
+        assertClosed(device);
+        assertThatThrownBy(() -> connect(ada)).hasCauseInstanceOf(ConnectionLostException.class);
+        Thread.sleep(1500);
+        assertThat(visits.lastSeenAt(ada)).isEmpty();
+    }
+
+    @Test
+    void loggingOutClosesTheConnection() throws Exception {
+        AccountIdentifier account = new AccountIdentifier(ada.id());
+        accounts.updateBirthDate(account, LocalDate.of(1990, 6, 15));
+        accounts.acceptTerms(account, new TermsVersion("2026-11-15"));
+        String refresh = mobileTokens.issue(new AccountIdentifier(ada.id())).getRefreshToken().getToken().getTokenValue();
+        StompSession device = connect(ada);
+        refreshTokens.revoke(refresh);
+        assertClosed(device);
+    }
+
+    @Test
+    void theConnectionEndsWithItsToken() throws Exception {
+        given(tokens.decode(ada.id().toString())).willAnswer(call -> Jwt.withTokenValue("t").header("alg", "none")
+                .subject(ada.id().toString()).issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(2)).build());
+        StompSession device = connect(ada);
+        assertThat(device.isConnected()).isTrue();
+        assertClosed(device);
+    }
+
+    @Test
+    void aPlayerIsOfflineOnlyAfterTheGrace() throws Exception {
+        StompSession device = connect(ada);
+        await().atMost(Duration.ofSeconds(3)).until(() -> presence.online(ada));
+        device.disconnect();
+        Thread.sleep(500);
+        assertThat(visits.lastSeenAt(ada)).isEmpty();
+        await().atMost(Duration.ofSeconds(3)).until(() -> visits.lastSeenAt(ada).isPresent());
+        assertThat(presence.online(ada)).isFalse();
+    }
+
+    @Test
+    void aQuickReconnectionGoesUnnoticed() throws Exception {
+        connect(bob).disconnect();
+        StompSession back = connect(bob);
+        Thread.sleep(1500);
+        assertThat(visits.lastSeenAt(bob)).isEmpty();
+        back.disconnect();
+    }
+
+    @Test
+    void leavingADuelForfeitsItButABriefCutDoesNot() throws Exception {
+        GameIdentifier game = games.create(GameFixtures.PLAYED, GameFixtures.opponents(ada, bob), GameFixtures.questions());
+        connect(ada).disconnect();
+        StompSession back = connect(ada);
+        Thread.sleep(1500);
+        assertThat(games.find(game).orElseThrow().getStatus()).isEqualTo(GameStatus.IN_PROGRESS);
+        back.disconnect();
+        await().atMost(Duration.ofSeconds(4)).until(() -> games.find(game).orElseThrow().getStatus() == GameStatus.FINISHED);
+        assertThat(games.find(game).orElseThrow().getWinner().getId()).isEqualTo(bob);
+    }
+}

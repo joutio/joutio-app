@@ -1,0 +1,214 @@
+package com.joutio.screen.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+
+import com.joutio.TestcontainersConfiguration;
+import com.joutio.game.service.GameService;
+import com.joutio.game.valueobject.Opponents;
+import com.joutio.game.valueobject.PlayedTopic;
+import com.joutio.identity.aggregate.Account;
+import com.joutio.identity.identifier.AccountIdentifier;
+import com.joutio.identity.service.AccountService;
+import com.joutio.identity.valueobject.Email;
+import com.joutio.identity.valueobject.PremiumSource;
+import com.joutio.player.identifier.PlayerIdentifier;
+import com.joutio.player.service.PlayerService;
+import com.joutio.shared.valueobject.Language;
+import com.joutio.topic.identifier.TopicIdentifier;
+import com.joutio.topic.service.QuestionService;
+import com.joutio.topic.valueobject.QuestionStatus;
+import com.joutio.topic.valueobject.TopicCategory;
+import com.joutio.topic.valueobject.TopicName;
+import com.jayway.jsonpath.JsonPath;
+import java.io.UnsupportedEncodingException;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.web.servlet.assertj.MockMvcTester;
+import org.springframework.test.web.servlet.assertj.MvcTestResult;
+
+/** La modération vue d'un client HTTP : signaler, lire les files, décider. */
+@Import(TestcontainersConfiguration.class)
+@SpringBootTest
+@AutoConfigureMockMvc
+class ModerationScreensTests {
+
+    @Autowired MockMvcTester mvc;
+    @Autowired AccountService accounts;
+    @Autowired PlayerService players;
+    @Autowired GameService games;
+    @Autowired QuestionService questions;
+
+    final UUID ada = UUID.randomUUID();
+    final UUID bob = UUID.randomUUID();
+    String topic;
+    String question;
+    UUID game;
+
+    @BeforeEach
+    void aPlayedQuestion() throws Exception {
+        for (UUID player : new UUID[] {ada, bob}) {
+            accounts.register(new AccountIdentifier(player), new Email(player + "@joutio.test"), null);
+            await().atMost(Duration.ofSeconds(5)).until(() -> players.find(new PlayerIdentifier(player)).isPresent());
+        }
+        accounts.grantPremium(new AccountIdentifier(ada), PremiumSource.MANUAL, null, Account.SYSTEM);
+        accounts.grantStaff(new AccountIdentifier(ada));
+        topic = read(call(ada, HttpMethod.POST, "/api/topics",
+                "{\"names\":{\"fr\":\"Signalés\"},\"description\":null,\"category\":\"GENERAL\",\"bannerUrl\":null}"), "$.topicId");
+        String content = "{\"text\":\"Capitale ?\",\"answers\":{\"A\":\"Paris\",\"B\":\"Lyon\",\"C\":\"Lille\",\"D\":\"Nice\"},\"imageAlt\":null}";
+        for (int i = 0; i < 7; i++) {
+            String id = read(call(ada, HttpMethod.POST, "/api/topics/{id}/questions",
+                    "{\"contents\":{\"fr\":" + content + "},\"correctAnswer\":\"A\",\"imageUrl\":null}", topic), "$.questionId");
+            if (read(call(ada, HttpMethod.GET, "/api/screens/workshop/{t}/questions/{q}", null, topic, id), "$.status").equals("PENDING")) {
+                call(ada, HttpMethod.PUT, "/api/questions/{id}/approval", null, id);
+            }
+        }
+        TopicIdentifier id = new TopicIdentifier(UUID.fromString(topic));
+        var approved = questions.identifiers(QuestionStatus.APPROVED);
+        var played = List.copyOf(questions.byId(approved).values().stream().filter(it -> it.getTopic().pointsTo(id)).toList());
+        game = games.create(new PlayedTopic(new TopicIdentifier(UUID.fromString(topic)), Map.of(Language.FR, new TopicName("Signalés")),
+                        TopicCategory.GENERAL, null, null, false, Set.of()),
+                new Opponents(new PlayerIdentifier(bob), new PlayerIdentifier(ada), 1200, 1200, null), played).id();
+        games.forfeit(new com.joutio.game.identifier.GameIdentifier(game), new PlayerIdentifier(ada));
+        question = played.getFirst().getId().id().toString();
+    }
+
+    @Test
+    void theTeamNeverSeesWhoReported() throws Exception {
+        report();
+
+        MvcTestResult queue = call(ada, HttpMethod.GET, "/api/screens/workshop/{t}/moderation", null, topic);
+        assertThat(queue).hasStatusOk();
+        assertThat(read(queue, "$.reported[0].openReports")).isEqualTo("1");
+        assertThat(read(queue, "$.reported[0].reasons[0].reason")).isEqualTo("ANSWERS");
+        MvcTestResult screen = call(ada, HttpMethod.GET, "/api/screens/workshop/{t}/questions/{q}/reports", null, topic, question);
+        assertThat(screen).hasStatusOk();
+        assertThat(read(screen, "$.open[0].comment")).isEqualTo("faux");
+        String reportId = read(screen, "$.open[0].reportId");
+        MvcTestResult highlighted = call(ada, HttpMethod.GET, "/api/screens/workshop/reports/{r}", null, reportId);
+        assertThat(read(highlighted, "$.highlight")).isEqualTo(reportId);
+        assertThat(screen).bodyJson().extractingPath("$.reported").isNull();
+        for (MvcTestResult read : new MvcTestResult[] {queue, screen, highlighted}) {
+            assertThat(read.getResponse().getContentAsString()).doesNotContain(bob.toString(), "reporter");
+        }
+        assertThat(call(bob, HttpMethod.GET, "/api/screens/workshop/{t}/moderation", null, topic)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(call(ada, HttpMethod.GET, "/api/screens/workshop/reports/{r}", null, UUID.randomUUID())).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void theWorkshopCountsWhatWaitsUntilTheManagerCloses() throws Exception {
+        report();
+        await().untilAsserted(() -> assertThat(read(call(ada, HttpMethod.GET, "/api/screens/workshop", null), "$.todo[0].todo"))
+                .isEqualTo("1"));
+        assertThat(read(call(ada, HttpMethod.GET, "/api/screens/workshop/{t}", null, topic), "$.moderationTodo")).isEqualTo("1");
+
+        assertThat(call(ada, HttpMethod.PUT, "/api/questions/{q}/reports/closure", "{\"outcome\":\"DISMISSED\",\"note\":null}", question))
+                .hasStatus(HttpStatus.NO_CONTENT);
+
+        MvcTestResult screen = call(ada, HttpMethod.GET, "/api/screens/workshop/{t}/questions/{q}/reports", null, topic, question);
+        String closed = read(admin(HttpMethod.GET, "/api/admin/questions/{q}", null, question), "$.reports[0].report.report.reportId");
+        assertThat(read(call(ada, HttpMethod.GET, "/api/screens/workshop/reports/{r}", null, closed), "$.highlight")).isEqualTo(closed);
+        assertThat(read(screen, "$.open.length()")).isEqualTo("0");
+        assertThat(read(screen, "$.history.lastOutcome")).isEqualTo("DISMISSED");
+        assertThat(read(call(ada, HttpMethod.GET, "/api/screens/workshop", null), "$.todo.length()")).isEqualTo("0");
+    }
+
+    @Test
+    void theStaffReadsTheReporterInTheConsole() throws Exception {
+        report();
+
+        MvcTestResult dossier = admin(HttpMethod.GET, "/api/admin/questions/{q}", null, question);
+        assertThat(dossier).hasStatusOk();
+        assertThat(read(dossier, "$.reports[0].report.reporterId")).isEqualTo(bob.toString());
+        assertThat(read(dossier, "$.reports[0].reporter.playerId")).isEqualTo(bob.toString());
+        assertThat(read(dossier, "$.reports[0].report.report.snapshot.contents.fr.text")).isEqualTo("Capitale ?");
+        assertThat(read(dossier, "$.question.question.totalReportCount")).isEqualTo("1");
+        MvcTestResult queue = admin(HttpMethod.GET, "/api/admin/question-reports?topicId={t}&sort=MOST_REPORTS", null, topic);
+        assertThat(read(queue, "$.content[0].question.questionId")).isEqualTo(question);
+        assertThat(read(admin(HttpMethod.GET, "/api/admin/question-reports?topicId={t}", null, topic), "$.totalElements")).isEqualTo("1");
+        assertThat(read(admin(HttpMethod.GET, "/api/admin/question-reports?topicId={t}&suspendedOnly=true", null, topic), "$.totalElements"))
+                .isEqualTo("0");
+        assertThat(read(admin(HttpMethod.GET, "/api/admin/questions?topicId={t}&reportedOnly=true", null, topic), "$.totalElements"))
+                .isEqualTo("1");
+        assertThat(admin(HttpMethod.GET, "/api/admin/question-reports/stats", null)).hasStatusOk();
+        assertThat(call(bob, HttpMethod.GET, "/api/admin/question-reports", null)).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
+    void theStaffResolvesAReportedPlayer() throws Exception {
+        assertThat(call(bob, HttpMethod.POST, "/api/players/{p}/reports",
+                "{\"reasons\":[\"SPAM\"],\"comment\":null,\"gameId\":\"" + game + "\"}", ada)).hasStatus(HttpStatus.NO_CONTENT);
+        await().untilAsserted(() -> assertThat(accounts.find(new AccountIdentifier(ada)).orElseThrow().getOpenReports()).isOne());
+
+        MvcTestResult queue = admin(HttpMethod.GET, "/api/admin/user-reports", null);
+        assertThat(queue).hasStatusOk();
+        assertThat(read(queue, "$.content[0].account.userId")).isEqualTo(ada.toString());
+        assertThat(read(queue, "$.content[0].account.openReports")).isEqualTo("1");
+        assertThat(read(queue, "$.content[0].player.playerId")).isEqualTo(ada.toString());
+        assertThat(admin(HttpMethod.GET, "/api/admin/user-reports/stats", null)).hasStatusOk();
+        assertThat(call(bob, HttpMethod.GET, "/api/admin/user-reports", null)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(admin(HttpMethod.PUT, "/api/admin/user-report-threads/{t}/reports/{r}/resolution", "{\"resolution\":\"RESOLVED\"}",
+                UUID.randomUUID(), UUID.randomUUID())).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void anyoneSendsANoticeAndTheStaffDecides() throws Exception {
+        String notice = "{\"name\":\"Ana\",\"email\":\"ana@example.test\",\"quality\":\"THIRD_PARTY\",\"contentUrl\":\"https://joutio.com/x\","
+                + "\"category\":\"COPYRIGHT\",\"description\":\"Cette image est la mienne, sans droit.\",\"goodFaith\":true}";
+        var sent = mvc.method(HttpMethod.POST).uri("/api/public/content-notices").header("X-Forwarded-For", UUID.randomUUID().toString())
+                .contentType(MediaType.APPLICATION_JSON).content(notice).exchange();
+        assertThat(sent).hasStatus(HttpStatus.ACCEPTED);
+        String id = read(sent, "$.id");
+        assertThat(mvc.method(HttpMethod.POST).uri("/api/public/content-notices").contentType(MediaType.APPLICATION_JSON)
+                .content(notice.replace("\"Ana\"", "\"\"")).exchange())
+                .hasStatus(HttpStatus.BAD_REQUEST).bodyJson().extractingPath("$.type").isEqualTo("urn:joutio:bff:notice:invalid");
+
+        assertThat(admin(HttpMethod.POST, "/api/admin/content-notices/{id}/decision",
+                "{\"decision\":\"REJECTED\",\"reason\":\"Non\"}", id)).hasStatusOk().bodyJson().extractingPath("$.status")
+                .isEqualTo("REJECTED");
+        assertThat(admin(HttpMethod.GET, "/api/admin/content-notices?status=REJECTED", null)).hasStatusOk();
+        assertThat(admin(HttpMethod.GET, "/api/admin/content-notices/summary", null)).hasStatusOk();
+        assertThat(call(bob, HttpMethod.GET, "/api/admin/content-notices", null)).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    private void report() {
+        assertThat(call(bob, HttpMethod.POST, "/api/questions/{q}/reports",
+                "{\"gameId\":\"" + game + "\",\"reasons\":[\"ANSWERS\"],\"comment\":\"faux\",\"language\":\"fr\"}", question))
+                .hasStatus(HttpStatus.NO_CONTENT);
+    }
+
+    private MvcTestResult call(UUID me, HttpMethod method, String path, String body, Object... variables) {
+        var request = mvc.method(method).uri(path, variables).with(jwt().jwt(it -> it.subject(me.toString())));
+        if (body != null) {
+            request.contentType(MediaType.APPLICATION_JSON).content(body);
+        }
+        return request.exchange();
+    }
+
+    private MvcTestResult admin(HttpMethod method, String path, String body, Object... variables) {
+        var request = mvc.method(method).uri(path, variables)
+                .with(jwt().jwt(it -> it.subject(ada.toString())).authorities(new SimpleGrantedAuthority("ROLE_ADMIN")));
+        if (body != null) {
+            request.contentType(MediaType.APPLICATION_JSON).content(body);
+        }
+        return request.exchange();
+    }
+
+    private static String read(MvcTestResult result, String path) throws UnsupportedEncodingException {
+        return JsonPath.read(result.getResponse().getContentAsString(), path).toString();
+    }
+}

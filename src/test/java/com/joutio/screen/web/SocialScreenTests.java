@@ -1,0 +1,56 @@
+package com.joutio.screen.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import com.joutio.player.identifier.PlayerIdentifier;
+import org.junit.jupiter.api.Test;
+import tools.jackson.databind.JsonNode;
+
+class SocialScreenTests extends PlayersScreenTestSupport {
+
+    @Test
+    void aFollowIsVisibleAtOnce() throws Exception {
+        PlayerIdentifier ada = player();
+        String pseudonym = unique("Bob");
+        PlayerIdentifier bob = player(pseudonym);
+        follows.follow(ada, bob);
+
+        JsonNode social = screen(ada, "social");
+
+        assertThat(social.path("tab").asString()).isEqualTo("FOLLOWING");
+        assertThat(social.path("following").asInt()).isEqualTo(1);
+        assertThat(social.path("followers").asInt()).isZero();
+        JsonNode row = social.path("players").path("content").path(0);
+        assertThat(row.path("player").path("pseudonym").asString()).isEqualTo(pseudonym);
+        assertThat(row.path("presence").asString()).isEqualTo("OFFLINE");
+    }
+
+    @Test
+    void theFollowersTabListsTheLatestFirstWithBothCounts() throws Exception {
+        PlayerIdentifier ada = player();
+        PlayerIdentifier first = player();
+        PlayerIdentifier second = player();
+        follows.follow(first, ada);
+        follows.follow(second, ada);
+        follows.follow(ada, first);
+
+        JsonNode social = screen(ada, "social?tab=FOLLOWERS&size=1");
+
+        assertThat(social.path("followers").asInt()).isEqualTo(2);
+        assertThat(social.path("following").asInt()).isEqualTo(1);
+        assertThat(social.path("players").path("totalElements").asInt()).isEqualTo(2);
+        assertThat(social.path("players").path("content").path(0).path("player").path("playerId").asString())
+                .isEqualTo(second.id().toString());
+    }
+
+    @Test
+    void aFollowedPlayerWithoutProfileIsLeftOut() throws Exception {
+        PlayerIdentifier ada = player();
+        PlayerIdentifier gone = player();
+        follows.follow(ada, gone);
+        jdbc.sql("delete from player where id = ?").param(gone.id()).update();
+
+        assertThat(screen(ada, "social").path("players").path("content")).isEmpty();
+    }
+}

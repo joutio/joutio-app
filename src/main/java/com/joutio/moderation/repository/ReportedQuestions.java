@@ -1,0 +1,49 @@
+package com.joutio.moderation.repository;
+
+import com.joutio.moderation.aggregate.ReportedQuestion;
+import com.joutio.moderation.identifier.QuestionReportIdentifier;
+import com.joutio.moderation.identifier.ReportedQuestionIdentifier;
+import com.joutio.moderation.valueobject.ReportStatus;
+import com.joutio.player.aggregate.Player;
+import com.joutio.player.identifier.PlayerIdentifier;
+import com.joutio.topic.aggregate.Question;
+import com.joutio.topic.aggregate.Topic;
+import com.joutio.topic.identifier.QuestionIdentifier;
+import com.joutio.topic.identifier.TopicIdentifier;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import org.jmolecules.ddd.types.Association;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.Repository;
+
+public interface ReportedQuestions extends Repository<ReportedQuestion, ReportedQuestionIdentifier>, JpaSpecificationExecutor<ReportedQuestion> {
+
+    ReportedQuestion save(ReportedQuestion reported);
+
+    void delete(ReportedQuestion reported);
+
+    Optional<ReportedQuestion> findByQuestion(Association<Question, QuestionIdentifier> question);
+
+    List<ReportedQuestion> findByQuestionIn(Collection<Association<Question, QuestionIdentifier>> questions);
+
+    List<ReportedQuestion> findByTopic(Association<Topic, TopicIdentifier> topic);
+
+    List<ReportedQuestion> findByAuthor(Association<Player, PlayerIdentifier> author);
+
+    @Query("select distinct q from ReportedQuestion q join q.reports r where r.reporter = :reporter")
+    List<ReportedQuestion> findByReporter(Association<Player, PlayerIdentifier> reporter);
+
+    @Query("select q from ReportedQuestion q join q.reports r where r.id = :report")
+    Optional<ReportedQuestion> findByReport(QuestionReportIdentifier report);
+
+    @Query("select q from ReportedQuestion q where q.reports is not empty")
+    List<ReportedQuestion> findAllReported();
+
+    @Query("select count(r) from ReportedQuestion q join q.reports r where r.status = :status")
+    long countReports(ReportStatus status);
+
+    @Query("select count(distinct q.id) from ReportedQuestion q join q.reports r where r.status = :status")
+    long countQuestions(ReportStatus status);
+}

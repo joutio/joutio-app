@@ -1,0 +1,31 @@
+package com.joutio.screen.view;
+
+import com.joutio.game.aggregate.Game;
+import com.joutio.game.identifier.GameIdentifier;
+import com.joutio.game.valueobject.CancelReason;
+import com.joutio.game.valueobject.GameStatus;
+import com.joutio.game.valueobject.Seat;
+import com.joutio.player.aggregate.Player;
+import com.joutio.player.identifier.PlayerIdentifier;
+import com.joutio.shared.valueobject.Language;
+import java.time.Instant;
+import java.util.List;
+import org.jmolecules.ddd.types.Association;
+import org.jspecify.annotations.Nullable;
+
+/** Ce qui bouge dans un duel, vu par le lecteur et poussé en entier : le client garde la plus haute {@code version}. */
+public record DuelState(GameIdentifier gameId, GameStatus status, @Nullable Instant startedAt, @Nullable Instant firstRoundAt, @Nullable Instant endedAt,
+                        @Nullable PlayerIdentifier winnerId, @Nullable PlayerIdentifier forfeiterId, @Nullable CancelReason cancelReason,
+                        int myScore, int opponentScore, List<DuelRound> rounds, long version) {
+
+    public static DuelState of(Game game, PlayerIdentifier reader, Language language) {
+        Seat me = game.seatOf(reader);
+        return new DuelState(game.getId(), game.getStatus(), game.getCreatedAt(), game.getFirstRoundAt(), game.getEndedAt(),
+                idOf(game.getWinner()), idOf(game.getForfeiter()), game.getCancelReason(), game.score(me), game.score(me.other()),
+                game.getRounds().stream().map(it -> DuelRound.of(it, me, language)).toList(), game.getVersion());
+    }
+
+    private static @Nullable PlayerIdentifier idOf(@Nullable Association<Player, PlayerIdentifier> player) {
+        return player == null ? null : player.getId();
+    }
+}

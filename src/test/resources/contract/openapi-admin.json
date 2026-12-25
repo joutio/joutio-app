@@ -1,0 +1,4001 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "OpenAPI definition",
+    "version": "v0"
+  },
+  "servers": [
+    {
+      "url": "http://localhost",
+      "description": "Generated server url"
+    }
+  ],
+  "paths": {
+    "/api/questions/{questionId}/resubmission": {
+      "put": {
+        "tags": [
+          "question-workshop-controller"
+        ],
+        "operationId": "resubmit",
+        "parameters": [
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/questions/{questionId}/reports/closure": {
+      "put": {
+        "tags": [
+          "question-workshop-controller"
+        ],
+        "operationId": "closeReports",
+        "parameters": [
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseOpenQuestionReportsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/questions/{questionId}/rejection": {
+      "put": {
+        "tags": [
+          "question-workshop-controller"
+        ],
+        "operationId": "reject",
+        "parameters": [
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectQuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/questions/{questionId}/reinstatement": {
+      "put": {
+        "tags": [
+          "question-workshop-controller"
+        ],
+        "operationId": "reinstate",
+        "parameters": [
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReinstateQuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/questions/{questionId}/image": {
+      "put": {
+        "tags": [
+          "question-workshop-controller"
+        ],
+        "operationId": "image",
+        "parameters": [
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateQuestionImageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "question-workshop-controller"
+        ],
+        "operationId": "clearImage",
+        "parameters": [
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/questions/{questionId}/correct-answer": {
+      "put": {
+        "tags": [
+          "question-workshop-controller"
+        ],
+        "operationId": "correctAnswer",
+        "parameters": [
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateQuestionCorrectAnswerRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/questions/{questionId}/contents/{language}": {
+      "put": {
+        "tags": [
+          "question-workshop-controller"
+        ],
+        "operationId": "content",
+        "parameters": [
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "language",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "fr",
+                "en"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateQuestionContentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/questions/{questionId}/archive": {
+      "put": {
+        "tags": [
+          "question-workshop-controller"
+        ],
+        "operationId": "archive",
+        "parameters": [
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArchiveQuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "question-workshop-controller"
+        ],
+        "operationId": "restore",
+        "parameters": [
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/questions/{questionId}/approval": {
+      "put": {
+        "tags": [
+          "question-workshop-controller"
+        ],
+        "operationId": "approve",
+        "parameters": [
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/users/{userId}/suspension": {
+      "put": {
+        "tags": [
+          "admin-user-controller"
+        ],
+        "operationId": "suspend",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuspendUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/users/{userId}/reinstatement": {
+      "put": {
+        "tags": [
+          "admin-user-controller"
+        ],
+        "operationId": "reinstate_1",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReinstateUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/users/{userId}/premium": {
+      "put": {
+        "tags": [
+          "admin-user-controller"
+        ],
+        "operationId": "grantPremium",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantPremiumRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin-user-controller"
+        ],
+        "operationId": "revokePremium",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/user-report-threads/{threadId}/reports/{reportId}/resolution": {
+      "put": {
+        "tags": [
+          "admin-user-controller"
+        ],
+        "operationId": "resolveReport",
+        "parameters": [
+          {
+            "name": "threadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "reportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveUserReportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/topics/{topicId}/official": {
+      "put": {
+        "tags": [
+          "admin-topic-controller"
+        ],
+        "operationId": "official",
+        "parameters": [
+          {
+            "name": "topicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin-topic-controller"
+        ],
+        "operationId": "unofficial",
+        "parameters": [
+          {
+            "name": "topicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/topics/{topicId}/closure": {
+      "put": {
+        "tags": [
+          "admin-topic-controller"
+        ],
+        "operationId": "close",
+        "parameters": [
+          {
+            "name": "topicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseTopicRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin-topic-controller"
+        ],
+        "operationId": "reopen",
+        "parameters": [
+          {
+            "name": "topicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/questions/{questionId}/suspension": {
+      "put": {
+        "tags": [
+          "admin-question-controller"
+        ],
+        "operationId": "suspend_1",
+        "parameters": [
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuspendQuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/topics/{topicId}/questions": {
+      "post": {
+        "tags": [
+          "question-workshop-controller"
+        ],
+        "operationId": "create",
+        "parameters": [
+          {
+            "name": "topicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateQuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionCreated"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/questions/{questionId}/reports": {
+      "post": {
+        "tags": [
+          "question-workshop-controller"
+        ],
+        "operationId": "report",
+        "parameters": [
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportQuestionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/media": {
+      "post": {
+        "tags": [
+          "media-controller"
+        ],
+        "operationId": "upload",
+        "parameters": [
+          {
+            "name": "rightsDeclared",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "termsVersion",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sourceNote",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "required": [
+                  "file"
+                ],
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedMedia"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/media/purge-orphans": {
+      "post": {
+        "tags": [
+          "media-admin-controller"
+        ],
+        "operationId": "purgeOrphans",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMediaPurge"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/content-notices/{id}/decision": {
+      "post": {
+        "tags": [
+          "content-notice-admin-controller"
+        ],
+        "operationId": "decide",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideContentNoticeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentNoticeEntry"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/users": {
+      "get": {
+        "tags": [
+          "admin-user-controller"
+        ],
+        "operationId": "users",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "SUSPENDED",
+                "DELETED"
+              ]
+            }
+          },
+          {
+            "name": "reportedOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponseAdminUserRow"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/users/{userId}": {
+      "get": {
+        "tags": [
+          "admin-user-controller"
+        ],
+        "operationId": "dossier",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUserDossier"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/user-reports": {
+      "get": {
+        "tags": [
+          "admin-user-controller"
+        ],
+        "operationId": "reports",
+        "parameters": [
+          {
+            "name": "queue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "ALL"
+              ]
+            }
+          },
+          {
+            "name": "suspendedOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RECENT_REPORT",
+                "MOST_REPORTS"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponseAdminUserRow"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/user-reports/stats": {
+      "get": {
+        "tags": [
+          "admin-user-controller"
+        ],
+        "operationId": "stats",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserReportStats"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/topics": {
+      "get": {
+        "tags": [
+          "admin-question-controller"
+        ],
+        "operationId": "topics",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StaffTopicOption"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/questions": {
+      "get": {
+        "tags": [
+          "admin-question-controller"
+        ],
+        "operationId": "questions",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "topicId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "PENDING",
+                "APPROVED",
+                "SUSPENDED",
+                "ARCHIVED",
+                "REJECTED"
+              ]
+            }
+          },
+          {
+            "name": "difficulty",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "EASY",
+                "MEDIUM",
+                "HARD",
+                "EXPERT"
+              ]
+            }
+          },
+          {
+            "name": "reportedOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RECENT_UPDATED",
+                "RECENT_CREATED"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponseAdminQuestionRow"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/questions/{questionId}": {
+      "get": {
+        "tags": [
+          "admin-question-controller"
+        ],
+        "operationId": "dossier_1",
+        "parameters": [
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminQuestionDossier"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/question-reports": {
+      "get": {
+        "tags": [
+          "admin-question-controller"
+        ],
+        "operationId": "reports_1",
+        "parameters": [
+          {
+            "name": "queue",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "OPEN",
+                "ALL"
+              ]
+            }
+          },
+          {
+            "name": "topicId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "suspendedOnly",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RECENT_REPORT",
+                "MOST_REPORTS"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponseAdminQuestionRow"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/question-reports/stats": {
+      "get": {
+        "tags": [
+          "admin-question-controller"
+        ],
+        "operationId": "stats_1",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionReportStats"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/media/usage": {
+      "get": {
+        "tags": [
+          "media-admin-controller"
+        ],
+        "operationId": "usage",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMediaUsagePage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/media/stats": {
+      "get": {
+        "tags": [
+          "media-admin-controller"
+        ],
+        "operationId": "stats_2",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMediaStats"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/media/orphans": {
+      "get": {
+        "tags": [
+          "media-admin-controller"
+        ],
+        "operationId": "orphans",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMediaOrphans"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/media/objects": {
+      "get": {
+        "tags": [
+          "media-admin-controller"
+        ],
+        "operationId": "objects",
+        "parameters": [
+          {
+            "name": "origin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "UPLOAD",
+                "SEED"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMediaObjects"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "media-admin-controller"
+        ],
+        "operationId": "deleteObject",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "force",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMediaDeleteResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/content-notices": {
+      "get": {
+        "tags": [
+          "content-notice-admin-controller"
+        ],
+        "operationId": "list",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RECEIVED",
+                "ACTIONED",
+                "REJECTED"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContentNoticeEntry"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/content-notices/summary": {
+      "get": {
+        "tags": [
+          "content-notice-admin-controller"
+        ],
+        "operationId": "summary",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentNoticeSummary"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/questions/{questionId}": {
+      "delete": {
+        "tags": [
+          "question-workshop-controller"
+        ],
+        "operationId": "delete",
+        "parameters": [
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/media/assets/{mediaId}": {
+      "delete": {
+        "tags": [
+          "media-admin-controller"
+        ],
+        "operationId": "deleteAsset",
+        "parameters": [
+          {
+            "name": "mediaId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMediaDeleteResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CloseOpenQuestionReportsRequest": {
+        "required": [
+          "note",
+          "outcome"
+        ],
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "RESOLVED",
+              "DISMISSED"
+            ]
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "RejectQuestionRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        }
+      },
+      "ReinstateQuestionRequest": {
+        "required": [
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "UpdateQuestionImageRequest": {
+        "required": [
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "maxLength": 1024,
+            "minLength": 0,
+            "type": "string"
+          }
+        }
+      },
+      "UpdateQuestionCorrectAnswerRequest": {
+        "required": [
+          "correctAnswer"
+        ],
+        "type": "object",
+        "properties": {
+          "correctAnswer": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          }
+        }
+      },
+      "UpdateQuestionContentRequest": {
+        "required": [
+          "answers",
+          "imageAlt",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string"
+          },
+          "answers": {
+            "type": "object",
+            "properties": {
+              "A": {
+                "type": "string"
+              },
+              "B": {
+                "type": "string"
+              },
+              "C": {
+                "type": "string"
+              },
+              "D": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "imageAlt": {
+            "maxLength": 125,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ArchiveQuestionRequest": {
+        "required": [
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "SuspendUserRequest": {
+        "required": [
+          "durationHours",
+          "note",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "HARASSMENT",
+              "HATE_SPEECH",
+              "THREATS",
+              "IMPERSONATION",
+              "PRIVACY_VIOLATION",
+              "INAPPROPRIATE_CONTENT",
+              "SPAM",
+              "COPYRIGHT",
+              "CHEATING",
+              "EXPLOIT_ABUSE",
+              "MULTIPLE_ACCOUNTS",
+              "TERMS_VIOLATION",
+              "MINOR_SAFETY",
+              "FRAUD",
+              "OTHER"
+            ]
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "durationHours": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        }
+      },
+      "ReinstateUserRequest": {
+        "required": [
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "GrantPremiumRequest": {
+        "required": [
+          "durationDays"
+        ],
+        "type": "object",
+        "properties": {
+          "durationDays": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true
+          }
+        }
+      },
+      "ResolveUserReportRequest": {
+        "required": [
+          "note",
+          "resolution"
+        ],
+        "type": "object",
+        "properties": {
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "RESOLVED",
+              "DISMISSED"
+            ]
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CloseTopicRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string"
+          }
+        }
+      },
+      "SuspendQuestionRequest": {
+        "required": [
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CreateQuestionRequest": {
+        "required": [
+          "contents",
+          "correctAnswer",
+          "imageUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "contents": {
+            "minProperties": 1,
+            "type": "object",
+            "properties": {
+              "fr": {
+                "$ref": "#/components/schemas/QuestionContentInput"
+              },
+              "en": {
+                "$ref": "#/components/schemas/QuestionContentInput"
+              }
+            },
+            "additionalProperties": false
+          },
+          "correctAnswer": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          "imageUrl": {
+            "maxLength": 1024,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "QuestionContentInput": {
+        "required": [
+          "answers",
+          "imageAlt",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "maxLength": 255,
+            "minLength": 0,
+            "type": "string"
+          },
+          "answers": {
+            "type": "object",
+            "properties": {
+              "A": {
+                "type": "string"
+              },
+              "B": {
+                "type": "string"
+              },
+              "C": {
+                "type": "string"
+              },
+              "D": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "imageAlt": {
+            "maxLength": 125,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "QuestionCreated": {
+        "required": [
+          "questionId"
+        ],
+        "type": "object",
+        "properties": {
+          "questionId": {
+            "type": "string"
+          }
+        }
+      },
+      "ReportQuestionRequest": {
+        "required": [
+          "comment",
+          "gameId",
+          "language",
+          "reasons"
+        ],
+        "type": "object",
+        "properties": {
+          "gameId": {
+            "type": "string"
+          },
+          "reasons": {
+            "minItems": 1,
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "QUESTION",
+                "IMAGE",
+                "ANSWERS",
+                "COPYRIGHT"
+              ]
+            }
+          },
+          "comment": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "fr",
+              "en"
+            ]
+          }
+        }
+      },
+      "UploadedMedia": {
+        "required": [
+          "contentType",
+          "height",
+          "id",
+          "sizeBytes",
+          "url",
+          "width"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AdminMediaPurge": {
+        "required": [
+          "deletedAssets",
+          "deletedObjects",
+          "skippedReferenced"
+        ],
+        "type": "object",
+        "properties": {
+          "deletedObjects": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deletedAssets": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skippedReferenced": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "DecideContentNoticeRequest": {
+        "required": [
+          "decision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "IMAGE_REMOVED",
+              "QUESTION_REMOVED",
+              "TOPIC_CLOSED",
+              "REJECTED"
+            ]
+          },
+          "reason": {
+            "maxLength": 1000,
+            "minLength": 0,
+            "type": "string"
+          }
+        }
+      },
+      "ContentNoticeEntry": {
+        "required": [
+          "category",
+          "contentUrl",
+          "decidedAt",
+          "decidedBy",
+          "decision",
+          "decisionReason",
+          "description",
+          "goodFaith",
+          "id",
+          "notifierEmail",
+          "notifierName",
+          "notifierQuality",
+          "receivedAt",
+          "reporterUserId",
+          "rightsEvidence",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "RECEIVED",
+              "ACTIONED",
+              "REJECTED"
+            ]
+          },
+          "notifierName": {
+            "type": "string"
+          },
+          "notifierEmail": {
+            "type": "string"
+          },
+          "notifierQuality": {
+            "type": "string",
+            "enum": [
+              "RIGHTS_HOLDER",
+              "REPRESENTATIVE",
+              "THIRD_PARTY"
+            ]
+          },
+          "contentUrl": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "COPYRIGHT",
+              "IMAGE_RIGHTS",
+              "IMPERSONATION",
+              "OTHER_ILLEGAL"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "rightsEvidence": {
+            "type": "string",
+            "nullable": true
+          },
+          "goodFaith": {
+            "type": "boolean"
+          },
+          "reporterUserId": {
+            "type": "string",
+            "nullable": true
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "decidedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "decision": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "IMAGE_REMOVED",
+              "QUESTION_REMOVED",
+              "TOPIC_CLOSED",
+              "REJECTED"
+            ]
+          },
+          "decisionReason": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "AdminUser": {
+        "required": [
+          "createdAt",
+          "email",
+          "lastReportedAt",
+          "openReports",
+          "protectedAccount",
+          "status",
+          "suspendedUntil",
+          "totalReports",
+          "userId"
+        ],
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED",
+              "DELETED"
+            ]
+          },
+          "suspendedUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "protectedAccount": {
+            "type": "boolean"
+          },
+          "openReports": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalReports": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastReportedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "AdminUserRow": {
+        "required": [
+          "account",
+          "player"
+        ],
+        "type": "object",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/AdminUser"
+          },
+          "player": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlayerCard"
+              }
+            ]
+          }
+        }
+      },
+      "PlayerAvatar": {
+        "required": [
+          "style",
+          "traits"
+        ],
+        "type": "object",
+        "properties": {
+          "style": {
+            "type": "string",
+            "enum": [
+              "BASE",
+              "MICAH",
+              "LORELEI",
+              "NOTIONISTS"
+            ]
+          },
+          "traits": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PlayerCard": {
+        "required": [
+          "avatar",
+          "playerId",
+          "premium",
+          "pseudonym",
+          "suspended"
+        ],
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string"
+          },
+          "pseudonym": {
+            "type": "string"
+          },
+          "avatar": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlayerAvatar"
+              }
+            ]
+          },
+          "premium": {
+            "type": "boolean"
+          },
+          "suspended": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SearchResponseAdminUserRow": {
+        "required": [
+          "content",
+          "empty",
+          "first",
+          "last",
+          "pageNumber",
+          "pageSize",
+          "sorts",
+          "totalElements",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUserRow"
+            }
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sorts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SortResponse"
+            }
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SortResponse": {
+        "required": [
+          "direction",
+          "property"
+        ],
+        "type": "object",
+        "properties": {
+          "property": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "ASC",
+              "DESC"
+            ]
+          }
+        }
+      },
+      "AdminProfileItem": {
+        "required": [
+          "bannerUrl",
+          "bio",
+          "country",
+          "player"
+        ],
+        "type": "object",
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/PlayerCard"
+          },
+          "bio": {
+            "type": "string",
+            "nullable": true
+          },
+          "country": {
+            "type": "string",
+            "nullable": true
+          },
+          "bannerUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "AdminUserDossier": {
+        "required": [
+          "account",
+          "currentPremium",
+          "currentSuspension",
+          "premium",
+          "premiums",
+          "profile",
+          "reports",
+          "suspensions"
+        ],
+        "type": "object",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/AdminUser"
+          },
+          "currentSuspension": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserSuspension"
+              }
+            ]
+          },
+          "currentPremium": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserPremium"
+              }
+            ]
+          },
+          "premium": {
+            "type": "boolean"
+          },
+          "profile": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminProfileItem"
+              }
+            ]
+          },
+          "suspensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserSuspension"
+            }
+          },
+          "premiums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserPremium"
+            }
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUserReportItem"
+            }
+          }
+        }
+      },
+      "AdminUserReportItem": {
+        "required": [
+          "report",
+          "reporter"
+        ],
+        "type": "object",
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/UserReport"
+          },
+          "reporter": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlayerCard"
+              }
+            ]
+          }
+        }
+      },
+      "UserPremium": {
+        "required": [
+          "grantedAt",
+          "grantedBy",
+          "premiumId",
+          "premiumUntil",
+          "revocationNote",
+          "revokedAt",
+          "revokedBy",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "premiumId": {
+            "type": "string"
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "MANUAL",
+              "APP_STORE",
+              "PLAY",
+              "WEB"
+            ]
+          },
+          "premiumUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "grantedBy": {
+            "type": "string"
+          },
+          "grantedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revokedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "revokedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "revocationNote": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "UserReport": {
+        "required": [
+          "comment",
+          "context",
+          "createdAt",
+          "gameId",
+          "reasons",
+          "reportId",
+          "reporterId",
+          "resolutionNote",
+          "reviewedAt",
+          "reviewedBy",
+          "snapshot",
+          "status",
+          "targetUserId",
+          "threadId"
+        ],
+        "type": "object",
+        "properties": {
+          "reportId": {
+            "type": "string"
+          },
+          "threadId": {
+            "type": "string"
+          },
+          "targetUserId": {
+            "type": "string"
+          },
+          "reporterId": {
+            "type": "string"
+          },
+          "reasons": {
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "HARASSMENT",
+                "HATE_SPEECH",
+                "INAPPROPRIATE_CONTENT",
+                "CHEATING",
+                "SPAM",
+                "OTHER"
+              ]
+            }
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "context": {
+            "type": "string",
+            "enum": [
+              "PROFILE",
+              "GAME"
+            ]
+          },
+          "gameId": {
+            "type": "string",
+            "nullable": true
+          },
+          "snapshot": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "RESOLVED",
+              "DISMISSED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "resolutionNote": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "UserSuspension": {
+        "required": [
+          "note",
+          "reason",
+          "reinstatedAt",
+          "reinstatedBy",
+          "reinstatementNote",
+          "reinstatementReason",
+          "suspendedAt",
+          "suspendedBy",
+          "suspendedUntil",
+          "suspensionId"
+        ],
+        "type": "object",
+        "properties": {
+          "suspensionId": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "HARASSMENT",
+              "HATE_SPEECH",
+              "THREATS",
+              "IMPERSONATION",
+              "PRIVACY_VIOLATION",
+              "INAPPROPRIATE_CONTENT",
+              "SPAM",
+              "COPYRIGHT",
+              "CHEATING",
+              "EXPLOIT_ABUSE",
+              "MULTIPLE_ACCOUNTS",
+              "TERMS_VIOLATION",
+              "MINOR_SAFETY",
+              "FRAUD",
+              "OTHER"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "nullable": true
+          },
+          "suspendedBy": {
+            "type": "string"
+          },
+          "suspendedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "suspendedUntil": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reinstatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reinstatedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "reinstatementReason": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "MANUAL",
+              "EXPIRED"
+            ]
+          },
+          "reinstatementNote": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "UserReportStats": {
+        "required": [
+          "openReports",
+          "reportedUsers",
+          "suspendedUsers"
+        ],
+        "type": "object",
+        "properties": {
+          "openReports": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reportedUsers": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "suspendedUsers": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StaffTopicOption": {
+        "required": [
+          "approvedQuestions",
+          "closed",
+          "names",
+          "official",
+          "status",
+          "topicId"
+        ],
+        "type": "object",
+        "properties": {
+          "topicId": {
+            "type": "string"
+          },
+          "names": {
+            "type": "object",
+            "properties": {
+              "fr": {
+                "type": "string"
+              },
+              "en": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "ARCHIVED"
+            ]
+          },
+          "approvedQuestions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "official": {
+            "type": "boolean"
+          },
+          "closed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminQuestionRow": {
+        "required": [
+          "question",
+          "topicName"
+        ],
+        "type": "object",
+        "properties": {
+          "question": {
+            "$ref": "#/components/schemas/EditorQuestion"
+          },
+          "topicName": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "EditorQuestion": {
+        "required": [
+          "archiveNote",
+          "archived",
+          "archivedAt",
+          "contents",
+          "correctAnswer",
+          "createdAt",
+          "creatorId",
+          "difficulty",
+          "imageUrl",
+          "lastReportedAt",
+          "openReportCount",
+          "questionId",
+          "reinstatedAt",
+          "rejectionReason",
+          "restoredAt",
+          "status",
+          "suspended",
+          "suspendedAt",
+          "suspensionNote",
+          "suspensionReason",
+          "topicId",
+          "totalReportCount",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "questionId": {
+            "type": "string"
+          },
+          "topicId": {
+            "type": "string"
+          },
+          "contents": {
+            "type": "object",
+            "properties": {
+              "fr": {
+                "$ref": "#/components/schemas/QuestionContent"
+              },
+              "en": {
+                "$ref": "#/components/schemas/QuestionContent"
+              }
+            },
+            "additionalProperties": false
+          },
+          "correctAnswer": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "SUSPENDED",
+              "ARCHIVED",
+              "REJECTED"
+            ]
+          },
+          "difficulty": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "EASY",
+              "MEDIUM",
+              "HARD",
+              "EXPERT"
+            ]
+          },
+          "suspended": {
+            "type": "boolean"
+          },
+          "suspensionReason": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "AUTO_REPORT_THRESHOLD",
+              "MANUAL"
+            ]
+          },
+          "suspensionNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "suspendedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "reinstatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "archiveNote": {
+            "type": "string",
+            "nullable": true
+          },
+          "archivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "restoredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "openReportCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalReportCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastReportedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "creatorId": {
+            "type": "string"
+          },
+          "rejectionReason": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "QuestionContent": {
+        "required": [
+          "answers",
+          "imageAlt",
+          "language",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "language": {
+            "type": "string",
+            "enum": [
+              "fr",
+              "en"
+            ]
+          },
+          "text": {
+            "type": "string"
+          },
+          "answers": {
+            "type": "object",
+            "properties": {
+              "A": {
+                "type": "string"
+              },
+              "B": {
+                "type": "string"
+              },
+              "C": {
+                "type": "string"
+              },
+              "D": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "imageAlt": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "SearchResponseAdminQuestionRow": {
+        "required": [
+          "content",
+          "empty",
+          "first",
+          "last",
+          "pageNumber",
+          "pageSize",
+          "sorts",
+          "totalElements",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminQuestionRow"
+            }
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sorts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SortResponse"
+            }
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminQuestionDossier": {
+        "required": [
+          "question",
+          "reports"
+        ],
+        "type": "object",
+        "properties": {
+          "question": {
+            "$ref": "#/components/schemas/AdminQuestionRow"
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminQuestionReportItem"
+            }
+          }
+        }
+      },
+      "AdminQuestionReportItem": {
+        "required": [
+          "report",
+          "reporter"
+        ],
+        "type": "object",
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/StaffQuestionReport"
+          },
+          "reporter": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlayerCard"
+              }
+            ]
+          }
+        }
+      },
+      "QuestionReportSnapshot": {
+        "required": [
+          "contents",
+          "correctAnswer",
+          "imageUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "contents": {
+            "type": "object",
+            "properties": {
+              "fr": {
+                "$ref": "#/components/schemas/QuestionContent"
+              },
+              "en": {
+                "$ref": "#/components/schemas/QuestionContent"
+              }
+            },
+            "additionalProperties": false
+          },
+          "correctAnswer": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          "imageUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "StaffQuestionReport": {
+        "required": [
+          "report",
+          "reporterId",
+          "reviewedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "reporterId": {
+            "type": "string"
+          },
+          "reviewedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "report": {
+            "$ref": "#/components/schemas/TeamQuestionReport"
+          }
+        }
+      },
+      "TeamQuestionReport": {
+        "required": [
+          "comment",
+          "createdAt",
+          "language",
+          "reasons",
+          "reportId",
+          "resolutionNote",
+          "reviewedAt",
+          "snapshot",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "reportId": {
+            "type": "string"
+          },
+          "reasons": {
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "QUESTION",
+                "IMAGE",
+                "ANSWERS",
+                "COPYRIGHT"
+              ]
+            }
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "fr",
+              "en"
+            ]
+          },
+          "snapshot": {
+            "$ref": "#/components/schemas/QuestionReportSnapshot"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "RESOLVED",
+              "DISMISSED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "resolutionNote": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "QuestionReportStats": {
+        "required": [
+          "archivedQuestions",
+          "openReports",
+          "reportedQuestions",
+          "suspendedQuestions"
+        ],
+        "type": "object",
+        "properties": {
+          "openReports": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reportedQuestions": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "suspendedQuestions": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "archivedQuestions": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AdminMediaUsage": {
+        "required": [
+          "assetCount",
+          "bytes",
+          "uploadedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "uploadedBy": {
+            "type": "string"
+          },
+          "assetCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AdminMediaUsagePage": {
+        "required": [
+          "content",
+          "first",
+          "last",
+          "page",
+          "size",
+          "totalElements",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminMediaUsage"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "size": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminMediaStats": {
+        "required": [
+          "assets",
+          "buckets",
+          "danglingAssetCount",
+          "orphanObjectBytes",
+          "orphanObjectCount",
+          "truncated"
+        ],
+        "type": "object",
+        "properties": {
+          "buckets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminMediaStatsBucketStats"
+            }
+          },
+          "assets": {
+            "$ref": "#/components/schemas/AdminMediaStatsAssetStats"
+          },
+          "orphanObjectCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "orphanObjectBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "danglingAssetCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminMediaStatsAssetStats": {
+        "required": [
+          "bytes",
+          "count",
+          "owners"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "owners": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AdminMediaStatsBucketStats": {
+        "required": [
+          "bytes",
+          "count",
+          "origin"
+        ],
+        "type": "object",
+        "properties": {
+          "origin": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "bytes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AdminMediaAsset": {
+        "required": [
+          "createdAt",
+          "id",
+          "objectKey",
+          "sizeBytes",
+          "uploadedBy",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "objectKey": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "uploadedBy": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminMediaObject": {
+        "required": [
+          "assetCount",
+          "key",
+          "lastModified",
+          "origin",
+          "referenceCount",
+          "sizeBytes",
+          "uploaders",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lastModified": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "assetCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "uploaders": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "referenceCount": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          }
+        }
+      },
+      "AdminMediaOrphans": {
+        "required": [
+          "assets",
+          "objects"
+        ],
+        "type": "object",
+        "properties": {
+          "objects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminMediaObject"
+            }
+          },
+          "assets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminMediaAsset"
+            }
+          }
+        }
+      },
+      "AdminMediaObjects": {
+        "required": [
+          "nextCursor",
+          "objects"
+        ],
+        "type": "object",
+        "properties": {
+          "objects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminMediaObject"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "ContentNoticeSummary": {
+        "required": [
+          "received"
+        ],
+        "type": "object",
+        "properties": {
+          "received": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "AdminMediaDeleteResult": {
+        "required": [
+          "deletedAssets",
+          "deletedObjects"
+        ],
+        "type": "object",
+        "properties": {
+          "deletedObjects": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deletedAssets": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ExceptionResponse": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "TECHNICAL",
+              "PERMISSION",
+              "VALIDATION",
+              "BUSINESS_AGGREGATE",
+              "BUSINESS_INVALID_COMMAND",
+              "BUSINESS_RESOURCE_MISSING",
+              "BUSINESS_CONFLICT",
+              "BUSINESS_QUOTA_EXCEEDED"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "context": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

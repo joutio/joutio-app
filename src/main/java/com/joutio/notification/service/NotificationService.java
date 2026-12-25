@@ -1,0 +1,274 @@
+package com.joutio.notification.service;
+
+import com.joutio.identity.event.AccountEvent.AccountDeleted;
+import com.joutio.identity.event.AccountEvent.AccountSuspended;
+import com.joutio.matchmaking.event.ChallengeEvent.ChallengeAccepted;
+import com.joutio.matchmaking.event.ChallengeEvent.ChallengeCancelled;
+import com.joutio.matchmaking.event.ChallengeEvent.ChallengeDeclined;
+import com.joutio.matchmaking.event.ChallengeEvent.ChallengeExpired;
+import com.joutio.matchmaking.event.ChallengeEvent.ChallengeIssued;
+import com.joutio.matchmaking.event.ChallengeEvent.ChallengeReminded;
+import com.joutio.matchmaking.event.RoomEvent.RoomCancelled;
+import com.joutio.matchmaking.event.RoomEvent.RoomCompleted;
+import com.joutio.matchmaking.event.RoomEvent.RoomEntered;
+import com.joutio.matchmaking.event.RoomEvent.RoomExpired;
+import com.joutio.matchmaking.event.RoomEvent.RoomFailed;
+import com.joutio.matchmaking.event.RoomEvent.RoomReminded;
+import com.joutio.matchmaking.identifier.ChallengeIdentifier;
+import com.joutio.matchmaking.identifier.RoomIdentifier;
+import com.joutio.matchmaking.service.ChallengeService;
+import com.joutio.matchmaking.service.RoomService;
+import com.joutio.moderation.event.QuestionReportEvent.QuestionReported;
+import com.joutio.notification.aggregate.Notification;
+import com.joutio.notification.identifier.NotificationIdentifier;
+import com.joutio.notification.repository.Notifications;
+import com.joutio.notification.valueobject.NotificationType;
+import com.joutio.notification.valueobject.TopicUnpublishReason;
+import com.joutio.player.event.FollowEvent.PlayerFollowed;
+import com.joutio.player.identifier.PlayerIdentifier;
+import com.joutio.player.service.PlayerService;
+import com.joutio.topic.event.TopicEvent.TopicUnpublished;
+import com.joutio.topic.service.TopicService;
+import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.jmolecules.ddd.types.Association;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.modulith.events.ApplicationModuleListener;
+import lombok.RequiredArgsConstructor;
+import org.jmolecules.ddd.annotation.Service;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.TransientDataAccessException;
+import org.springframework.resilience.annotation.Retryable;
+import org.springframework.transaction.annotation.Transactional;
+
+/** La boîte : ce qui l'écrit, les autres modules, et ce que son destinataire en fait. Une notification absente n'est pas une erreur. */
+@Service
+@Transactional
+@Retryable(includes = {TransientDataAccessException.class, DataIntegrityViolationException.class}, delay = 20, jitter = 10)
+@RequiredArgsConstructor
+public class NotificationService {
+
+    private final Notifications notifications;
+    private final NotificationPreferencesService preferences;
+    private final PlayerService players;
+    private final TopicService topics;
+    private final ChallengeService challenges;
+    private final RoomService rooms;
+    private final Clock clock;
+
+    public void read(NotificationIdentifier id, PlayerIdentifier me) {
+        notifications.findById(id).ifPresent(it -> notifications.save(it.read(me, clock.instant())));
+    }
+
+    public void readAll(PlayerIdentifier me) {
+        notifications.findByRecipientAndReadAtIsNull(Association.forId(me))
+                .forEach(it -> notifications.save(it.read(me, clock.instant())));
+    }
+
+    public void delete(NotificationIdentifier id, PlayerIdentifier me) {
+        notifications.findById(id).ifPresent(it -> {
+            it.requireRecipient(me);
+            notifications.delete(it.delete());
+        });
+    }
+
+    public void deleteAll(PlayerIdentifier me) {
+        notifications.findByRecipient(Association.forId(me)).forEach(it -> notifications.delete(it.delete()));
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<Notification> find(NotificationIdentifier id) {
+        return notifications.findById(id);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<Notification> page(PlayerIdentifier me, Pageable page) {
+        return notifications.findByRecipient(Association.forId(me), page);
+    }
+
+    @Transactional(readOnly = true)
+    public long unread(PlayerIdentifier me) {
+        return notifications.countByRecipientAndReadAtIsNull(Association.forId(me));
+    }
+
+    /** Une seule par paire : l'instant est fixe. */
+    @ApplicationModuleListener
+    void on(PlayerFollowed event) {
+        write(by(draft(event.followed(), NotificationType.FOLLOW, event.follower().id(), Instant.EPOCH), event.follower()), false);
+    }
+
+    @ApplicationModuleListener
+    void on(ChallengeIssued event) {
+        invite(event.challenge(), event.issuer(), event.opponent(), draft(event.opponent(), NotificationType.CHALLENGE_RECEIVED, event.challenge().id(), event.issuedAt())
+                .about(event.topic())
+                .rematchOf(event.rematchOf())
+                .until(event.expiresAt()));
+    }
+
+    @ApplicationModuleListener
+    void on(ChallengeReminded event) {
+        invite(event.challenge(), event.issuer(), event.opponent(), draft(event.opponent(), NotificationType.CHALLENGE_RECEIVED, event.challenge().id(), event.remindedAt())
+                .about(event.topic())
+                .rematchOf(event.rematchOf())
+                .until(event.expiresAt()));
+    }
+
+    @ApplicationModuleListener
+    void on(ChallengeAccepted event) {
+        expire(NotificationType.CHALLENGE_RECEIVED, event.challenge().id());
+        write(by(draft(event.issuer(), NotificationType.CHALLENGE_ACCEPTED, event.challenge().id(), event.acceptedAt()), event.opponent())
+                .about(event.topic()), false);
+    }
+
+    @ApplicationModuleListener
+    void on(ChallengeDeclined event) {
+        expire(NotificationType.CHALLENGE_RECEIVED, event.challenge().id());
+        write(by(draft(event.issuer(), NotificationType.CHALLENGE_DECLINED, event.challenge().id(), event.declinedAt()), event.opponent()), false);
+    }
+
+    /** L'app ferme la fenêtre de l'invitation. */
+    @ApplicationModuleListener
+    void on(ChallengeCancelled event) {
+        notifications.findByTypeAndSource(NotificationType.CHALLENGE_RECEIVED, event.challenge().id())
+                .forEach(it -> notifications.delete(it.delete()));
+    }
+
+    @ApplicationModuleListener
+    void on(ChallengeExpired event) {
+        expire(NotificationType.CHALLENGE_RECEIVED, event.challenge().id());
+    }
+
+    /** Rien si le joueur appelé est arrivé entre-temps. */
+    @ApplicationModuleListener
+    void on(RoomReminded event) {
+        boolean absent = rooms.find(event.room()).filter(it -> it.waiting() && !it.present(event.called())).isPresent();
+        if (absent) {
+            replace(by(draft(event.called(), NotificationType.WIZZ, event.room().id(), event.calledAt()), event.caller())
+                    .until(event.expiresAt()), false);
+        }
+    }
+
+    @ApplicationModuleListener
+    void on(RoomEntered event) {
+        notifications.findByTypeAndSource(NotificationType.WIZZ, event.room().id()).stream()
+                .filter(it -> it.getRecipient().pointsTo(event.player()))
+                .forEach(it -> notifications.save(it.expire(clock.instant())));
+    }
+
+    @ApplicationModuleListener
+    void on(RoomCompleted event) {
+        closed(event.room());
+    }
+
+    @ApplicationModuleListener
+    void on(RoomCancelled event) {
+        closed(event.room());
+    }
+
+    @ApplicationModuleListener
+    void on(RoomExpired event) {
+        closed(event.room());
+    }
+
+    @ApplicationModuleListener
+    void on(RoomFailed event) {
+        closed(event.room());
+    }
+
+    /** Au créateur du sujet, sans jamais le signalant. */
+    @ApplicationModuleListener
+    void on(QuestionReported event) {
+        topics.find(event.topic()).ifPresent(topic -> write(
+                draft(topic.getCreator().getId(), NotificationType.QUESTION_REPORTED, event.report().id(), event.reportedAt()).about(event.topic()),
+                false));
+    }
+
+    /** Sauf si son créateur l'a voulu. */
+    @ApplicationModuleListener
+    void on(TopicUnpublished event) {
+        TopicUnpublishReason reason = switch (event.reason()) {
+            case AUTHOR_REQUEST -> null;
+            case NOT_ENOUGH_QUESTIONS -> TopicUnpublishReason.NOT_ENOUGH_QUESTIONS;
+            case ACCOUNT_DELETION -> TopicUnpublishReason.ACCOUNT_DELETION;
+        };
+        if (reason == null) {
+            return;
+        }
+        topics.find(event.topic())
+                .filter(topic -> event.by() == null || !topic.getCreator().pointsTo(event.by()))
+                .ifPresent(topic -> write(
+                        draft(topic.getCreator().getId(), NotificationType.TOPIC_UNPUBLISHED, event.topic().id(), event.unpublishedAt())
+                                .about(event.topic())
+                                .because(reason),
+                        false));
+    }
+
+    @ApplicationModuleListener
+    void on(AccountSuspended event) {
+        write(draft(new PlayerIdentifier(event.account().id()), NotificationType.ACCOUNT_SUSPENDED, event.suspension().id(), event.suspendedAt()), false);
+    }
+
+    /** Sa boîte et les notifications dont il est l'auteur, sans signal. */
+    @ApplicationModuleListener
+    void on(AccountDeleted event) {
+        PlayerIdentifier player = new PlayerIdentifier(event.account().id());
+        notifications.findByRecipient(Association.forId(player)).forEach(notifications::delete);
+        notifications.findByActor(Association.forId(player)).forEach(notifications::delete);
+    }
+
+    private Notification draft(PlayerIdentifier recipient, NotificationType type, UUID source, Instant occurredAt) {
+        return new Notification(recipient, type, source, occurredAt, clock.instant());
+    }
+
+    private Notification by(Notification notification, PlayerIdentifier actor) {
+        return notification.by(actor, players.find(actor).map(player -> player.getPseudonym()).orElse(null));
+    }
+
+    /** Rien si le défi n'attend plus : son annulation a pu être traitée avant. */
+    private void invite(ChallengeIdentifier challenge, PlayerIdentifier issuer, PlayerIdentifier opponent, Notification invitation) {
+        boolean pending = challenges.pending(opponent).stream()
+                .anyMatch(it -> it.getId().equals(challenge) && it.getExpiresAt().isAfter(clock.instant()));
+        if (pending) {
+            replace(by(invitation, issuer), invitation.getGame() != null);
+        }
+    }
+
+    /** La nouvelle prend la place des précédentes ; un événement déjà traité, ou dépassé, ne change rien. */
+    private void replace(Notification notification, boolean rematch) {
+        List<Notification> previous = notifications.findByTypeAndSource(notification.getType(), notification.getSource()).stream()
+                .filter(it -> it.getRecipient().equals(notification.getRecipient()))
+                .toList();
+        if (previous.stream().anyMatch(it -> !it.getOccurredAt().isBefore(notification.getOccurredAt()))) {
+            return;
+        }
+        previous.forEach(it -> notifications.delete(it.delete()));
+        write(notification, rematch);
+    }
+
+    /** Une catégorie coupée n'écrit rien, un événement reçu deux fois non plus. */
+    private void write(Notification notification, boolean rematch) {
+        PlayerIdentifier recipient = notification.getRecipient().getId();
+        NotificationType type = notification.getType();
+        if (!type.mandatory() && !preferences.enabled(recipient, type.category(rematch))) {
+            return;
+        }
+        boolean written = notifications.findByTypeAndSource(type, notification.getSource()).stream()
+                .anyMatch(it -> it.getRecipient().equals(notification.getRecipient())
+                        && it.getOccurredAt().equals(notification.getOccurredAt()));
+        if (!written) {
+            notifications.save(notification);
+        }
+    }
+
+    private void expire(NotificationType type, UUID source) {
+        notifications.findByTypeAndSource(type, source).forEach(it -> notifications.save(it.expire(clock.instant())));
+    }
+
+    private void closed(RoomIdentifier room) {
+        expire(NotificationType.WIZZ, room.id());
+    }
+}
