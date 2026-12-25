@@ -23,13 +23,8 @@ public record QuestionFilter(@Nullable TopicIdentifier topic, @Nullable PlayerId
         return new QuestionFilter(topic, player, text, status, translated, reported, difficulty);
     }
 
-    /** La liste d'un atelier : sans statut, tout sauf les archivées. */
-    public Specification<Question> of() {
-        return status != null ? catalogue() : catalogue().and(Specification.not(is("status", QuestionStatus.ARCHIVED)));
-    }
-
-    /** Le catalogue de la console : sans statut, les archivées aussi. */
-    public Specification<Question> catalogue() {
+    /** Atelier et console : sans statut, tous les statuts, archivées comprises. */
+    public Specification<Question> specification() {
         return Specification.allOf(Stream.concat(
                 Stream.of(
                         topic == null ? null : is("topic", topic),

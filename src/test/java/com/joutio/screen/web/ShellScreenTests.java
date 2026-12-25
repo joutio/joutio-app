@@ -8,9 +8,17 @@ import com.joutio.matchmaking.identifier.ChallengeIdentifier;
 import com.joutio.matchmaking.service.ChallengeService;
 import com.joutio.matchmaking.service.RoomService;
 import com.joutio.player.identifier.PlayerIdentifier;
+import com.joutio.shared.valueobject.Language;
 import com.joutio.topic.identifier.TopicIdentifier;
+import com.joutio.topic.service.QuestionService;
+import com.joutio.topic.service.TopicService;
+import com.joutio.topic.valueobject.Choice;
+import com.joutio.topic.valueobject.TopicCategory;
+import com.joutio.topic.valueobject.TopicName;
+import com.joutio.topic.valueobject.Wording;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
@@ -19,6 +27,8 @@ class ShellScreenTests extends PlayersScreenTestSupport {
 
     @Autowired ChallengeService challenges;
     @Autowired RoomService rooms;
+    @Autowired TopicService workshop;
+    @Autowired QuestionService questions;
 
     @Test
     void theShellOffersTheLatestReceivedRematchWithItsAuthorAndTopic() throws Exception {
@@ -112,6 +122,18 @@ class ShellScreenTests extends PlayersScreenTestSupport {
 
         assertThat(shell.path("activeGames")).isEmpty();
         assertThat(shell.path("incomingRematch").isNull()).isTrue();
+    }
+
+    @Test
+    void theModerationBadgeCountsWhatWaitsInTheManagedTopics() throws Exception {
+        PlayerIdentifier me = player();
+        TopicIdentifier rome = workshop.create(me, Map.of(Language.FR, new TopicName(unique("Rome"))), null, TopicCategory.GENERAL, null);
+        for (String text : new String[] {"Une ?", "Deux ?"}) {
+            questions.create(rome, me, Map.of(Language.FR, new Wording(text, "a", "b", "c", "d", null)), Choice.A, null);
+        }
+
+        assertThat(screen(me, "shell").path("moderationBadge").asInt()).isEqualTo(2);
+        assertThat(screen(player(), "shell").path("moderationBadge").asInt()).isZero();
     }
 
     @Test

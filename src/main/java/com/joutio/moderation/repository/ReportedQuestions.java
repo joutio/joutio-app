@@ -30,6 +30,8 @@ public interface ReportedQuestions extends Repository<ReportedQuestion, Reported
 
     List<ReportedQuestion> findByTopic(Association<Topic, TopicIdentifier> topic);
 
+    List<ReportedQuestion> findByTopicIn(Collection<Association<Topic, TopicIdentifier>> topics);
+
     List<ReportedQuestion> findByAuthor(Association<Player, PlayerIdentifier> author);
 
     @Query("select distinct q from ReportedQuestion q join q.reports r where r.reporter = :reporter")

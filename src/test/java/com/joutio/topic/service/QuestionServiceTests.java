@@ -220,10 +220,10 @@ class QuestionServiceTests {
         service.archive(gone, ada, null);
         QuestionFilter all = new QuestionFilter(id, null, null, null, null, null, null);
 
-        assertThat(list(ada, all, "createdAt", Sort.Direction.DESC)).containsExactly(abeille, zebre);
-        assertThat(list(ada, all, "createdAt", Sort.Direction.ASC)).containsExactly(zebre, abeille);
-        assertThat(list(ada, all, "textFr", Sort.Direction.ASC)).containsExactly(abeille, zebre);
-        assertThat(list(ada, all, "openReports", Sort.Direction.DESC)).containsExactlyInAnyOrder(abeille, zebre);
+        assertThat(list(ada, all, "createdAt", Sort.Direction.DESC)).containsExactly(gone, abeille, zebre);
+        assertThat(list(ada, all, "createdAt", Sort.Direction.ASC)).containsExactly(zebre, abeille, gone);
+        assertThat(list(ada, all, "textFr", Sort.Direction.ASC)).containsExactly(abeille, zebre, gone);
+        assertThat(list(ada, all, "openReports", Sort.Direction.DESC)).containsExactlyInAnyOrder(abeille, gone, zebre);
         assertThat(list(bob, all, "createdAt", Sort.Direction.DESC)).containsExactly(abeille);
         assertThat(list(ada, new QuestionFilter(id, null, "AFRIQUE zebre", null, null, null, null), "createdAt", Sort.Direction.DESC))
                 .containsExactly(zebre);
@@ -232,7 +232,7 @@ class QuestionServiceTests {
         assertThat(list(ada, new QuestionFilter(id, null, null, QuestionStatus.ARCHIVED, null, null, null), "createdAt", Sort.Direction.DESC))
                 .containsExactly(gone);
         assertThat(list(ada, new QuestionFilter(id, null, null, null, true, null, null), "createdAt", Sort.Direction.DESC)).containsExactly(zebre);
-        assertThat(list(ada, new QuestionFilter(id, null, null, null, false, null, null), "createdAt", Sort.Direction.DESC)).containsExactly(abeille);
+        assertThat(list(ada, new QuestionFilter(id, null, null, null, false, null, null), "createdAt", Sort.Direction.DESC)).containsExactly(gone, abeille);
         assertThat(list(ada, new QuestionFilter(id, null, null, null, null, true, null), "createdAt", Sort.Direction.DESC)).isEmpty();
         assertThat(list(ada, new QuestionFilter(id, null, null, null, null, null, Difficulty.EASY), "createdAt", Sort.Direction.DESC)).isEmpty();
         assertThat(questionsOf(id)).containsExactly(zebre, abeille, gone);

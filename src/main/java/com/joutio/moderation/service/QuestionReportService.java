@@ -6,6 +6,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.TransientDataAccessException;
 import org.springframework.resilience.annotation.Retryable;
 import org.springframework.transaction.annotation.Transactional;
+import com.joutio.topic.aggregate.Topic;
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
@@ -124,6 +125,14 @@ public class QuestionReportService {
                 .sorted((a, b) -> b.openReports().getFirst().getReportedAt().compareTo(a.openReports().getFirst().getReportedAt()))
                 .map(QuestionReportService::initialized)
                 .toList();
+    }
+
+    /** Combien de questions de ces sujets ont un signalement ouvert. */
+    @Transactional(readOnly = true)
+    public long openCount(Collection<TopicIdentifier> topics) {
+        return reportedQuestions.findByTopicIn(topics.stream().map(Association::<Topic, TopicIdentifier>forId).toList()).stream()
+                .filter(it -> it.open() > 0)
+                .count();
     }
 
     /** Toutes les questions déjà signalées. */

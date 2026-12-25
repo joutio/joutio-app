@@ -5,6 +5,7 @@ import com.joutio.game.service.GameService;
 import com.joutio.matchmaking.aggregate.Challenge;
 import com.joutio.matchmaking.service.ChallengeService;
 import com.joutio.matchmaking.service.RoomService;
+import com.joutio.moderation.service.QuestionReportService;
 import com.joutio.notification.service.NotificationService;
 import com.joutio.player.aggregate.Player;
 import com.joutio.player.identifier.PlayerIdentifier;
@@ -13,7 +14,11 @@ import com.joutio.screen.view.PlayerCard;
 import com.joutio.screen.view.ShellScreen;
 import com.joutio.screen.view.TopicItem;
 import com.joutio.shared.valueobject.Language;
+import com.joutio.topic.aggregate.Topic;
 import com.joutio.topic.identifier.TopicIdentifier;
+import com.joutio.topic.service.QuestionService;
+import com.joutio.topic.service.TopicService;
+import com.joutio.topic.valueobject.Requester;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -22,6 +27,7 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.ddd.annotation.Service;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 
 /** La coque. Une ligne dont le joueur ou le sujet a disparu n'est pas montrée. */
@@ -37,6 +43,9 @@ public class ShellScreenService {
     private final PlayerService players;
     private final PlayerCardService cards;
     private final TopicItemService topics;
+    private final TopicService memberships;
+    private final QuestionService questions;
+    private final QuestionReportService reports;
 
     public ShellScreen shell(PlayerIdentifier me) {
         long received = challenges.received(me, PageRequest.of(0, 1)).getTotalElements();
@@ -53,6 +62,7 @@ public class ShellScreenService {
         return new ShellScreen(
                 Math.toIntExact(notifications.unread(me)),
                 received + waiting,
+                moderation(me),
                 rematch.map(challenge -> incoming(challenge, others, rematched)).orElse(null),
                 active.stream()
                         .filter(game -> game.getBot() != null || others.containsKey(opponent(game, me)))
@@ -62,6 +72,17 @@ public class ShellScreenService {
                                 game.getBot() != null ? null : others.get(opponent(game, me)),
                                 game.getCreatedAt()))
                         .toList());
+    }
+
+    /** La somme des « À traiter » de l'atelier ; rien n'est compté pour qui ne gère aucun sujet. */
+    private long moderation(PlayerIdentifier me) {
+        List<Topic> member = memberships.memberships(me, Pageable.unpaged()).getContent();
+        if (member.isEmpty()) {
+            return 0;
+        }
+        Requester by = memberships.requester(me);
+        List<TopicIdentifier> managed = member.stream().filter(topic -> topic.managedBy(by)).map(Topic::getId).toList();
+        return managed.isEmpty() ? 0 : questions.pending(managed) + reports.openCount(managed);
     }
 
     private static ShellScreen.IncomingRematch incoming(Challenge challenge, Map<PlayerIdentifier, PlayerCard> players,

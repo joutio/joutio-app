@@ -143,7 +143,7 @@ public class QuestionService {
         Requester by = creators.requester(me);
         topic.requireReadable(by);
         QuestionFilter seen = topic.managedBy(by) ? filter : filter.writtenBy(me);
-        return loaded(questions.findAll(seen.of(), page));
+        return loaded(questions.findAll(seen.specification(), page));
     }
 
     /** La fiche d'une question de ce sujet. */
@@ -187,13 +187,19 @@ public class QuestionService {
         return questions.countByTopicAndStatusIn(Association.forId(topic), EnumSet.of(QuestionStatus.PENDING));
     }
 
+    /** Les questions de ces sujets qui attendent une validation, comptées en une lecture. */
+    @Transactional(readOnly = true)
+    public long pending(Collection<TopicIdentifier> topics) {
+        return questions.countByTopicInAndStatus(topics.stream().map(Association::<Topic, TopicIdentifier>forId).toList(), QuestionStatus.PENDING);
+    }
+
     /** Les questions de ces identifiants seulement, pour la console. */
     @Transactional(readOnly = true)
     public Page<Question> catalogue(QuestionFilter filter, Collection<QuestionIdentifier> among, Pageable page) {
         Specification<Question> wanted = (question, query, criteria) -> among.isEmpty()
                 ? criteria.disjunction()
                 : question.get("id").in(among);
-        return loaded(questions.findAll(filter.catalogue().and(wanted), page));
+        return loaded(questions.findAll(filter.specification().and(wanted), page));
     }
 
     @ApplicationModuleListener
@@ -210,7 +216,7 @@ public class QuestionService {
     /** Toutes les questions, pour la console. */
     @Transactional(readOnly = true)
     public Page<Question> catalogue(QuestionFilter filter, Pageable page) {
-        return loaded(questions.findAll(filter.catalogue(), page));
+        return loaded(questions.findAll(filter.specification(), page));
     }
 
     /**
