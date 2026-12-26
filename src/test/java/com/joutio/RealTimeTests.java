@@ -258,11 +258,14 @@ class RealTimeTests {
         var feed = listen(device, bob, "feed");
         TopicIdentifier topic = draft(workshop, ada, "Histoire");
         topicTeam.add(topic, ada, bob, TeamRole.WRITER);
-        assertThat(feed.poll(3, TimeUnit.SECONDS)).containsEntry("type", "WORKSHOP").containsEntry("ids", List.of(topic.id().toString()));
+        // L'ajout écrit aussi une notification, que son retrait reprend ; le broker ne garantit pas l'ordre.
+        assertThat(List.of(feed.poll(3, TimeUnit.SECONDS), feed.poll(3, TimeUnit.SECONDS)))
+                .extracting(signal -> signal.get("type")).containsExactlyInAnyOrder("WORKSHOP", "NOTIFICATIONS");
         workshop.rename(topic, ada, Language.FR, new TopicName("Géographie"));
         assertThat(feed.poll(3, TimeUnit.SECONDS)).containsEntry("type", "WORKSHOP");
         topicTeam.remove(topic, ada, bob);
-        assertThat(feed.poll(3, TimeUnit.SECONDS)).containsEntry("type", "WORKSHOP");
+        assertThat(List.of(feed.poll(3, TimeUnit.SECONDS), feed.poll(3, TimeUnit.SECONDS)))
+                .extracting(signal -> signal.get("type")).containsExactlyInAnyOrder("WORKSHOP", "NOTIFICATIONS");
         workshop.rename(topic, ada, Language.FR, new TopicName("Histoire"));
         assertThat(feed.poll(700, TimeUnit.MILLISECONDS)).isNull();
         device.disconnect();

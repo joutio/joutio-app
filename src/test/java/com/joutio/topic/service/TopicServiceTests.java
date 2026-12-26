@@ -134,6 +134,64 @@ class TopicServiceTests {
     }
 
     @Test
+    void aFreeCreatorOwnsThreeDraftsAndAPremiumOneTwenty() {
+        TopicIdentifier first = topics.create(ada);
+        topics.create(ada);
+        topics.create(ada);
+        refused("topic:draftQuotaExceeded", () -> topics.create(ada));
+        topics.delete(first, ada);
+        topics.create(ada);
+        premium(ada);
+        for (int i = 3; i < 20; i++) {
+            topics.create(ada);
+        }
+        refused("topic:draftQuotaExceeded", () -> topics.create(ada));
+        losePremium(ada);
+        assertThat(count("topic", "creator", ada.id())).isEqualTo(20);
+    }
+
+    @Test
+    void aTopicGoesBackToDraftEvenWhenTheDraftsAreFull() {
+        TopicIdentifier published = draft(ada);
+        topics.publish(published, ada);
+        for (int i = 0; i < 3; i++) {
+            topics.create(ada);
+        }
+        topics.unpublish(published, ada);
+        assertThat(status(published)).isEqualTo(TopicStatus.DRAFT);
+        refused("topic:draftQuotaExceeded", () -> topics.create(ada));
+    }
+
+    @Test
+    void theStaffDraftsOfficialTopicsWithoutLimit() {
+        accounts.grantStaff(new AccountIdentifier(bob.id()));
+        for (int i = 0; i < 4; i++) {
+            topics.create(bob);
+        }
+        assertThat(count("topic", "creator", bob.id())).isEqualTo(4);
+    }
+
+    @Test
+    void twoCreationsCannotExceedThePlan() throws Exception {
+        topics.create(ada);
+        topics.create(ada);
+        int refusals = 0;
+        try (var devices = Executors.newVirtualThreadPerTaskExecutor()) {
+            Callable<TopicIdentifier> creation = () -> topics.create(ada);
+            for (Future<TopicIdentifier> device : devices.invokeAll(List.of(creation, creation))) {
+                try {
+                    device.get();
+                } catch (ExecutionException refusal) {
+                    assertThat(((Problem) refusal.getCause()).getBody().getType()).hasToString("urn:joutio:topic:draftQuotaExceeded");
+                    refusals++;
+                }
+            }
+        }
+        assertThat(refusals).isEqualTo(1);
+        assertThat(count("topic", "creator", ada.id())).isEqualTo(3);
+    }
+
+    @Test
     void addingAMemberTwiceKeepsOne() throws Exception {
         premium(ada);
         TopicIdentifier id = draft(ada);

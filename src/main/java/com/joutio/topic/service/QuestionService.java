@@ -181,6 +181,12 @@ public class QuestionService {
         return questions.countByStatus(status);
     }
 
+    /** Les questions de ce statut qu'un joueur a proposées à ce sujet. */
+    @Transactional(readOnly = true)
+    public long written(TopicIdentifier topic, PlayerIdentifier player, QuestionStatus status) {
+        return questions.countByTopicAndCreatorAndStatus(Association.forId(topic), Association.forId(player), status);
+    }
+
     /** Les questions d'un sujet qui attendent une validation. */
     @Transactional(readOnly = true)
     public long pending(TopicIdentifier topic) {

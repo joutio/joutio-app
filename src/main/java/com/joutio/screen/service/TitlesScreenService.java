@@ -11,10 +11,8 @@ import com.joutio.progression.valueobject.WornTitle;
 import com.joutio.screen.view.*;
 import com.joutio.shared.valueobject.Language;
 import com.joutio.shared.valueobject.SearchResponse;
-import com.joutio.topic.identifier.TopicIdentifier;
 import com.joutio.topic.valueobject.TitleTier;
 import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.ddd.annotation.Service;
 import org.jspecify.annotations.Nullable;
@@ -38,10 +36,10 @@ public class TitlesScreenService {
         WornTitle worn = lockers.find(me).flatMap(Locker::title).orElse(null);
         Sort.Direction direction = sort == TitleSort.RECENT ? Sort.Direction.DESC : Sort.Direction.ASC;
         Page<UnlockedTitle> unlocked = progress.titles(me, tier, direction, page, size);
-        Map<TopicIdentifier, TopicItem> named = topics.of(unlocked.getContent(), worn, language);
-        SearchResponse<TitleItem> shape = SearchResponse.of(unlocked, title -> TopicItemService.title(title, named));
+        TopicItemService.NamedTopics named = topics.of(unlocked.getContent(), worn, language);
+        SearchResponse<TitleItem> shape = SearchResponse.of(unlocked, named::title);
         return new TitlesScreen(
-                TopicItemService.equipped(worn, named),
+                named.equipped(worn),
                 new SearchResponse<>(shape.content(), shape.pageNumber(), shape.pageSize(), shape.totalElements(), shape.totalPages(),
                         List.of(new SearchResponse.SortResponse("unlockedAt", direction)), shape.first(), shape.last(), shape.empty()));
     }

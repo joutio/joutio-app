@@ -13,6 +13,7 @@ import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.player.service.PlayerService;
 import com.joutio.progression.aggregate.Locker;
 import com.joutio.progression.service.LockerService;
+import com.joutio.progression.valueobject.WornTitle;
 import com.joutio.screen.view.DuelPlayerCard;
 import com.joutio.screen.view.DuelScreen;
 import com.joutio.screen.view.DuelState;
@@ -20,7 +21,6 @@ import com.joutio.screen.view.EquippedTitleItem;
 import com.joutio.screen.view.TopicItem;
 import com.joutio.shared.exception.Problem;
 import com.joutio.shared.valueobject.Language;
-import com.joutio.topic.service.TopicService;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -46,7 +46,7 @@ public class DuelScreenService {
     private final SimpMessagingTemplate messages;
     private final GameService games;
     private final PlayerService players;
-    private final TopicService topics;
+    private final TopicItemService topics;
     private final DuelPlayerService duelPlayers;
     private final LockerService lockers;
     private final PresenceService presence;
@@ -67,10 +67,8 @@ public class DuelScreenService {
 
     /** Le titre porté, dans la langue du lecteur ; son sujet manque s'il n'existe plus. */
     private @Nullable EquippedTitleItem title(PlayerIdentifier player, Language language) {
-        return lockers.find(player).flatMap(Locker::title)
-                .map(title -> new EquippedTitleItem(topics.find(title.topic()).map(topic -> TopicItem.of(topic, language)).orElse(null),
-                        title.topic(), title.tier()))
-                .orElse(null);
+        WornTitle worn = lockers.find(player).flatMap(Locker::title).orElse(null);
+        return topics.of(List.of(), worn, language).equipped(worn);
     }
 
     @Async

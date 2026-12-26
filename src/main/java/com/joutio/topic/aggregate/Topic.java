@@ -66,8 +66,8 @@ import org.springframework.http.HttpStatus;
 
 /**
  * Un sujet de questions, rédigé par une équipe. Un brouillon peut n'avoir ni nom ni univers. Il se joue quand il est publié,
- * avec un nom (français ou anglais), un univers et au moins {@value #PLAYABLE} questions approuvées dans une même langue. Son créateur et ses administrateurs Premium le gèrent ; son créateur ne publie pas plus
- * de sujets que son plan n'en permet, et au-delà ses sujets publiés sont gelés.
+ * avec un nom (français ou anglais), un univers et au moins {@value #PLAYABLE} questions approuvées dans une même langue. Son créateur et ses administrateurs Premium le gèrent ; son créateur n'a pas plus
+ * de brouillons et ne publie pas plus de sujets que son plan n'en permet, et au-delà ses sujets publiés sont gelés.
  */
 @Getter
 public class Topic extends AbstractAggregateRoot<Topic> implements AggregateRoot<Topic, TopicIdentifier> {
@@ -121,9 +121,22 @@ public class Topic extends AbstractAggregateRoot<Topic> implements AggregateRoot
         return this;
     }
 
-    /** Un brouillon vide, officiel quand le staff le crée : un seul événement, {@code TopicCreated}. */
-    public Topic drafted(boolean byStaff) {
-        this.official = byStaff;
+    /**
+     * Un brouillon vide, officiel quand le staff le crée : un seul événement, {@code TopicCreated}. Hors staff, le
+     * créateur n'en a pas plus que son plan n'en permet ; un sujet qui repasse en brouillon n'est jamais refusé.
+     *
+     * @param drafts les brouillons non officiels que le créateur a déjà
+     */
+    public Topic drafted(Requester by, long drafts) {
+        if (by.staff()) {
+            this.official = true;
+            return this;
+        }
+        int limit = TopicPlan.of(by.premium()).getMaxDraftTopics();
+        if (drafts >= limit) {
+            throw new Problem(HttpStatus.TOO_MANY_REQUESTS, "urn:joutio:topic:draftQuotaExceeded", "The creator has reached the maximum number of drafts",
+                    Map.of("limit", limit, "premiumLimit", TopicPlan.PREMIUM.getMaxDraftTopics()));
+        }
         return this;
     }
 
@@ -263,7 +276,7 @@ public class Topic extends AbstractAggregateRoot<Topic> implements AggregateRoot
             return this;
         }
         members.add(new TopicMember(player, role, now));
-        return changed(by, now, new TopicMemberAdded(id, team(), player, role));
+        return changed(by, now, new TopicMemberAdded(id, team(), player, role, by.player(), now));
     }
 
     /** Le service donne ce que le sujet ne peut pas savoir : le demandeur est-il staff, le membre est-il Premium. */
@@ -290,7 +303,15 @@ public class Topic extends AbstractAggregateRoot<Topic> implements AggregateRoot
         }).orElse(this);
     }
 
-    /** Un membre dont le compte est supprimé quitte l'équipe. */
+    /** Un membre quitte l'équipe de lui-même ; le créateur ne quitte pas son sujet. Ses questions restent. */
+    public Topic quit(Requester by, Instant now) {
+        if (createdBy(by.player())) {
+            throw notOwner();
+        }
+        return leave(by.player(), now);
+    }
+
+    /** Un membre quitte l'équipe, de lui-même ou parce que son compte est supprimé. */
     public Topic leave(PlayerIdentifier player, Instant now) {
         member(player).filter(it -> it.getRole() != TeamRole.CREATOR).ifPresent(found -> {
             members.remove(found);
@@ -361,6 +382,9 @@ public class Topic extends AbstractAggregateRoot<Topic> implements AggregateRoot
         }
         if (readableBy(by) && !locked) {
             actions.add(TopicAction.ADD_QUESTION);
+        }
+        if (member(by.player()).isPresent() && !createdBy(by.player())) {
+            actions.add(TopicAction.LEAVE);
         }
         return actions;
     }

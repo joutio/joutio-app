@@ -35,7 +35,7 @@ class TopicTeamTests {
         refused("topic:notOwner", () -> topic.addMember(stranger(), bob, TeamRole.WRITER, false, NOW));
         add(bob, TeamRole.WRITER, false);
         assertThat(role(bob)).isEqualTo(TeamRole.WRITER);
-        assertThat(events(topic)).singleElement().isEqualTo(new TopicMemberAdded(topic.getId(), topic.team(), bob, TeamRole.WRITER));
+        assertThat(events(topic)).singleElement().isEqualTo(new TopicMemberAdded(topic.getId(), topic.team(), bob, TeamRole.WRITER, topic.getCreator().getId(), NOW));
     }
 
     @Test
@@ -93,6 +93,16 @@ class TopicTeamTests {
         add(bob, TeamRole.ADMIN, true);
         topic.rename(new Requester(bob, false, true), FREE, Language.FR, new TopicName("Géo"), NOW);
         refused("topic:notOwner", () -> topic.rename(new Requester(bob, false, false), FREE, Language.FR, new TopicName("Art"), NOW));
+    }
+
+    @Test
+    void everyMemberButTheCreatorMayQuit() {
+        add(bob, TeamRole.WRITER, false);
+        refused("topic:notOwner", () -> topic.quit(owner(topic), NOW));
+        topic.quit(new Requester(bob, false, false), NOW);
+        topic.quit(new Requester(bob, false, false), NOW);
+        assertThat(topic.team()).containsExactly(topic.getCreator().getId());
+        assertThat(events(topic)).hasSize(2).last().isEqualTo(new TopicMemberRemoved(topic.getId(), topic.team(), bob));
     }
 
     @Test

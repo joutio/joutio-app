@@ -42,6 +42,10 @@ public class TopicTeamService {
         topics.save(topic.removeMember(topicService.requester(me), member, clock.instant()));
     }
 
+    public void leave(TopicIdentifier id, PlayerIdentifier me) {
+        topics.save(require(id).quit(topicService.requester(me), clock.instant()));
+    }
+
     private Topic require(TopicIdentifier id) {
         return topics.findForChangeById(id).orElseThrow(TopicService::notFound);
     }

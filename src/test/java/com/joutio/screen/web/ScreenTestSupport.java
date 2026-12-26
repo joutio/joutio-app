@@ -83,6 +83,10 @@ abstract class ScreenTestSupport {
         jdbc.sql("insert into topic_names (topic_id, language, name) values (?, ?, ?)").params(topic.id(), language, name).update();
     }
 
+    void customTitle(TopicIdentifier topic, String language, String tier, String label) {
+        jdbc.sql("insert into topic_titles (topic_id, language, tier, title) values (?, ?, ?, ?)").params(topic.id(), language, tier, label).update();
+    }
+
     void played(TopicIdentifier topic, int times, int hoursAgo) {
         for (int i = 0; i < times; i++) {
             jdbc.sql("insert into topic_play (id, topic, ended_at) values (?, ?, ?)")

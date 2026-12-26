@@ -17,9 +17,7 @@ import com.joutio.progression.valueobject.WornTitle;
 import com.joutio.screen.view.*;
 import com.joutio.shared.exception.Problem;
 import com.joutio.shared.valueobject.Language;
-import com.joutio.topic.identifier.TopicIdentifier;
 import java.util.List;
-import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.ddd.annotation.Service;
 import org.springframework.data.domain.PageRequest;
@@ -52,14 +50,14 @@ public class PlayerScreenService {
         Language language = players.find(me).map(Player::getLanguage).orElse(Language.FR);
         PlayerProgress duels = progress.of(id);
         WornTitle worn = lockers.find(id).flatMap(Locker::title).orElse(null);
-        Map<TopicIdentifier, TopicItem> named = topics.of(List.of(), worn, language);
+        TopicItemService.NamedTopics named = topics.of(List.of(), worn, language);
         List<Game> recent = games.history(me,
                 new GameHistoryFilter(null, id, true, null),
                 PageRequest.of(0, RECENT_GAMES, Sort.by(Sort.Direction.DESC, "createdAt"))).getContent();
         return new PlayerScreen(
                 cards.of(List.of(id)).get(id),
                 player.getBanner() == null ? null : player.getBanner().bannerUrl(),
-                TopicItemService.equipped(worn, named),
+                named.equipped(worn),
                 duels.getRatedGames() > 0 ? duels.getRating() : null,
                 player.getCountry() == null ? null : player.getCountry().country(),
                 rows.presence(id),

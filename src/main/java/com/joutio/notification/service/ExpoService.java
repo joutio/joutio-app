@@ -148,6 +148,9 @@ class ExpoService {
     }
 
     private static String text(PushMessage message) {
+        if (message.getType() == NotificationType.TOPIC_MEMBER_ADDED) {
+            return "Tu as été ajouté à l'équipe d'un sujet.";
+        }
         if (message.getType() == NotificationType.WIZZ) {
             return "Ton adversaire t'attend dans le salon.";
         }

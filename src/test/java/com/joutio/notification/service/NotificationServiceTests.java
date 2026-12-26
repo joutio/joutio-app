@@ -12,6 +12,7 @@ import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
 import com.joutio.identity.valueobject.Email;
+import com.joutio.identity.valueobject.PremiumSource;
 import com.joutio.identity.valueobject.SuspensionReason;
 import com.joutio.matchmaking.event.ChallengeEvent.ChallengeExpired;
 import com.joutio.matchmaking.event.ChallengeEvent.ChallengeIssued;
@@ -45,6 +46,8 @@ import com.joutio.shared.exception.Problem;
 import com.joutio.topic.event.TopicEvent.TopicUnpublished;
 import com.joutio.topic.identifier.QuestionIdentifier;
 import com.joutio.topic.identifier.TopicIdentifier;
+import com.joutio.topic.service.TopicTeamService;
+import com.joutio.topic.valueobject.TeamRole;
 import com.joutio.topic.valueobject.UnpublicationReason;
 import java.time.Duration;
 import java.time.Instant;
@@ -79,6 +82,7 @@ class NotificationServiceTests {
     @Autowired FollowService follows;
     @Autowired AccountService accounts;
     @Autowired PlayerService players;
+    @Autowired TopicTeamService team;
     @Autowired ApplicationEventPublisher events;
     @Autowired TransactionTemplate transactions;
     @Autowired JdbcClient jdbc;
@@ -351,6 +355,40 @@ class NotificationServiceTests {
         publish(new ChallengeReminded(challenge, ada, bob, topic, new GameIdentifier(UUID.randomUUID()), Instant.now().plusSeconds(60), Instant.now().plusSeconds(1)));
 
         assertThat(inbox(bob)).isEmpty();
+    }
+
+    @Test
+    void anAddedMemberIsToldWhoAddedThemToWhichTopicUntilTheyLeave() {
+        managedByAda();
+        team.add(topic, ada, bob, TeamRole.WRITER);
+
+        assertThat(only(bob)).satisfies(it -> {
+            assertThat(it.getType()).isEqualTo(NotificationType.TOPIC_MEMBER_ADDED);
+            assertThat(it.getActor().getId()).isEqualTo(ada);
+            assertThat(it.getTopic().getId()).isEqualTo(topic);
+            assertThat(it.getSource()).isEqualTo(topic.id());
+        });
+        assertThat(inbox(ada)).isEmpty();
+
+        team.remove(topic, ada, bob);
+
+        assertThat(inbox(bob)).isEmpty();
+    }
+
+    @Test
+    void aDisabledTopicCategorySilencesTheAddition() {
+        managedByAda();
+        preferences.disable(bob, NotificationCategory.QUESTION);
+        team.add(topic, ada, bob, TeamRole.WRITER);
+
+        assertThat(inbox(bob)).isEmpty();
+    }
+
+    /** Seul un créateur Premium ajoute un membre. */
+    void managedByAda() {
+        jdbc.sql("insert into topic_member (id, topic, player, role, added_at) values (gen_random_uuid(), ?, ?, 'CREATOR', now())")
+                .params(topic.id(), ada.id()).update();
+        accounts.grantPremium(new AccountIdentifier(ada.id()), PremiumSource.MANUAL, null, Account.SYSTEM);
     }
 
     @Test

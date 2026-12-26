@@ -136,6 +136,7 @@ class ActionTests {
             case DELETE -> (it, me) -> it.delete(me);
             case MANAGE_TEAM -> (it, me) -> it.removeMember(me, writer, NOW);
             case ADD_MEMBERS -> (it, me) -> it.addMember(me, new PlayerIdentifier(UUID.randomUUID()), TeamRole.WRITER, false, NOW);
+            case LEAVE -> (it, me) -> it.quit(me, NOW);
             default -> throw new IllegalStateException();
         };
         Throwable refusal = catchThrowable(() -> attempt.accept(topic, by));

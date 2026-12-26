@@ -27,7 +27,10 @@ import com.joutio.notification.valueobject.TopicUnpublishReason;
 import com.joutio.player.event.FollowEvent.PlayerFollowed;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.player.service.PlayerService;
+import com.joutio.topic.event.TopicEvent.TopicMemberAdded;
+import com.joutio.topic.event.TopicEvent.TopicMemberRemoved;
 import com.joutio.topic.event.TopicEvent.TopicUnpublished;
+import com.joutio.topic.identifier.TopicIdentifier;
 import com.joutio.topic.service.TopicService;
 import java.time.Clock;
 import java.time.Instant;
@@ -215,6 +218,25 @@ public class NotificationService {
                         false));
     }
 
+    /** Rien s'il s'est ajouté lui-même, ou s'il a quitté l'équipe entre-temps. */
+    @ApplicationModuleListener
+    void on(TopicMemberAdded event) {
+        if (!event.member().equals(event.by()) && inTeam(event.topic(), event.member())) {
+            replace(by(draft(event.member(), NotificationType.TOPIC_MEMBER_ADDED, event.topic().id(), event.addedAt()), event.by())
+                    .about(event.topic()), false);
+        }
+    }
+
+    /** L'atelier du sujet ne lui est plus ouvert. Rien s'il y est revenu entre-temps. */
+    @ApplicationModuleListener
+    void on(TopicMemberRemoved event) {
+        if (!inTeam(event.topic(), event.member())) {
+            notifications.findByTypeAndSource(NotificationType.TOPIC_MEMBER_ADDED, event.topic().id()).stream()
+                    .filter(it -> it.getRecipient().pointsTo(event.member()))
+                    .forEach(it -> notifications.delete(it.delete()));
+        }
+    }
+
     @ApplicationModuleListener
     void on(AccountSuspended event) {
         write(draft(new PlayerIdentifier(event.account().id()), NotificationType.ACCOUNT_SUSPENDED, event.suspension().id(), event.suspendedAt()), false);
@@ -226,6 +248,10 @@ public class NotificationService {
         PlayerIdentifier player = new PlayerIdentifier(event.account().id());
         notifications.findByRecipient(Association.forId(player)).forEach(notifications::delete);
         notifications.findByActor(Association.forId(player)).forEach(notifications::delete);
+    }
+
+    private boolean inTeam(TopicIdentifier topic, PlayerIdentifier player) {
+        return topics.find(topic).filter(it -> it.member(player).isPresent()).isPresent();
     }
 
     private Notification draft(PlayerIdentifier recipient, NotificationType type, UUID source, Instant occurredAt) {

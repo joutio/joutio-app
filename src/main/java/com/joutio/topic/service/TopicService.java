@@ -63,12 +63,17 @@ public class TopicService {
         topics.save(topic);
     }
 
-    /** Un brouillon vide, officiel quand le staff le crée. */
+    /**
+     * Un brouillon vide, officiel quand le staff le crée. Les brouillons se comptent en {@code SERIALIZABLE} : deux
+     * créations simultanées ne dépassent pas le plan.
+     */
+    @Transactional(isolation = Isolation.SERIALIZABLE)
     public TopicIdentifier create(PlayerIdentifier creator) {
         Instant now = clock.instant();
         TopicIdentifier id = new TopicIdentifier(UUID.randomUUID());
         Topic topic = new Topic(id, creator, Map.of(), null, now);
-        topics.save(topic.drafted(requester(creator).staff()));
+        long drafts = topics.countByCreatorAndStatusAndOfficialFalse(Association.forId(creator), TopicStatus.DRAFT);
+        topics.save(topic.drafted(requester(creator), drafts));
         return id;
     }
 

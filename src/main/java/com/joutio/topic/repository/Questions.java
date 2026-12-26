@@ -33,6 +33,9 @@ public interface Questions extends Repository<Question, QuestionIdentifier>, Ass
 
     long countByTopicAndStatusIn(Association<Topic, TopicIdentifier> topic, Collection<QuestionStatus> statuses);
 
+    long countByTopicAndCreatorAndStatus(Association<Topic, TopicIdentifier> topic, Association<Player, PlayerIdentifier> creator,
+                                         QuestionStatus status);
+
     long countByTopicInAndStatus(Collection<Association<Topic, TopicIdentifier>> topics, QuestionStatus status);
 
     @Query("select q.imageUrl from Question q where q.imageUrl in :urls")

@@ -38,6 +38,11 @@ class TopicTeamController {
         team.changeRole(topicId, me, memberId, request.role());
     }
 
+    @DeleteMapping("/me")
+    void leaveTopic(@RequestAttribute PlayerIdentifier me, @PathVariable TopicIdentifier topicId) {
+        team.leave(topicId, me);
+    }
+
     @DeleteMapping("/{memberId}")
     void removeMember(@RequestAttribute PlayerIdentifier me, @PathVariable TopicIdentifier topicId, @PathVariable PlayerIdentifier memberId) {
         team.remove(topicId, me, memberId);

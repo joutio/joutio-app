@@ -24,6 +24,9 @@ import com.joutio.matchmaking.service.MatchmakingService;
 import com.joutio.matchmaking.service.RoomService;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.player.service.PlayerService;
+import com.joutio.progression.service.LockerService;
+import com.joutio.progression.valueobject.WornTitle;
+import com.joutio.topic.valueobject.TitleTier;
 import com.joutio.shared.valueobject.Language;
 import com.joutio.topic.identifier.TopicIdentifier;
 import com.joutio.topic.valueobject.Choice;
@@ -58,6 +61,7 @@ class DuelScreensTests {
     @Autowired MatchmakingService matchmakings;
     @Autowired GameService games;
     @Autowired TopicService topics;
+    @Autowired LockerService lockers;
     @Autowired TransactionTemplate transactions;
     @Autowired JdbcClient jdbc;
 
@@ -262,6 +266,22 @@ class DuelScreensTests {
         games.answer(game, ada, 1, Choice.A, null);
         games.answer(game, bob, 1, Choice.B, null);
         assertThat(shown(ada, "games", game.id()).path("state").path("rounds").path(0).path("correctAnswer").asString()).isEqualTo("A");
+    }
+
+    @Test
+    void theFaceOffShowsTheWornTitlesAsTheTopicWroteThem() throws Exception {
+        jdbc.sql("insert into topic_titles (topic_id, language, tier, title) values (?, 'FR', 'FER', 'Apprenti')").param(topic.id()).update();
+        UUID progress = UUID.randomUUID();
+        jdbc.sql("insert into topic_progress (id, player, topic, xp, games, version) values (?, ?, ?, 10, 1, 0)")
+                .params(progress, bob.id(), topic.id()).update();
+        jdbc.sql("insert into topic_progress_titles (topic_progress_id, tier, unlocked_at) values (?, 'FER', now())").param(progress).update();
+        lockers.wearTitle(bob, new WornTitle(topic, TitleTier.FER));
+        GameIdentifier game = duel();
+
+        JsonNode screen = shown(ada, "games", game.id());
+
+        assertThat(screen.path("opponentTitle").path("title").asString()).isEqualTo("Apprenti");
+        assertThat(screen.path("myTitle").isNull()).isTrue();
     }
 
     @Test

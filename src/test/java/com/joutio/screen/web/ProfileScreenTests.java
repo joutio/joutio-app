@@ -141,11 +141,14 @@ class ProfileScreenTests extends PlayersScreenTestSupport {
             title(progress, tier.name(), Instant.now().minus(days--, ChronoUnit.DAYS));
         }
         lockers.wearTitle(ada, new WornTitle(rome, TitleTier.OR));
+        customTitle(rome, "FR", "OR", "Consul");
 
         JsonNode profile = screen(ada, "profile");
 
         assertThat(profile.path("equippedTitle").path("tier").asString()).isEqualTo("OR");
         assertThat(profile.path("equippedTitle").path("topic").path("name").asString()).isEqualTo("Rome");
+        assertThat(profile.path("equippedTitle").path("title").asString()).isEqualTo("Consul");
+        assertThat(profile.path("recentTitles").path(3).path("title").asString()).isEqualTo("Consul");
         assertThat(profile.path("recentTitles")).extracting(it -> it.path("tier").asString())
                 .containsExactly("DIAMANT", "EMERAUDE", "PLATINE", "OR", "ARGENT");
     }

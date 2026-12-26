@@ -4756,6 +4756,39 @@
           }
         }
       }
+    },
+    "/api/topics/{topicId}/members/me": {
+      "delete": {
+        "tags": [
+          "topic-team-controller"
+        ],
+        "operationId": "leaveTopic",
+        "parameters": [
+          {
+            "name": "topicId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5844,6 +5877,7 @@
       },
       "WorkshopTopicItem": {
         "required": [
+          "creatorPseudonym",
           "questions",
           "role",
           "status",
@@ -5879,6 +5913,10 @@
           "todo": {
             "type": "integer",
             "format": "int32"
+          },
+          "creatorPseudonym": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -5988,6 +6026,7 @@
           "moderationTodo",
           "names",
           "official",
+          "ownQuestions",
           "pictogramUrl",
           "playable",
           "questions",
@@ -6157,7 +6196,8 @@
                 "ADD_QUESTION",
                 "MANAGE_TEAM",
                 "ADD_MEMBERS",
-                "MODERATE"
+                "MODERATE",
+                "LEAVE"
               ]
             }
           },
@@ -6185,6 +6225,14 @@
             "items": {
               "$ref": "#/components/schemas/WorkshopTopicScreenTierItem"
             }
+          },
+          "ownQuestions": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OwnQuestionsItem"
+              }
+            ]
           }
         }
       },
@@ -6250,7 +6298,8 @@
                 "ADD_QUESTION",
                 "MANAGE_TEAM",
                 "ADD_MEMBERS",
-                "MODERATE"
+                "MODERATE",
+                "LEAVE"
               ]
             }
           },
@@ -6436,7 +6485,8 @@
                 "ADD_QUESTION",
                 "MANAGE_TEAM",
                 "ADD_MEMBERS",
-                "MODERATE"
+                "MODERATE",
+                "LEAVE"
               ]
             }
           },
@@ -7499,6 +7549,7 @@
       "EquippedTitleItem": {
         "required": [
           "tier",
+          "title",
           "topic",
           "topicId"
         ],
@@ -7526,6 +7577,10 @@
               "EMERAUDE",
               "DIAMANT"
             ]
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
           }
         }
       },
@@ -7585,6 +7640,7 @@
       "TitleItem": {
         "required": [
           "tier",
+          "title",
           "topic",
           "topicId",
           "unlockedAt"
@@ -7613,6 +7669,10 @@
               "EMERAUDE",
               "DIAMANT"
             ]
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
           },
           "unlockedAt": {
             "type": "string",
@@ -8810,6 +8870,7 @@
               "WIZZ",
               "QUESTION_REPORTED",
               "TOPIC_UNPUBLISHED",
+              "TOPIC_MEMBER_ADDED",
               "ACCOUNT_SUSPENDED"
             ]
           },
@@ -10490,6 +10551,28 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "OwnQuestionsItem": {
+        "required": [
+          "approved",
+          "pending",
+          "rejected"
+        ],
+        "type": "object",
+        "properties": {
+          "pending": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "approved": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rejected": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       }

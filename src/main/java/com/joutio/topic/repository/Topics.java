@@ -65,6 +65,8 @@ public interface Topics extends Repository<Topic, TopicIdentifier>, AssociationR
 
     long countByCreatorAndStatus(Association<Player, PlayerIdentifier> creator, TopicStatus status);
 
+    long countByCreatorAndStatusAndOfficialFalse(Association<Player, PlayerIdentifier> creator, TopicStatus status);
+
     @Query("select t.bannerUrl from Topic t where t.bannerUrl in :urls")
     List<String> bannersAmong(Collection<String> urls);
 

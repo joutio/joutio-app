@@ -18,7 +18,7 @@ public record WorkshopTopicScreen(TopicIdentifier topicId, Map<Language, String>
                                   Map<Language, Map<TitleTier, String>> titles, TopicStatus status, boolean official, boolean closed,
                                   @Nullable String closedReason, @Nullable TeamRole role, Set<TopicAction> actions, boolean frozen,
                                   PlayableItem playable, QuestionCountItem questions, int moderationTodo, List<TeamMemberItem> members,
-                                  List<TierItem> tiers) {
+                                  List<TierItem> tiers, @Nullable OwnQuestionsItem ownQuestions) {
 
     public record PlayableItem(int count, int minimum) {}
 

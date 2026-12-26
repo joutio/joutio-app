@@ -35,6 +35,7 @@ class TitlesScreenTests extends PlayersScreenTestSupport {
         title(jazzProgress, "FER", now.minus(2, ChronoUnit.DAYS));
         title(romeProgress, "BRONZE", now.minus(1, ChronoUnit.DAYS));
         lockers.wearTitle(ada, new WornTitle(rome, TitleTier.BRONZE));
+        customTitle(rome, "FR", "BRONZE", "Légionnaire");
 
         JsonNode screen = screen(ada, "titles");
 
@@ -45,6 +46,9 @@ class TitlesScreenTests extends PlayersScreenTestSupport {
         assertThat(titles(screen(ada, "titles?tier=FER"))).containsExactly("Jazz FER", "Rome FER");
         assertThat(titles(screen(ada, "titles?tier=FER&sort=OLDEST&size=1&page=1"))).containsExactly("Jazz FER");
         assertThat(screen(ada, "titles?size=2").path("titles").path("totalElements").asInt()).isEqualTo(3);
+        assertThat(screen.path("equipped").path("title").asString()).isEqualTo("Légionnaire");
+        assertThat(screen.path("titles").path("content").path(0).path("title").asString()).isEqualTo("Légionnaire");
+        assertThat(screen.path("titles").path("content").path(1).path("title").isNull()).isTrue();
         assertThat(screen(player(), "titles").path("equipped").isNull()).isTrue();
     }
 }

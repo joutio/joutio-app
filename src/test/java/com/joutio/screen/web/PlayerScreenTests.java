@@ -5,6 +5,10 @@ import static org.awaitility.Awaitility.await;
 
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.player.service.BlockService;
+import com.joutio.progression.service.LockerService;
+import com.joutio.progression.valueobject.WornTitle;
+import com.joutio.shared.valueobject.Language;
+import com.joutio.topic.valueobject.TitleTier;
 import com.joutio.topic.identifier.TopicIdentifier;
 import java.time.ZoneOffset;
 import java.time.Instant;
@@ -18,6 +22,7 @@ import tools.jackson.databind.JsonNode;
 class PlayerScreenTests extends PlayersScreenTestSupport {
 
     @Autowired BlockService blocks;
+    @Autowired LockerService lockers;
 
     @Test
     void theSheetShowsTheRelationThePresenceAndTheirLastDuels() throws Exception {
@@ -68,6 +73,21 @@ class PlayerScreenTests extends PlayersScreenTestSupport {
 
         assertThat(get(ada, "players/{id}", gone.id())).hasStatus(HttpStatus.NOT_FOUND).bodyJson()
                 .extractingPath("$.type").isEqualTo("urn:joutio:profile:notFound");
+    }
+
+    @Test
+    void theirWornTitleIsTheOneTheTopicWroteInMyLanguage() throws Exception {
+        PlayerIdentifier ada = player();
+        PlayerIdentifier bob = player();
+        TopicIdentifier rome = topic("Rome");
+        title(topicGames(bob, rome, 1, 10), "FER", Instant.now());
+        customTitle(rome, "FR", "FER", "Plébéien");
+        customTitle(rome, "EN", "FER", "Plebeian");
+        lockers.wearTitle(bob, new WornTitle(rome, TitleTier.FER));
+
+        assertThat(screen(ada, "players/{id}", bob.id()).path("equippedTitle").path("title").asString()).isEqualTo("Plébéien");
+        players.updateLanguage(ada, Language.EN);
+        assertThat(screen(ada, "players/{id}", bob.id()).path("equippedTitle").path("title").asString()).isEqualTo("Plebeian");
     }
 
     @Test

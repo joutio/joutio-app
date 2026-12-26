@@ -7,6 +7,7 @@ import com.joutio.player.service.PlayerService;
 import com.joutio.presence.service.PresenceService;
 import com.joutio.screen.view.CreationQuotaItem;
 import com.joutio.screen.view.SameNameScreen;
+import com.joutio.screen.view.OwnQuestionsItem;
 import com.joutio.screen.view.PlayerCard;
 import com.joutio.screen.view.PlayerRowItem;
 import com.joutio.screen.view.PlayerRowItem.Presence;
@@ -28,6 +29,7 @@ import com.joutio.topic.identifier.TopicIdentifier;
 import com.joutio.topic.service.QuestionService;
 import com.joutio.topic.service.TopicService;
 import com.joutio.topic.valueobject.CreatorStanding;
+import com.joutio.topic.valueobject.QuestionStatus;
 import com.joutio.topic.valueobject.Requester;
 import com.joutio.topic.valueobject.TeamRole;
 import com.joutio.topic.valueobject.TitleTier;
@@ -115,7 +117,8 @@ public class WorkshopScreenService {
                 new QuestionCountItem(questions.counted(id), standing.plan().getMaxQuestionsPerTopic()),
                 todo(topic, me),
                 members(topic),
-                Arrays.stream(TitleTier.values()).map(tier -> new TierItem(tier, tier.getXp())).toList());
+                Arrays.stream(TitleTier.values()).map(tier -> new TierItem(tier, tier.getXp())).toList(),
+                ownQuestions(topic, me));
     }
 
     public TeamScreen team(PlayerIdentifier me, TopicIdentifier id) {
@@ -147,7 +150,24 @@ public class WorkshopScreenService {
     }
 
     private WorkshopTopicItem item(Topic topic, PlayerIdentifier me, Language language) {
-        return new WorkshopTopicItem(TopicItem.of(topic, language), topic.getStatus(), role(topic, me), questions.counted(topic.getId()), todo(topic, me));
+        return new WorkshopTopicItem(TopicItem.of(topic, language), topic.getStatus(), role(topic, me), questions.counted(topic.getId()), todo(topic, me),
+                creatorPseudonym(topic));
+    }
+
+    private @Nullable String creatorPseudonym(Topic topic) {
+        return players.find(topic.getCreator().getId())
+                .map(player -> player.getPseudonym().pseudonym())
+                .orElse(null);
+    }
+
+    private @Nullable OwnQuestionsItem ownQuestions(Topic topic, PlayerIdentifier me) {
+        if (topic.member(me).isEmpty()) {
+            return null;
+        }
+        return new OwnQuestionsItem(
+                questions.written(topic.getId(), me, QuestionStatus.PENDING),
+                questions.written(topic.getId(), me, QuestionStatus.APPROVED),
+                questions.written(topic.getId(), me, QuestionStatus.REJECTED));
     }
 
     /** Les questions à valider et les questions signalées ; zéro pour qui ne modère pas. */

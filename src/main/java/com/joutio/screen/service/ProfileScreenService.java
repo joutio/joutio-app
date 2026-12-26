@@ -64,7 +64,7 @@ public class ProfileScreenService {
         WornTitle worn = lockers.find(me).flatMap(Locker::title).orElse(null);
         List<TopicProgress> mostPlayed = topicProgress.played(me, PageRequest.of(0, DONUT, MOST_PLAYED)).getContent();
         List<UnlockedTitle> titles = topicProgress.titles(me, null, Sort.Direction.DESC, 0, RECENT_TITLES).getContent();
-        Map<TopicIdentifier, TopicItem> named = topics.byId(Stream.of(
+        TopicItemService.NamedTopics named = topics.named(Stream.of(
                 mostPlayed.stream().map(it -> it.getTopic().getId()),
                 titles.stream().map(it -> it.topic().getId()),
                 Stream.ofNullable(worn).map(WornTitle::topic)).flatMap(it -> it).distinct().toList(), language);
@@ -74,7 +74,7 @@ public class ProfileScreenService {
         return new ProfileScreen(
                 cards.of(List.of(me)).get(me),
                 player.map(Player::getBanner).map(banner -> banner.bannerUrl()).orElse(null),
-                TopicItemService.equipped(worn, named),
+                named.equipped(worn),
                 duels.getRatedGames() > 0 ? duels.getRating() : null,
                 duels.getPeakRating(),
                 player.map(Player::getCountry).map(country -> country.country()).orElse(null),
@@ -83,9 +83,9 @@ public class ProfileScreenService {
                 Math.toIntExact(follows.followers(me)),
                 Math.toIntExact(follows.following(me)),
                 new ProfileScreen.Statistics(progress.dayStreak(me), duels.getWins(), duels.getDraws(), duels.getLosses(),
-                        donut(mostPlayed, played, named)),
+                        donut(mostPlayed, played, named.items())),
                 badges(progress.badges(me)),
-                titles.stream().map(title -> TopicItemService.title(title, named)).toList(),
+                titles.stream().map(named::title).toList(),
                 matches.of(me, recent, language));
     }
 

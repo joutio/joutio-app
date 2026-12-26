@@ -81,6 +81,30 @@ class WorkshopScreensTests {
         assertThat(read(mine, "$.topics.content[1].topic.topicId")).isEqualTo(written);
     }
 
+    @Test
+    void aWriterSeesTheCreatorAndTheirOwnQuestionsAndQuits() throws Exception {
+        String topic = named(ada, "Équipier");
+        done(ada, HttpMethod.POST, "/api/topics/{id}/members", "{\"playerId\":\"" + bob + "\",\"role\":\"WRITER\"}", topic);
+        String content = "{\"text\":\"Capitale ?\",\"answers\":{\"A\":\"Paris\",\"B\":\"Lyon\",\"C\":\"Lille\",\"D\":\"Nice\"},\"imageAlt\":null}";
+        String question = read(call(bob, HttpMethod.POST, "/api/topics/{id}/questions",
+                "{\"contents\":{\"fr\":" + content + "},\"correctAnswer\":\"A\",\"imageUrl\":null}", topic), "$.questionId");
+
+        MvcTestResult mine = call(bob, HttpMethod.GET, "/api/screens/workshop", null);
+        assertThat(read(mine, "$.topics.content[0].creatorPseudonym")).isNotBlank();
+        MvcTestResult screen = call(bob, HttpMethod.GET, "/api/screens/workshop/{id}", null, topic);
+        assertThat(read(screen, "$.actions")).contains("LEAVE");
+        assertThat(read(screen, "$.members[0].role")).isEqualTo("CREATOR");
+        assertThat(read(screen, "$.ownQuestions.pending")).isEqualTo("1");
+        done(ada, HttpMethod.PUT, "/api/questions/{id}/approval", null, question);
+        assertThat(read(call(bob, HttpMethod.GET, "/api/screens/workshop/{id}", null, topic), "$.ownQuestions.approved")).isEqualTo("1");
+
+        assertThat(call(ada, HttpMethod.DELETE, "/api/topics/{id}/members/me", null, topic)).hasStatus(HttpStatus.FORBIDDEN);
+        done(bob, HttpMethod.DELETE, "/api/topics/{id}/members/me", null, topic);
+        done(bob, HttpMethod.DELETE, "/api/topics/{id}/members/me", null, topic);
+        assertThat(call(bob, HttpMethod.GET, "/api/screens/workshop/{id}", null, topic)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(read(call(ada, HttpMethod.GET, "/api/screens/workshop/{id}", null, topic), "$.questions.count")).isEqualTo("1");
+    }
+
     static String read(MvcTestResult result, String path) throws UnsupportedEncodingException {
         return JsonPath.read(result.getResponse().getContentAsString(), path).toString();
     }
