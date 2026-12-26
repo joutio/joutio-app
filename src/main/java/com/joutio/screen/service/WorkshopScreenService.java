@@ -6,11 +6,11 @@ import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.player.service.PlayerService;
 import com.joutio.presence.service.PresenceService;
 import com.joutio.screen.view.CreationQuotaItem;
-import com.joutio.screen.view.SameNameScreen;
 import com.joutio.screen.view.OwnQuestionsItem;
 import com.joutio.screen.view.PlayerCard;
 import com.joutio.screen.view.PlayerRowItem;
 import com.joutio.screen.view.PlayerRowItem.Presence;
+import com.joutio.screen.view.SameNameScreen;
 import com.joutio.screen.view.QuestionCountItem;
 import com.joutio.screen.view.TeamCandidatesScreen;
 import com.joutio.screen.view.TeamMemberItem;
@@ -150,7 +150,12 @@ public class WorkshopScreenService {
     }
 
     private WorkshopTopicItem item(Topic topic, PlayerIdentifier me, Language language) {
-        return new WorkshopTopicItem(TopicItem.of(topic, language), topic.getStatus(), role(topic, me), questions.counted(topic.getId()), todo(topic, me),
+        return new WorkshopTopicItem(
+                TopicItem.of(topic, language),
+                topic.getStatus(),
+                role(topic, me),
+                questions.counted(topic.getId()),
+                todo(topic, me),
                 creatorPseudonym(topic));
     }
 

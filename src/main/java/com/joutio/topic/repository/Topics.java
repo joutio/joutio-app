@@ -51,7 +51,8 @@ public interface Topics extends Repository<Topic, TopicIdentifier>, AssociationR
             left join t.names f on key(f) = com.joutio.shared.valueobject.Language.FR
             left join t.names e on key(e) = com.joutio.shared.valueobject.Language.EN
             where t.status = com.joutio.topic.valueobject.TopicStatus.PUBLISHED
-            order by (select count(p) from TopicPlay p where cast(p.topic as java.util.UUID) = t.id.id and p.endedAt > :since) desc, t.plays desc, coalesce(f.name, e.name), t.id.id""")
+            order by (select count(p) from TopicPlay p where cast(p.topic as java.util.UUID) = t.id.id and p.endedAt > :since) desc,
+                t.plays desc, coalesce(f.name, e.name), t.id.id""")
     List<Topic> trending(Instant since, Limit limit);
 
     /** L'univers seul d'un sujet, pour les compter. */

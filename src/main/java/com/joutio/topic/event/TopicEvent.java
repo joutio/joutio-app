@@ -36,7 +36,8 @@ public sealed interface TopicEvent extends DomainEvent {
 
     record TopicDeleted(TopicIdentifier topic, List<PlayerIdentifier> team) implements TopicEvent {}
 
-    record TopicMemberAdded(TopicIdentifier topic, List<PlayerIdentifier> team, PlayerIdentifier member, TeamRole role, PlayerIdentifier by, Instant addedAt) implements TopicEvent {}
+    record TopicMemberAdded(TopicIdentifier topic, List<PlayerIdentifier> team, PlayerIdentifier member, TeamRole role,
+                            PlayerIdentifier by, Instant addedAt) implements TopicEvent {}
 
     record TopicMemberRemoved(TopicIdentifier topic, List<PlayerIdentifier> team, PlayerIdentifier member) implements TopicEvent {}
 

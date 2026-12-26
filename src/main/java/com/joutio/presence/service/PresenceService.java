@@ -72,8 +72,12 @@ public class PresenceService {
     @EventListener
     void on(SessionConnectedEvent event) {
         Principal user = event.getUser();
-        if (user != null && departures.remove(player(user)) != null) {
-            events.publishEvent(new PlayerReconnected(player(user)));
+        if (user == null) {
+            return;
+        }
+        PlayerIdentifier player = player(user);
+        if (departures.remove(player) != null) {
+            events.publishEvent(new PlayerReconnected(player));
         }
     }
 

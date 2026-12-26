@@ -96,15 +96,21 @@ public class PlayerProgressService {
         TopicTally tally = topics.tally(Association.forId(player));
         LocalDate today = today();
         return Arrays.stream(Badge.values()).map(badge -> {
-            Map<BadgeTier, Instant> earned = new EnumMap<>(BadgeTier.class);
-            badge.tiers().forEach(tier -> {
-                Instant earnedAt = played.getBadges().get(new BadgeRung(badge, tier));
-                if (earnedAt != null) {
-                    earned.put(tier, earnedAt);
-                }
-            });
+            Map<BadgeTier, Instant> earned = earnedTiers(badge, played);
             return new BadgeStanding(badge, current(badge, earned, played, tally, today), earned);
         }).toList();
+    }
+
+    /** La date de chaque palier acquis. */
+    private static Map<BadgeTier, Instant> earnedTiers(Badge badge, PlayerProgress played) {
+        Map<BadgeTier, Instant> earned = new EnumMap<>(BadgeTier.class);
+        badge.tiers().forEach(tier -> {
+            Instant earnedAt = played.getBadges().get(new BadgeRung(badge, tier));
+            if (earnedAt != null) {
+                earned.put(tier, earnedAt);
+            }
+        });
+        return earned;
     }
 
     /** Le compteur d'un exploit vaut 1 une fois acquis. */

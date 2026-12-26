@@ -66,8 +66,9 @@ import org.springframework.http.HttpStatus;
 
 /**
  * Un sujet de questions, rédigé par une équipe. Un brouillon peut n'avoir ni nom ni univers. Il se joue quand il est publié,
- * avec un nom (français ou anglais), un univers et au moins {@value #PLAYABLE} questions approuvées dans une même langue. Son créateur et ses administrateurs Premium le gèrent ; son créateur n'a pas plus
- * de brouillons et ne publie pas plus de sujets que son plan n'en permet, et au-delà ses sujets publiés sont gelés.
+ * avec un nom (français ou anglais), un univers et au moins {@value #PLAYABLE} questions approuvées dans une même langue.
+ * Son créateur et ses administrateurs Premium le gèrent ; son créateur n'a pas plus de brouillons et ne publie pas plus de
+ * sujets que son plan n'en permet, et au-delà ses sujets publiés sont gelés.
  */
 @Getter
 public class Topic extends AbstractAggregateRoot<Topic> implements AggregateRoot<Topic, TopicIdentifier> {
@@ -134,7 +135,10 @@ public class Topic extends AbstractAggregateRoot<Topic> implements AggregateRoot
         }
         int limit = TopicPlan.of(by.premium()).getMaxDraftTopics();
         if (drafts >= limit) {
-            throw new Problem(HttpStatus.TOO_MANY_REQUESTS, "urn:joutio:topic:draftQuotaExceeded", "The creator has reached the maximum number of drafts",
+            throw new Problem(
+                    HttpStatus.TOO_MANY_REQUESTS,
+                    "urn:joutio:topic:draftQuotaExceeded",
+                    "The creator has reached the maximum number of drafts",
                     Map.of("limit", limit, "premiumLimit", TopicPlan.PREMIUM.getMaxDraftTopics()));
         }
         return this;

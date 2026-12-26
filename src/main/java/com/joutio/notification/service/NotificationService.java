@@ -104,7 +104,7 @@ public class NotificationService {
     }
 
     void expire(NotificationIdentifier id) {
-        notifications.findById(id).ifPresent(it -> notifications.delete(it.delete()));
+        notifications.findById(id).ifPresent(this::remove);
     }
 
     /** Une seule par paire : l'instant est fixe. */
@@ -165,9 +165,7 @@ public class NotificationService {
 
     @ApplicationModuleListener
     void on(RoomEntered event) {
-        notifications.findByTypeAndSource(NotificationType.WIZZ, event.room().id()).stream()
-                .filter(it -> it.getRecipient().pointsTo(event.player()))
-                .forEach(it -> notifications.delete(it.delete()));
+        withdraw(NotificationType.WIZZ, event.room().id(), event.player());
     }
 
     @ApplicationModuleListener
@@ -231,9 +229,7 @@ public class NotificationService {
     @ApplicationModuleListener
     void on(TopicMemberRemoved event) {
         if (!inTeam(event.topic(), event.member())) {
-            notifications.findByTypeAndSource(NotificationType.TOPIC_MEMBER_ADDED, event.topic().id()).stream()
-                    .filter(it -> it.getRecipient().pointsTo(event.member()))
-                    .forEach(it -> notifications.delete(it.delete()));
+            withdraw(NotificationType.TOPIC_MEMBER_ADDED, event.topic().id(), event.member());
         }
     }
 
@@ -251,7 +247,7 @@ public class NotificationService {
     }
 
     private boolean inTeam(TopicIdentifier topic, PlayerIdentifier player) {
-        return topics.find(topic).filter(it -> it.member(player).isPresent()).isPresent();
+        return topics.find(topic).flatMap(it -> it.member(player)).isPresent();
     }
 
     private Notification draft(PlayerIdentifier recipient, NotificationType type, UUID source, Instant occurredAt) {
@@ -279,7 +275,7 @@ public class NotificationService {
         if (previous.stream().anyMatch(it -> !it.getOccurredAt().isBefore(notification.getOccurredAt()))) {
             return;
         }
-        previous.forEach(it -> notifications.delete(it.delete()));
+        previous.forEach(this::remove);
         write(notification, rematch);
     }
 
@@ -300,7 +296,18 @@ public class NotificationService {
 
     /** L'action proposée n'est plus possible : la notification quitte la boîte. */
     private void withdraw(NotificationType type, UUID source) {
-        notifications.findByTypeAndSource(type, source).forEach(it -> notifications.delete(it.delete()));
+        notifications.findByTypeAndSource(type, source).forEach(this::remove);
+    }
+
+    /** La même chose pour un seul destinataire. */
+    private void withdraw(NotificationType type, UUID source, PlayerIdentifier recipient) {
+        notifications.findByTypeAndSource(type, source).stream()
+                .filter(it -> it.getRecipient().pointsTo(recipient))
+                .forEach(this::remove);
+    }
+
+    private void remove(Notification notification) {
+        notifications.delete(notification.delete());
     }
 
     private void closed(RoomIdentifier room) {
