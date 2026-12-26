@@ -1,3 +1,9 @@
+## [1.3.0](https://github.com/joutio/joutio-app/compare/v1.2.0...v1.3.0) (2026-12-26)
+
+### Features
+
+* add writer view and leaving a topic, cap drafts, notify new writers and serve equipped title names ([d9318b4](https://github.com/joutio/joutio-app/commit/d9318b4a5186637d98052b9a332942c5837dca9f))
+
 ## [1.2.0](https://github.com/joutio/joutio-app/compare/v1.1.1...v1.2.0) (2026-12-26)
 
 ### ⚠ BREAKING CHANGES
