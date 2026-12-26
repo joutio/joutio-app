@@ -4,7 +4,6 @@ import com.joutio.game.aggregate.Game;
 import com.joutio.game.identifier.GameIdentifier;
 import com.joutio.notification.event.NotificationEvent.NotificationCreated;
 import com.joutio.notification.event.NotificationEvent.NotificationDeleted;
-import com.joutio.notification.event.NotificationEvent.NotificationExpired;
 import com.joutio.notification.event.NotificationEvent.NotificationRead;
 import com.joutio.notification.identifier.NotificationIdentifier;
 import com.joutio.notification.valueobject.NotificationType;
@@ -96,15 +95,6 @@ public class Notification extends AbstractAggregateRoot<Notification> implements
         if (readAt == null) {
             readAt = now;
             registerEvent(new NotificationRead(id, recipient.getId()));
-        }
-        return this;
-    }
-
-    /** L'action proposée n'est plus possible. Sans effet si l'échéance est déjà passée. */
-    public Notification expire(Instant now) {
-        if (expiresAt == null || expiresAt.isAfter(now)) {
-            expiresAt = now;
-            registerEvent(new NotificationExpired(id, recipient.getId()));
         }
         return this;
     }

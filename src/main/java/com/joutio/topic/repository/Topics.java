@@ -32,7 +32,12 @@ public interface Topics extends Repository<Topic, TopicIdentifier>, AssociationR
     @Lock(LockModeType.OPTIMISTIC_FORCE_INCREMENT)
     Optional<Topic> findForChangeById(TopicIdentifier id);
 
-    Page<Topic> findByMembersPlayer(Association<Player, PlayerIdentifier> player, Pageable page);
+    @Query(value = """
+            select t from Topic t join t.members m
+            where m.player = :player
+            order by case when m.role = com.joutio.topic.valueobject.TeamRole.WRITER then 1 else 0 end, t.updatedAt desc, t.id.id""",
+            countQuery = "select count(t) from Topic t join t.members m where m.player = :player")
+    Page<Topic> memberships(Association<Player, PlayerIdentifier> player, Pageable page);
 
     List<Topic> findByMembersPlayer(Association<Player, PlayerIdentifier> player);
 
@@ -40,11 +45,13 @@ public interface Topics extends Repository<Topic, TopicIdentifier>, AssociationR
 
     List<Topic> findByIdIn(Collection<TopicIdentifier> ids);
 
-    /** « En ce moment » : les sujets publiés les plus joués depuis {@code since}, puis depuis toujours, puis par nom français. */
+    /** « En ce moment » : les sujets publiés les plus joués depuis {@code since}, puis depuis toujours, puis par nom. */
     @Query("""
-            select t from Topic t join t.names n
-            where t.status = com.joutio.topic.valueobject.TopicStatus.PUBLISHED and key(n) = com.joutio.shared.valueobject.Language.FR
-            order by (select count(p) from TopicPlay p where cast(p.topic as java.util.UUID) = t.id.id and p.endedAt > :since) desc, t.plays desc, n.name, t.id.id""")
+            select t from Topic t
+            left join t.names f on key(f) = com.joutio.shared.valueobject.Language.FR
+            left join t.names e on key(e) = com.joutio.shared.valueobject.Language.EN
+            where t.status = com.joutio.topic.valueobject.TopicStatus.PUBLISHED
+            order by (select count(p) from TopicPlay p where cast(p.topic as java.util.UUID) = t.id.id and p.endedAt > :since) desc, t.plays desc, coalesce(f.name, e.name), t.id.id""")
     List<Topic> trending(Instant since, Limit limit);
 
     /** L'univers seul d'un sujet, pour les compter. */

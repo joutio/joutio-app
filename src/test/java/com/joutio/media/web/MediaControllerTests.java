@@ -83,16 +83,13 @@ class MediaControllerTests {
         await().until(() -> players.find(new PlayerIdentifier(ada)).isPresent());
         String base = MinioTestcontainersConfiguration.BASE_URL;
         String uploaded = upload(Images.png(8, 6, Color.RED), "true").getResponse().getHeader(HttpHeaders.LOCATION);
-        String topic = JsonPath.read(send(HttpMethod.POST, "/api/topics",
-                "{\"names\":{\"fr\":\"Images\"},\"category\":\"GENERAL\",\"bannerUrl\":\"" + uploaded + "\"}")
-                .getResponse().getContentAsString(), "$.topicId");
+        String topic = JsonPath.read(send(HttpMethod.POST, "/api/topics", "").getResponse().getContentAsString(), "$.topicId");
+        assertThat(send(HttpMethod.PUT, "/api/topics/{id}/banner", "{\"url\":\"" + uploaded + "\"}", topic)).hasStatus(HttpStatus.NO_CONTENT);
 
         for (String foreign : List.of("https://ailleurs.test/pixel.png", base + "uploads/never-sent.jpg", base + "wikipedia/../../autre/x.png")) {
             assertRefused(send(HttpMethod.PUT, "/api/me/profile/banner", "{\"bannerUrl\":\"" + foreign + "\"}"));
             assertRefused(send(HttpMethod.PUT, "/api/topics/{id}/banner", "{\"url\":\"" + foreign + "\"}", topic));
             assertRefused(send(HttpMethod.PUT, "/api/topics/{id}/pictogram", "{\"url\":\"" + foreign + "\"}", topic));
-            assertRefused(send(HttpMethod.POST, "/api/topics",
-                    "{\"names\":{\"fr\":\"Refus\"},\"category\":\"GENERAL\",\"bannerUrl\":\"" + foreign + "\"}"));
         }
         for (String ours : List.of(uploaded, base + "wikipedia/a/ab/Seed.jpg", base + "pictogrammes/seed.svg")) {
             assertThat(send(HttpMethod.PUT, "/api/me/profile/banner", "{\"bannerUrl\":\"" + ours + "\"}")).hasStatus(HttpStatus.NO_CONTENT);

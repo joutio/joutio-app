@@ -63,14 +63,12 @@ public class TopicService {
         topics.save(topic);
     }
 
-    /** Un brouillon, officiel quand le staff le crée. La description est celle en français. */
-    public TopicIdentifier create(PlayerIdentifier creator, Map<Language, TopicName> names, @Nullable TopicDescription description,
-                                  TopicCategory category, @Nullable String bannerUrl) {
-        requireOurs(bannerUrl, null);
+    /** Un brouillon vide, officiel quand le staff le crée. */
+    public TopicIdentifier create(PlayerIdentifier creator) {
         Instant now = clock.instant();
         TopicIdentifier id = new TopicIdentifier(UUID.randomUUID());
-        Topic topic = new Topic(id, creator, names, category, now);
-        topics.save(topic.drafted(description, bannerUrl, requester(creator).staff()));
+        Topic topic = new Topic(id, creator, Map.of(), null, now);
+        topics.save(topic.drafted(requester(creator).staff()));
         return id;
     }
 
@@ -167,9 +165,10 @@ public class TopicService {
         return topic;
     }
 
+    /** Les sujets d'un joueur : ceux qu'il gère puis ceux où il est rédacteur, chacun du plus récemment modifié. */
     @Transactional(readOnly = true)
     public Page<Topic> memberships(PlayerIdentifier me, Pageable page) {
-        return topics.findByMembersPlayer(Association.forId(me), page);
+        return topics.memberships(Association.forId(me), page);
     }
 
     @Transactional(readOnly = true)

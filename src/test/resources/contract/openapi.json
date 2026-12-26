@@ -1929,16 +1929,6 @@
           "topic-workshop-controller"
         ],
         "operationId": "create",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateTopicRequest"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "201": {
             "description": "Created",
@@ -3020,12 +3010,12 @@
         }
       }
     },
-    "/api/screens/workshop/new": {
+    "/api/screens/workshop/same-name": {
       "get": {
         "tags": [
           "workshop-screen-controller"
         ],
-        "operationId": "newTopic",
+        "operationId": "sameName",
         "parameters": [
           {
             "name": "name",
@@ -3044,7 +3034,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/NewTopicScreen"
+                  "$ref": "#/components/schemas/SameNameScreen"
                 }
               }
             }
@@ -5207,64 +5197,6 @@
           }
         }
       },
-      "CreateTopicRequest": {
-        "required": [
-          "bannerUrl",
-          "category",
-          "description",
-          "names"
-        ],
-        "type": "object",
-        "properties": {
-          "names": {
-            "minProperties": 1,
-            "type": "object",
-            "properties": {
-              "fr": {
-                "type": "string"
-              },
-              "en": {
-                "type": "string"
-              }
-            },
-            "additionalProperties": false
-          },
-          "description": {
-            "maxLength": 500,
-            "minLength": 0,
-            "type": "string",
-            "nullable": true
-          },
-          "category": {
-            "type": "string",
-            "enum": [
-              "ARTS",
-              "BUSINESS",
-              "EDUCATION",
-              "ENTERTAINMENT",
-              "FOOD_AND_DRINK",
-              "GAMES",
-              "GENERAL",
-              "HISTORY",
-              "LITERATURE",
-              "MOVIES",
-              "MUSIC",
-              "NATURE",
-              "SCIENCE",
-              "SPORTS",
-              "TELEVISION",
-              "TECHNOLOGY",
-              "WORLD"
-            ]
-          },
-          "bannerUrl": {
-            "maxLength": 1024,
-            "minLength": 0,
-            "type": "string",
-            "nullable": true
-          }
-        }
-      },
       "TopicCreated": {
         "required": [
           "topicId"
@@ -6096,6 +6028,7 @@
           },
           "category": {
             "type": "string",
+            "nullable": true,
             "enum": [
               "ARTS",
               "BUSINESS",
@@ -7018,7 +6951,7 @@
           }
         }
       },
-      "NewTopicScreen": {
+      "SameNameScreen": {
         "required": [
           "sameName"
         ],
@@ -8184,8 +8117,8 @@
       },
       "BadgeCollection": {
         "required": [
+          "badges",
           "earnedCount",
-          "families",
           "totalCount"
         ],
         "type": "object",
@@ -8198,21 +8131,53 @@
             "type": "integer",
             "format": "int32"
           },
-          "families": {
+          "badges": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/BadgeCollectionFamily"
+              "$ref": "#/components/schemas/BadgeCollectionItem"
             }
           }
         }
       },
-      "BadgeCollectionFamily": {
+      "BadgeCollectionItem": {
         "required": [
-          "badges",
-          "family"
+          "code",
+          "current",
+          "family",
+          "metric",
+          "tiers",
+          "type"
         ],
         "type": "object",
         "properties": {
+          "code": {
+            "type": "string",
+            "enum": [
+              "FIRST_WIN",
+              "LIGHTNING",
+              "PERFECT",
+              "STREAK_MASTER",
+              "DUELIST",
+              "WINNER",
+              "MASTER",
+              "SERIES",
+              "ASSIDUITY",
+              "PRECISION",
+              "SPEED",
+              "VISION",
+              "SOCIAL",
+              "CHALLENGES",
+              "EXPLORER",
+              "COLLECTOR"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "LADDER",
+              "FEAT"
+            ]
+          },
           "family": {
             "type": "string",
             "enum": [
@@ -8229,135 +8194,6 @@
               "SPEED",
               "EXPLORATION",
               "COLLECTION"
-            ]
-          },
-          "badges": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/BadgeCollectionItem"
-            }
-          }
-        }
-      },
-      "BadgeCollectionItem": {
-        "required": [
-          "code",
-          "earned",
-          "earnedAt",
-          "label",
-          "metric",
-          "progress",
-          "target",
-          "tier"
-        ],
-        "type": "object",
-        "properties": {
-          "code": {
-            "type": "string",
-            "enum": [
-              "FIRST_WIN",
-              "LIGHTNING",
-              "PERFECT",
-              "STREAK_MASTER",
-              "DUELIST_FER",
-              "DUELIST_BRONZE",
-              "DUELIST_ARGENT",
-              "DUELIST_OR",
-              "DUELIST_PLATINE",
-              "DUELIST_EMERAUDE",
-              "DUELIST_DIAMANT",
-              "WINNER_FER",
-              "WINNER_BRONZE",
-              "WINNER_ARGENT",
-              "WINNER_OR",
-              "WINNER_PLATINE",
-              "WINNER_EMERAUDE",
-              "WINNER_DIAMANT",
-              "MASTER_FER",
-              "MASTER_BRONZE",
-              "MASTER_ARGENT",
-              "MASTER_OR",
-              "MASTER_PLATINE",
-              "MASTER_EMERAUDE",
-              "MASTER_DIAMANT",
-              "SERIES_FER",
-              "SERIES_BRONZE",
-              "SERIES_ARGENT",
-              "SERIES_OR",
-              "SERIES_PLATINE",
-              "SERIES_EMERAUDE",
-              "SERIES_DIAMANT",
-              "ASSIDUITY_FER",
-              "ASSIDUITY_BRONZE",
-              "ASSIDUITY_ARGENT",
-              "ASSIDUITY_OR",
-              "ASSIDUITY_PLATINE",
-              "ASSIDUITY_EMERAUDE",
-              "ASSIDUITY_DIAMANT",
-              "PRECISION_FER",
-              "PRECISION_BRONZE",
-              "PRECISION_ARGENT",
-              "PRECISION_OR",
-              "PRECISION_PLATINE",
-              "PRECISION_EMERAUDE",
-              "PRECISION_DIAMANT",
-              "SPEED_FER",
-              "SPEED_BRONZE",
-              "SPEED_ARGENT",
-              "SPEED_OR",
-              "SPEED_PLATINE",
-              "SPEED_EMERAUDE",
-              "SPEED_DIAMANT",
-              "VISION_FER",
-              "VISION_BRONZE",
-              "VISION_ARGENT",
-              "VISION_OR",
-              "VISION_PLATINE",
-              "VISION_EMERAUDE",
-              "VISION_DIAMANT",
-              "SOCIAL_FER",
-              "SOCIAL_BRONZE",
-              "SOCIAL_ARGENT",
-              "SOCIAL_OR",
-              "SOCIAL_PLATINE",
-              "SOCIAL_EMERAUDE",
-              "SOCIAL_DIAMANT",
-              "CHALLENGES_FER",
-              "CHALLENGES_BRONZE",
-              "CHALLENGES_ARGENT",
-              "CHALLENGES_OR",
-              "CHALLENGES_PLATINE",
-              "CHALLENGES_EMERAUDE",
-              "CHALLENGES_DIAMANT",
-              "EXPLORER_FER",
-              "EXPLORER_BRONZE",
-              "EXPLORER_ARGENT",
-              "EXPLORER_OR",
-              "EXPLORER_PLATINE",
-              "EXPLORER_EMERAUDE",
-              "EXPLORER_DIAMANT",
-              "COLLECTOR_FER",
-              "COLLECTOR_BRONZE",
-              "COLLECTOR_ARGENT",
-              "COLLECTOR_OR",
-              "COLLECTOR_PLATINE",
-              "COLLECTOR_EMERAUDE",
-              "COLLECTOR_DIAMANT"
-            ]
-          },
-          "label": {
-            "type": "string"
-          },
-          "tier": {
-            "type": "string",
-            "enum": [
-              "FER",
-              "BRONZE",
-              "ARGENT",
-              "OR",
-              "PLATINE",
-              "EMERAUDE",
-              "DIAMANT"
             ]
           },
           "metric": {
@@ -8378,14 +8214,39 @@
               "ONE_SHOT"
             ]
           },
-          "target": {
+          "current": {
             "type": "integer",
             "format": "int32"
           },
-          "earned": {
-            "type": "boolean"
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BadgeTierItem"
+            }
+          }
+        }
+      },
+      "BadgeTierItem": {
+        "required": [
+          "earnedAt",
+          "target",
+          "tier"
+        ],
+        "type": "object",
+        "properties": {
+          "tier": {
+            "type": "string",
+            "enum": [
+              "FER",
+              "BRONZE",
+              "ARGENT",
+              "OR",
+              "PLATINE",
+              "EMERAUDE",
+              "DIAMANT"
+            ]
           },
-          "progress": {
+          "target": {
             "type": "integer",
             "format": "int32"
           },
@@ -8674,14 +8535,69 @@
       },
       "MicahRewardItem": {
         "required": [
-          "badge",
+          "code",
+          "earnedAt",
+          "progress",
+          "target",
+          "tier",
+          "type",
           "unlocked",
           "worn"
         ],
         "type": "object",
         "properties": {
-          "badge": {
-            "$ref": "#/components/schemas/BadgeCollectionItem"
+          "code": {
+            "type": "string",
+            "enum": [
+              "FIRST_WIN",
+              "LIGHTNING",
+              "PERFECT",
+              "STREAK_MASTER",
+              "DUELIST",
+              "WINNER",
+              "MASTER",
+              "SERIES",
+              "ASSIDUITY",
+              "PRECISION",
+              "SPEED",
+              "VISION",
+              "SOCIAL",
+              "CHALLENGES",
+              "EXPLORER",
+              "COLLECTOR"
+            ]
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "LADDER",
+              "FEAT"
+            ]
+          },
+          "tier": {
+            "type": "string",
+            "enum": [
+              "FER",
+              "BRONZE",
+              "ARGENT",
+              "OR",
+              "PLATINE",
+              "EMERAUDE",
+              "DIAMANT"
+            ]
+          },
+          "target": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "progress": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "earnedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "unlocked": {
             "type": "boolean"
@@ -9460,6 +9376,7 @@
           "forfeiterId",
           "gameId",
           "myScore",
+          "opponentForfeitAt",
           "opponentScore",
           "rounds",
           "startedAt",
@@ -9527,6 +9444,11 @@
               "$ref": "#/components/schemas/DuelRound"
             }
           },
+          "opponentForfeitAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
           "version": {
             "type": "integer",
             "format": "int64"
@@ -9592,8 +9514,11 @@
         "required": [
           "code",
           "family",
-          "label",
-          "tier"
+          "metric",
+          "next",
+          "target",
+          "tier",
+          "type"
         ],
         "type": "object",
         "properties": {
@@ -9604,94 +9529,26 @@
               "LIGHTNING",
               "PERFECT",
               "STREAK_MASTER",
-              "DUELIST_FER",
-              "DUELIST_BRONZE",
-              "DUELIST_ARGENT",
-              "DUELIST_OR",
-              "DUELIST_PLATINE",
-              "DUELIST_EMERAUDE",
-              "DUELIST_DIAMANT",
-              "WINNER_FER",
-              "WINNER_BRONZE",
-              "WINNER_ARGENT",
-              "WINNER_OR",
-              "WINNER_PLATINE",
-              "WINNER_EMERAUDE",
-              "WINNER_DIAMANT",
-              "MASTER_FER",
-              "MASTER_BRONZE",
-              "MASTER_ARGENT",
-              "MASTER_OR",
-              "MASTER_PLATINE",
-              "MASTER_EMERAUDE",
-              "MASTER_DIAMANT",
-              "SERIES_FER",
-              "SERIES_BRONZE",
-              "SERIES_ARGENT",
-              "SERIES_OR",
-              "SERIES_PLATINE",
-              "SERIES_EMERAUDE",
-              "SERIES_DIAMANT",
-              "ASSIDUITY_FER",
-              "ASSIDUITY_BRONZE",
-              "ASSIDUITY_ARGENT",
-              "ASSIDUITY_OR",
-              "ASSIDUITY_PLATINE",
-              "ASSIDUITY_EMERAUDE",
-              "ASSIDUITY_DIAMANT",
-              "PRECISION_FER",
-              "PRECISION_BRONZE",
-              "PRECISION_ARGENT",
-              "PRECISION_OR",
-              "PRECISION_PLATINE",
-              "PRECISION_EMERAUDE",
-              "PRECISION_DIAMANT",
-              "SPEED_FER",
-              "SPEED_BRONZE",
-              "SPEED_ARGENT",
-              "SPEED_OR",
-              "SPEED_PLATINE",
-              "SPEED_EMERAUDE",
-              "SPEED_DIAMANT",
-              "VISION_FER",
-              "VISION_BRONZE",
-              "VISION_ARGENT",
-              "VISION_OR",
-              "VISION_PLATINE",
-              "VISION_EMERAUDE",
-              "VISION_DIAMANT",
-              "SOCIAL_FER",
-              "SOCIAL_BRONZE",
-              "SOCIAL_ARGENT",
-              "SOCIAL_OR",
-              "SOCIAL_PLATINE",
-              "SOCIAL_EMERAUDE",
-              "SOCIAL_DIAMANT",
-              "CHALLENGES_FER",
-              "CHALLENGES_BRONZE",
-              "CHALLENGES_ARGENT",
-              "CHALLENGES_OR",
-              "CHALLENGES_PLATINE",
-              "CHALLENGES_EMERAUDE",
-              "CHALLENGES_DIAMANT",
-              "EXPLORER_FER",
-              "EXPLORER_BRONZE",
-              "EXPLORER_ARGENT",
-              "EXPLORER_OR",
-              "EXPLORER_PLATINE",
-              "EXPLORER_EMERAUDE",
-              "EXPLORER_DIAMANT",
-              "COLLECTOR_FER",
-              "COLLECTOR_BRONZE",
-              "COLLECTOR_ARGENT",
-              "COLLECTOR_OR",
-              "COLLECTOR_PLATINE",
-              "COLLECTOR_EMERAUDE",
-              "COLLECTOR_DIAMANT"
+              "DUELIST",
+              "WINNER",
+              "MASTER",
+              "SERIES",
+              "ASSIDUITY",
+              "PRECISION",
+              "SPEED",
+              "VISION",
+              "SOCIAL",
+              "CHALLENGES",
+              "EXPLORER",
+              "COLLECTOR"
             ]
           },
-          "label": {
-            "type": "string"
+          "type": {
+            "type": "string",
+            "enum": [
+              "LADDER",
+              "FEAT"
+            ]
           },
           "family": {
             "type": "string",
@@ -9722,6 +9579,61 @@
               "EMERAUDE",
               "DIAMANT"
             ]
+          },
+          "metric": {
+            "type": "string",
+            "enum": [
+              "HUMAN_DUELS",
+              "HUMAN_WINS",
+              "TOPIC_MASTERY",
+              "DISTINCT_TOPICS",
+              "WIN_STREAK",
+              "PERFECT_DUELS",
+              "FAST_ANSWERS",
+              "DAILY_STREAK",
+              "FOLLOWERS_GAINED",
+              "CHALLENGES_SENT",
+              "IMAGE_CORRECT",
+              "EARNED_BADGES",
+              "ONE_SHOT"
+            ]
+          },
+          "target": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "next": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NextBadgeItem"
+              }
+            ]
+          }
+        }
+      },
+      "NextBadgeItem": {
+        "required": [
+          "target",
+          "tier"
+        ],
+        "type": "object",
+        "properties": {
+          "tier": {
+            "type": "string",
+            "enum": [
+              "FER",
+              "BRONZE",
+              "ARGENT",
+              "OR",
+              "PLATINE",
+              "EMERAUDE",
+              "DIAMANT"
+            ]
+          },
+          "target": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

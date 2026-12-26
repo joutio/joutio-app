@@ -94,9 +94,7 @@ public class PushMessageService {
     /** Pas échu, le même jeton toujours inscrit, la notification toujours là, sa catégorie toujours active. */
     private boolean stillWanted(PushMessage message, Instant now) {
         boolean sameDevice = devices.find(message.getDevice().getId()).map(PushDevice::getToken).filter(message.getToken()::equals).isPresent();
-        boolean notExpired = now.isBefore(message.getExpiresAt()) && notifications.findById(message.getNotification().getId())
-                .filter(it -> it.getExpiresAt() == null || now.isBefore(it.getExpiresAt()))
-                .isPresent();
+        boolean notExpired = now.isBefore(message.getExpiresAt()) && notifications.findById(message.getNotification().getId()).isPresent();
         return sameDevice && notExpired && preferences.enabled(message.getRecipient().getId(),
                 message.getType().category(message.getGame() != null));
     }

@@ -62,16 +62,41 @@ class WorkshopScreensTests {
         return request.exchange();
     }
 
+    String named(UUID me, String name) throws Exception {
+        String topic = read(call(me, HttpMethod.POST, "/api/topics", null), "$.topicId");
+        done(me, HttpMethod.PUT, "/api/topics/{id}/names/fr", "{\"name\":\"" + name + "\"}", topic);
+        done(me, HttpMethod.PUT, "/api/topics/{id}/category", "{\"category\":\"GENERAL\"}", topic);
+        return topic;
+    }
+
+    @Test
+    void theManagedTopicsComeBeforeTheWrittenOnes() throws Exception {
+        String managed = named(bob, "Géré");
+        String written = named(ada, "Rédigé");
+        done(ada, HttpMethod.POST, "/api/topics/{id}/members", "{\"playerId\":\"" + bob + "\",\"role\":\"WRITER\"}", written);
+
+        MvcTestResult mine = call(bob, HttpMethod.GET, "/api/screens/workshop", null);
+
+        assertThat(read(mine, "$.topics.content[0].topic.topicId")).isEqualTo(managed);
+        assertThat(read(mine, "$.topics.content[1].topic.topicId")).isEqualTo(written);
+    }
+
     static String read(MvcTestResult result, String path) throws UnsupportedEncodingException {
         return JsonPath.read(result.getResponse().getContentAsString(), path).toString();
     }
 
     @Test
     void aPlayerCreatesATopicInvitesAWriterAndReadsTheWorkshop() throws Exception {
-        MvcTestResult created = call(ada, HttpMethod.POST, "/api/topics",
-                "{\"names\":{\"fr\":\"Atelier\"},\"description\":\"Un essai\",\"category\":\"GENERAL\",\"bannerUrl\":null}");
+        MvcTestResult created = call(ada, HttpMethod.POST, "/api/topics", null);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         String topic = read(created, "$.topicId");
+        assertThat(call(ada, HttpMethod.GET, "/api/screens/workshop/{id}", null, topic)).hasStatusOk().bodyJson()
+                .extractingPath("$.category").isNull();
+        assertThat(call(ada, HttpMethod.GET, "/api/screens/workshop", null)).hasStatusOk().bodyJson()
+                .extractingPath("$.topics.content[0].topic.name").isEqualTo("Sujet sans nom");
+        done(ada, HttpMethod.PUT, "/api/topics/{id}/names/fr", "{\"name\":\"Atelier\"}", topic);
+        done(ada, HttpMethod.PUT, "/api/topics/{id}/descriptions/fr", "{\"description\":\"Un essai\"}", topic);
+        done(ada, HttpMethod.PUT, "/api/topics/{id}/category", "{\"category\":\"GENERAL\"}", topic);
 
         assertThat(call(ada, HttpMethod.GET, "/api/screens/workshop/{id}/team/candidates?q=" + bobName.toLowerCase(), null, topic))
                 .hasStatusOk().bodyJson().extractingPath("$.players[0].player.pseudonym").isEqualTo(bobName);
@@ -98,15 +123,14 @@ class WorkshopScreensTests {
         assertThat(call(bob, HttpMethod.DELETE, "/api/topics/{id}", null, topic)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(call(UUID.randomUUID(), HttpMethod.GET, "/api/screens/workshop/{id}", null, topic)).hasStatus(HttpStatus.UNAUTHORIZED);
         assertThat(call(ada, HttpMethod.GET, "/api/screens/workshop/{id}", null, UUID.randomUUID())).hasStatus(HttpStatus.NOT_FOUND);
-        assertThat(call(ada, HttpMethod.GET, "/api/screens/workshop/new?name=ab", null)).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(call(ada, HttpMethod.GET, "/api/screens/workshop/same-name?name=ab", null)).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(call(ada, HttpMethod.PUT, "/api/topics/{id}/banner", "{\"url\":\"" + "x".repeat(1025) + "\"}", topic))
                 .hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test
     void aWriterProposesAQuestionAndTheManagerModeratesIt() throws Exception {
-        String topic = read(call(ada, HttpMethod.POST, "/api/topics",
-                "{\"names\":{\"fr\":\"Questions\"},\"description\":null,\"category\":\"GENERAL\",\"bannerUrl\":null}"), "$.topicId");
+        String topic = named(ada, "Questions");
         call(ada, HttpMethod.POST, "/api/topics/{id}/members", "{\"playerId\":\"" + bob + "\",\"role\":\"WRITER\"}", topic);
         String content = "{\"text\":\"Capitale ?\",\"answers\":{\"A\":\"Paris\",\"B\":\"Lyon\",\"C\":\"Lille\",\"D\":\"Nice\"},\"imageAlt\":null}";
 
@@ -165,8 +189,7 @@ class WorkshopScreensTests {
 
     @Test
     void theConsoleListsTheTopicsAndClosesThem() throws Exception {
-        String topic = read(call(ada, HttpMethod.POST, "/api/topics",
-                "{\"names\":{\"fr\":\"Console\"},\"description\":null,\"category\":\"GENERAL\",\"bannerUrl\":null}"), "$.topicId");
+        String topic = named(ada, "Console");
         accounts.grantStaff(new AccountIdentifier(bob));
         var staff = jwt().jwt(it -> it.subject(bob.toString())).authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
         assertThat(mvc.put().uri("/api/admin/topics/{id}/closure", topic).with(staff).contentType(MediaType.APPLICATION_JSON)

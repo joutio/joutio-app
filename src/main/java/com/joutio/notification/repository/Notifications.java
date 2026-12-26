@@ -5,6 +5,7 @@ import com.joutio.notification.identifier.NotificationIdentifier;
 import com.joutio.notification.valueobject.NotificationType;
 import com.joutio.player.aggregate.Player;
 import com.joutio.player.identifier.PlayerIdentifier;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -32,4 +33,6 @@ public interface Notifications extends Repository<Notification, NotificationIden
     List<Notification> findByActor(Association<Player, PlayerIdentifier> actor);
 
     List<Notification> findByTypeAndSource(NotificationType type, UUID source);
+
+    List<Notification> findByExpiresAtLessThanEqual(Instant now);
 }

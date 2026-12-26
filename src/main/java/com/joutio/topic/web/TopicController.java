@@ -10,14 +10,11 @@ import com.joutio.topic.valueobject.TopicDescription;
 import com.joutio.topic.valueobject.TopicName;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.net.URI;
-import java.util.EnumMap;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -39,12 +36,8 @@ class TopicController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    ResponseEntity<TopicCreated> create(@RequestAttribute PlayerIdentifier me, @Valid @RequestBody CreateTopicRequest request) {
-        Map<Language, TopicName> names = new EnumMap<>(Language.class);
-        request.names().forEach((language, name) -> names.put(language, new TopicName(name)));
-        String description = request.description();
-        TopicDescription french = description == null || description.isBlank() ? null : new TopicDescription(description);
-        TopicIdentifier topic = topics.create(me, names, french, request.category(), request.bannerUrl());
+    ResponseEntity<TopicCreated> create(@RequestAttribute PlayerIdentifier me) {
+        TopicIdentifier topic = topics.create(me);
         return ResponseEntity.created(URI.create("/api/screens/workshop/" + topic.id())).body(new TopicCreated(topic));
     }
 
@@ -125,9 +118,6 @@ class TopicController {
     void delete(@RequestAttribute PlayerIdentifier me, @PathVariable TopicIdentifier topicId) {
         topics.delete(topicId, me);
     }
-
-    record CreateTopicRequest(@NotEmpty Map<Language, String> names, @Nullable @Size(max = 500) String description,
-                              @NotNull TopicCategory category, @Nullable @Size(max = 1024) String bannerUrl) {}
 
     record TopicCreated(TopicIdentifier topicId) {}
 

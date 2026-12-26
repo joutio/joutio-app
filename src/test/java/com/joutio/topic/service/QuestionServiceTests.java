@@ -1,5 +1,6 @@
 package com.joutio.topic.service;
 
+import static com.joutio.topic.TopicFixtures.draft;
 import static com.joutio.topic.TopicFixtures.question;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -86,7 +87,7 @@ class QuestionServiceTests {
 
     /** Un sujet d'ada, publié avec ce nombre de questions approuvées. */
     TopicIdentifier published(int approved) {
-        TopicIdentifier id = topicService.create(ada, Map.of(Language.FR, new TopicName("Sujet")), null, TopicCategory.GENERAL, null);
+        TopicIdentifier id = draft(topicService, ada, "Sujet");
         for (int i = 0; i < approved; i++) {
             service.approve(propose(id, ada, "Question " + i), ada);
         }
@@ -110,7 +111,7 @@ class QuestionServiceTests {
     @Test
     void twoQuestionsCannotExceedThePlan() throws Exception {
         accounts.revokePremium(new AccountIdentifier(ada.id()), null, Account.SYSTEM);
-        TopicIdentifier id = topicService.create(ada, Map.of(Language.FR, new TopicName("Sujet")), null, TopicCategory.GENERAL, null);
+        TopicIdentifier id = draft(topicService, ada, "Sujet");
         for (int i = 0; i < 29; i++) {
             propose(id, ada, "Question " + i);
         }
@@ -191,7 +192,7 @@ class QuestionServiceTests {
     @Test
     void aDeletedAuthorTakesTheirQuestions() {
         TopicIdentifier other = published(7);
-        TopicIdentifier id = topicService.create(ada, Map.of(Language.FR, new TopicName("À six")), null, TopicCategory.GENERAL, null);
+        TopicIdentifier id = draft(topicService, ada, "À six");
         for (int i = 0; i < 6; i++) {
             service.approve(propose(id, ada, "Question " + i), ada);
         }
@@ -210,7 +211,7 @@ class QuestionServiceTests {
 
     @Test
     void theListIsFilteredAndSorted() {
-        TopicIdentifier id = topicService.create(ada, Map.of(Language.FR, new TopicName("Sujet")), null, TopicCategory.GENERAL, null);
+        TopicIdentifier id = draft(topicService, ada, "Sujet");
         team.add(id, ada, bob, TeamRole.WRITER);
         QuestionIdentifier zebre = propose(id, ada, "Le zèbre d'Afrique ?");
         QuestionIdentifier abeille = propose(id, bob, "L'abeille à 100% ?");

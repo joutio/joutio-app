@@ -255,9 +255,18 @@ class TopicTests {
     }
 
     @Test
-    void aTopicNeedsAFrenchName() {
-        refused("topic:nameEmpty", () -> new Topic(new TopicIdentifier(UUID.randomUUID()), new PlayerIdentifier(UUID.randomUUID()),
-                Map.of(Language.EN, new TopicName("History")), TopicCategory.HISTORY, NOW));
+    void publicationNeedsAFrenchOrEnglishNameAndACategory() {
+        PlayerIdentifier creator = new PlayerIdentifier(UUID.randomUUID());
+        Topic unnamed = new Topic(new TopicIdentifier(UUID.randomUUID()), creator, Map.of(), TopicCategory.HISTORY, NOW);
+        assertThat(unnamed.name(Language.FR)).isEqualTo("Sujet sans nom");
+        assertThat(unnamed.name(Language.EN)).isEqualTo("Untitled topic");
+        refused("topic:nameRequired", () -> publish(unnamed, owner(unnamed), 40, 7));
+        Topic uncategorized = new Topic(new TopicIdentifier(UUID.randomUUID()), creator, Map.of(Language.EN, new TopicName("History")), null, NOW);
+        refused("topic:categoryRequired", () -> publish(uncategorized, owner(uncategorized), 40, 7));
+        Topic english = new Topic(new TopicIdentifier(UUID.randomUUID()), creator, Map.of(Language.EN, new TopicName("History")), TopicCategory.HISTORY, NOW);
+        english.publish(owner(english), new CreatorStanding(TopicPlan.FREE, 0), 7, 7, NOW);
+        assertThat(english.published()).isTrue();
+        assertThat(english.name(Language.FR)).isEqualTo("History");
     }
 
     @Test

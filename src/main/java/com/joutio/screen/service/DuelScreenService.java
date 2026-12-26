@@ -5,6 +5,9 @@ import com.joutio.game.entity.Round;
 import com.joutio.game.event.GameEvent;
 import com.joutio.game.identifier.GameIdentifier;
 import com.joutio.game.service.GameService;
+import com.joutio.game.valueobject.GameStatus;
+import com.joutio.presence.event.ConnectionEvent;
+import com.joutio.presence.service.PresenceService;
 import com.joutio.player.aggregate.Player;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.player.service.PlayerService;
@@ -18,6 +21,7 @@ import com.joutio.screen.view.TopicItem;
 import com.joutio.shared.exception.Problem;
 import com.joutio.shared.valueobject.Language;
 import com.joutio.topic.service.TopicService;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -45,19 +49,20 @@ public class DuelScreenService {
     private final TopicService topics;
     private final DuelPlayerService duelPlayers;
     private final LockerService lockers;
+    private final PresenceService presence;
 
     /** L'arène, lue par HTTP à son ouverture et à la reprise ; ensuite seul son état est poussé. */
     @Transactional(readOnly = true)
     public DuelScreen of(PlayerIdentifier me, GameIdentifier id) {
         Game game = games.find(id).filter(it -> it.players().contains(me))
                 .orElseThrow(() -> new Problem(HttpStatus.NOT_FOUND, "urn:joutio:game:notFound", "Unknown game"));
-        PlayerIdentifier opponent = game.players().stream().filter(it -> !it.equals(me)).findFirst().orElseThrow();
+        PlayerIdentifier opponent = opponentOf(game, me);
         Map<PlayerIdentifier, DuelPlayerCard> cards = duelPlayers.cards(game.players());
         Language language = languageOf(me);
         List<String> images = game.getRounds().stream().map(Round::getImageUrl).filter(Objects::nonNull).toList();
         return new DuelScreen(game.getId(), TopicItem.of(game.playedTopic(), language),
                 cards.get(me), cards.get(opponent), title(me, language), title(opponent, language), game.getBot(), images,
-                DuelState.of(game, me, language));
+                state(game, me, language));
     }
 
     /** Le titre porté, dans la langue du lecteur ; son sujet manque s'il n'existe plus. */
@@ -72,8 +77,32 @@ public class DuelScreenService {
     @TransactionalEventListener
     @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
     void on(GameEvent event) {
-        games.find(event.game()).ifPresent(game -> event.players().forEach(player ->
-                messages.convertAndSendToUser(player.id().toString(), "/queue/games", DuelState.of(game, player, languageOf(player)))));
+        games.find(event.game()).ifPresent(game -> event.players().forEach(player -> push(game, player)));
+    }
+
+    /** Une connexion n'est pas une transaction : l'écouteur s'exécute sans en attendre une. */
+    @Async
+    @TransactionalEventListener(fallbackExecution = true)
+    @Transactional(readOnly = true, propagation = Propagation.REQUIRES_NEW)
+    void on(ConnectionEvent event) {
+        games.inProgress(event.player()).stream()
+                .filter(game -> game.getBot() == null)
+                .forEach(game -> push(game, opponentOf(game, event.player())));
+    }
+
+    private void push(Game game, PlayerIdentifier reader) {
+        messages.convertAndSendToUser(reader.id().toString(), "/queue/games", state(game, reader, languageOf(reader)));
+    }
+
+    private DuelState state(Game game, PlayerIdentifier reader, Language language) {
+        Instant opponentForfeitAt = game.getStatus() == GameStatus.IN_PROGRESS
+                ? presence.leavesAt(opponentOf(game, reader)).orElse(null)
+                : null;
+        return DuelState.of(game, reader, language, opponentForfeitAt);
+    }
+
+    private static PlayerIdentifier opponentOf(Game game, PlayerIdentifier player) {
+        return game.players().stream().filter(it -> !it.equals(player)).findFirst().orElseThrow();
     }
 
     /** Le bot n'a pas de profil : personne ne lit ce qu'on lui envoie. */

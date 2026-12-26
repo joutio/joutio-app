@@ -93,7 +93,7 @@ class AvatarScreensTests {
         UUID progress = UUID.randomUUID();
         jdbc.sql("insert into player_progress (id, player, rating, peak_rating, rated_games, wins, draws, losses, win_streak, best_win_streak, best_score, perfect_duels, fast_answers, illustrated_answers, day_streak, best_day_streak, last_active_day, version) values (?, ?, 200, 200, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 9, ?, 0)")
                 .params(progress, player.id(), LocalDate.now(ZoneId.of("Europe/Paris"))).update();
-        jdbc.sql("insert into player_progress_badges (player_progress_id, badge, earned_at) values (?, 'ASSIDUITY_BRONZE', now())").param(progress).update();
+        jdbc.sql("insert into player_progress_badges (player_progress_id, badge, tier, earned_at) values (?, 'ASSIDUITY', 'BRONZE', now())").param(progress).update();
     }
 
     void reached(PlayerIdentifier player, String tier) {
@@ -115,11 +115,12 @@ class AvatarScreensTests {
         assertThat(locker.path("styles")).extracting(it -> it.path("style").asString() + " " + it.path("state").asString())
                 .containsExactly("BASE AVAILABLE", "MICAH REWARD_LOCKED", "LORELEI PREMIUM_LOCKED", "NOTIONISTS PREMIUM_LOCKED");
         JsonNode micah = screen.path("micah");
-        assertThat(micah.path("badge").path("code").asString()).isEqualTo("ASSIDUITY_BRONZE");
-        assertThat(micah.path("badge").path("target").asInt()).isEqualTo(7);
-        assertThat(micah.path("badge").path("progress").asInt()).isZero();
-        assertThat(micah.path("badge").path("earned").asBoolean()).isFalse();
-        assertThat(micah.path("badge").path("earnedAt").isNull()).isTrue();
+        assertThat(micah.path("code").asString()).isEqualTo("ASSIDUITY");
+        assertThat(micah.path("type").asString()).isEqualTo("LADDER");
+        assertThat(micah.path("tier").asString()).isEqualTo("BRONZE");
+        assertThat(micah.path("target").asInt()).isEqualTo(7);
+        assertThat(micah.path("progress").asInt()).isZero();
+        assertThat(micah.path("earnedAt").isNull()).isTrue();
         assertThat(micah.path("unlocked").asBoolean()).isFalse();
         assertThat(micah.path("worn").asBoolean()).isFalse();
     }
@@ -133,8 +134,8 @@ class AvatarScreensTests {
         assertThat(screen.path("locker").path("avatar").path("style").asString()).isEqualTo("MICAH");
         assertThat(screen.path("locker").path("avatar").path("traits").path("hair").asString()).isEqualTo("pixie");
         assertThat(screen.path("locker").path("rewarded")).extracting(JsonNode::asString).containsExactly("MICAH");
-        assertThat(screen.path("micah").path("badge").path("progress").asInt()).isEqualTo(7);
-        assertThat(screen.path("micah").path("badge").path("earned").asBoolean()).isTrue();
+        assertThat(screen.path("micah").path("progress").asInt()).isEqualTo(7);
+        assertThat(screen.path("micah").path("earnedAt").isNull()).isFalse();
         assertThat(screen.path("micah").path("unlocked").asBoolean()).isTrue();
         assertThat(screen.path("micah").path("worn").asBoolean()).isTrue();
     }

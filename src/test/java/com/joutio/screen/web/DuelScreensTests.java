@@ -213,7 +213,10 @@ class DuelScreensTests {
         assertThat(mastery.path("progressPercent").asInt()).isEqualTo(10);
         assertThat(mastery.path("remainingXp").asInt()).isEqualTo(450);
         assertThat(mastery.path("reachedTitles").path(0).path("title").asString()).isEqualTo("Apprenti");
-        assertThat(counted.path("badges")).extracting(it -> it.path("code").asString()).containsExactly("FIRST_WIN", "DUELIST_FER", "MASTER_FER");
+        assertThat(counted.path("badges")).extracting(it -> it.path("code").asString() + " " + it.path("tier").asString())
+                .containsExactly("FIRST_WIN BRONZE", "DUELIST FER", "MASTER FER");
+        assertThat(counted.path("badges").path(1).path("next").path("tier").asString()).isEqualTo("BRONZE");
+        assertThat(counted.path("badges").path(1).path("next").path("target").asInt()).isEqualTo(5);
         assertThat(counted.path("streaks").path("mine").asInt()).isEqualTo(1);
         assertThat(counted.path("streaks").path("opponent").asInt()).isEqualTo(1);
         assertThat(counted.path("streakDay").asInt()).isEqualTo(1);

@@ -72,11 +72,13 @@ class HomeScreenTests extends ScreenTestSupport {
         TopicIdentifier today = topic("Jazz", "MUSIC", "PUBLISHED", creator, 3, Instant.now());
         TopicIdentifier old = topic("Rugby", "SPORTS", "PUBLISHED", creator, 2, Instant.now());
         topic("Brouillon", "SPORTS", "DRAFT", creator, 900, Instant.now());
+        TopicIdentifier english = topic("Biology", "SCIENCE", "PUBLISHED", creator, 1, Instant.now());
+        jdbc.sql("update topic_names set language = 'EN' where topic_id = ?").param(english.id()).update();
         played(today, 2, 23);
         played(old, 5, 25);
 
         assertThat(names(screen(player(), "home").path("trending")))
-                .containsExactly("Jazz", "Cinéma", "Rugby", "Astronomie", "Zoologie");
+                .containsExactly("Jazz", "Cinéma", "Rugby", "Astronomie", "Biology", "Zoologie");
     }
 
     @Test

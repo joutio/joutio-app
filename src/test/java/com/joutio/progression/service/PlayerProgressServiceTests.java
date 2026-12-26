@@ -74,8 +74,8 @@ class PlayerProgressServiceTests {
         assertThat(progress.of(bob).getRating()).isEqualTo(190);
         assertThat(jdbc.sql("select xp from topic_progress where player = ?").param(ada.id()).query(Integer.class).single()).isEqualTo(210);
         assertThat(count("duel_reward", ada)).isEqualTo(1);
-        assertThat(jdbc.sql("select badge from duel_reward_badges b join duel_reward r on r.id = b.duel_reward_id where r.player = ? order by 1").param(ada.id()).query(String.class).list())
-                .containsExactly("DUELIST_FER", "FIRST_WIN", "LIGHTNING", "MASTER_FER", "PERFECT");
+        assertThat(jdbc.sql("select badge || ':' || tier from duel_reward_badges b join duel_reward r on r.id = b.duel_reward_id where r.player = ? order by 1").param(ada.id()).query(String.class).list())
+                .containsExactly("DUELIST:FER", "FIRST_WIN:BRONZE", "LIGHTNING:ARGENT", "MASTER:FER", "PERFECT:OR");
     }
 
     @Test

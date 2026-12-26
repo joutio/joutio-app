@@ -2,7 +2,7 @@ package com.joutio.screen.web;
 
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.screen.service.WorkshopScreenService;
-import com.joutio.screen.view.NewTopicScreen;
+import com.joutio.screen.view.SameNameScreen;
 import com.joutio.screen.view.TeamCandidatesScreen;
 import com.joutio.screen.view.TeamScreen;
 import com.joutio.screen.view.WorkshopScreen;
@@ -34,9 +34,9 @@ class WorkshopScreenController {
         return workshop.mine(me, page, size);
     }
 
-    @GetMapping("/new")
-    NewTopicScreen newTopic(@RequestAttribute PlayerIdentifier me, @RequestParam @Size(min = 3, max = 100) String name) {
-        return workshop.newTopic(me, name);
+    @GetMapping("/same-name")
+    SameNameScreen sameName(@RequestAttribute PlayerIdentifier me, @RequestParam @Size(min = 3, max = 100) String name) {
+        return workshop.sameName(me, name);
     }
 
     @GetMapping("/{topicId}")

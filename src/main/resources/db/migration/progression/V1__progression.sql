@@ -6,7 +6,8 @@ create table player_progress (
 create table player_progress_followers (player_progress_id uuid not null references player_progress, id uuid not null, primary key (player_progress_id, id));
 create table player_progress_challenges (player_progress_id uuid not null references player_progress, id uuid not null, primary key (player_progress_id, id));
 create table player_progress_badges (
-    player_progress_id uuid not null references player_progress, badge text not null, earned_at timestamptz not null, primary key (player_progress_id, badge));
+    player_progress_id uuid not null references player_progress, badge text not null, tier text not null, earned_at timestamptz not null,
+    primary key (player_progress_id, badge, tier));
 create table topic_progress (
     id uuid primary key, player uuid not null, topic uuid not null, xp int not null, games int not null, version bigint not null, unique (player, topic));
 create index topic_progress_topic on topic_progress (topic, xp desc, player);
@@ -23,5 +24,6 @@ create table duel_reward (
     id uuid primary key, player uuid not null, game uuid not null, opponent uuid not null, day date not null, xp int not null, victory_bonus int not null,
     rating int not null, rating_change int not null, rated boolean not null, streak_day int, unique (player, game));
 create index duel_reward_day on duel_reward (player, day);
-create table duel_reward_badges (duel_reward_id uuid not null references duel_reward, badge text not null, primary key (duel_reward_id, badge));
+create table duel_reward_badges (
+    duel_reward_id uuid not null references duel_reward, badge text not null, tier text not null, primary key (duel_reward_id, badge, tier));
 create table duel_reward_tiers (duel_reward_id uuid not null references duel_reward, tier text not null, primary key (duel_reward_id, tier));

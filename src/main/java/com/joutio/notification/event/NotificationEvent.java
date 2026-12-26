@@ -16,6 +16,4 @@ public sealed interface NotificationEvent extends DomainEvent {
     record NotificationRead(NotificationIdentifier notification, PlayerIdentifier recipient) implements NotificationEvent {}
 
     record NotificationDeleted(NotificationIdentifier notification, PlayerIdentifier recipient) implements NotificationEvent {}
-
-    record NotificationExpired(NotificationIdentifier notification, PlayerIdentifier recipient) implements NotificationEvent {}
 }

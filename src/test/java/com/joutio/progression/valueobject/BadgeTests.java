@@ -1,49 +1,55 @@
 package com.joutio.progression.valueobject;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import com.joutio.topic.valueobject.TitleTier;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 
 class BadgeTests {
 
-    static final Map<BadgeFamily, List<Badge>> LADDERS = Arrays.stream(Badge.values()).filter(it -> !it.isOneShot()).collect(Collectors.groupingBy(Badge::family));
+    static final List<Badge> LADDERS = Arrays.stream(Badge.values()).filter(it -> it.type() == BadgeType.LADDER).toList();
+
+    static List<Integer> targets(Badge badge) {
+        return badge.tiers().stream().map(badge::target).toList();
+    }
 
     @Test
-    void theCatalogueHasEightyEightBadges() {
-        assertThat(Badge.values()).hasSize(88);
-        assertThat(Badge.values()).allMatch(it -> it.target() > 0);
+    void theCatalogueHasTwelveLaddersAndFourFeats() {
+        assertThat(Badge.values()).hasSize(16);
+        assertThat(LADDERS).hasSize(12).extracting(Badge::family).doesNotHaveDuplicates().doesNotContain(BadgeFamily.EXPLOIT);
+        assertThat(LADDERS).extracting(Badge::metric).doesNotHaveDuplicates();
     }
 
     @Test
     void everyLadderHasSevenIncreasingTiers() {
-        assertThat(LADDERS).hasSize(12).allSatisfy((family, ladder) -> {
-            assertThat(ladder).extracting(Badge::tier).containsExactly(BadgeTier.values());
-            assertThat(ladder).extracting(Badge::metric).containsOnly(ladder.getFirst().metric());
-            assertThat(ladder).extracting(Badge::target).isSorted().doesNotHaveDuplicates();
+        assertThat(LADDERS).allSatisfy(badge -> {
+            assertThat(badge.tiers()).containsExactly(BadgeTier.values());
+            assertThat(targets(badge)).isSorted().doesNotHaveDuplicates().allMatch(it -> it > 0);
         });
     }
 
     @Test
-    void theOneShotBadgesAreTheFourExploits() {
-        assertThat(Arrays.stream(Badge.values()).filter(Badge::isOneShot))
+    void aFeatHasASingleTier() {
+        assertThat(Arrays.stream(Badge.values()).filter(it -> it.type() == BadgeType.FEAT))
                 .containsExactly(Badge.FIRST_WIN, Badge.LIGHTNING, Badge.PERFECT, Badge.STREAK_MASTER)
-                .allMatch(it -> it.family() == BadgeFamily.EXPLOIT);
+                .allMatch(it -> it.family() == BadgeFamily.EXPLOIT && it.metric() == BadgeMetric.ONE_SHOT && it.tiers().size() == 1);
+        assertThatIllegalArgumentException().isThrownBy(() -> new BadgeRung(Badge.FIRST_WIN, BadgeTier.OR));
     }
 
     @Test
-    void theMasteryBadgesFollowTheTitleThresholds() {
-        assertThat(LADDERS.get(BadgeFamily.MASTERY)).extracting(Badge::target).containsExactly(1, 500, 1_500, 4_000, 9_000, 21_000, 45_000);
-        assertThat(LADDERS.get(BadgeFamily.MASTERY).stream().skip(1)).extracting(Badge::target)
+    void theMasteryBadgeFollowsTheTitleThresholds() {
+        assertThat(targets(Badge.MASTER)).containsExactly(1, 500, 1_500, 4_000, 9_000, 21_000, 45_000);
+        assertThat(targets(Badge.MASTER).stream().skip(1))
                 .containsExactlyElementsOf(Arrays.stream(TitleTier.values()).skip(1).map(TitleTier::getXp).toList());
     }
 
     @Test
-    void everyCollectionBadgeIsReachable() {
-        assertThat(LADDERS.get(BadgeFamily.COLLECTION)).allMatch(it -> it.target() < Badge.values().length);
+    void everyCollectionTierIsReachable() {
+        int rungs = Arrays.stream(Badge.values()).mapToInt(it -> it.tiers().size()).sum();
+        assertThat(rungs).isEqualTo(88);
+        assertThat(targets(Badge.COLLECTOR)).allMatch(it -> it < rungs);
     }
 }

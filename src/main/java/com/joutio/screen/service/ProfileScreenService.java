@@ -13,7 +13,6 @@ import com.joutio.progression.aggregate.TopicProgress;
 import com.joutio.progression.service.LockerService;
 import com.joutio.progression.service.PlayerProgressService;
 import com.joutio.progression.service.TopicProgressService;
-import com.joutio.progression.valueobject.BadgeFamily;
 import com.joutio.progression.valueobject.BadgeStanding;
 import com.joutio.progression.valueobject.UnlockedTitle;
 import com.joutio.progression.valueobject.WornTitle;
@@ -23,7 +22,7 @@ import com.joutio.shared.valueobject.Language;
 import com.joutio.shared.valueobject.SearchResponse;
 import com.joutio.topic.identifier.TopicIdentifier;
 import com.joutio.topic.valueobject.TitleTier;
-import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -118,19 +117,12 @@ public class ProfileScreenService {
     }
 
     private static BadgeCollection badges(List<BadgeStanding> standings) {
-        List<BadgeCollection.Family> families = Arrays.stream(BadgeFamily.values())
-                .map(family -> new BadgeCollection.Family(family, standings.stream()
-                        .filter(it -> it.badge().family() == family)
-                        .map(ProfileScreenService::badge)
-                        .toList()))
+        List<BadgeCollectionItem> badges = standings.stream()
+                .sorted(Comparator.comparing(it -> it.badge().family()))
+                .map(BadgeCollectionItem::of)
                 .toList();
-        int earned = (int) standings.stream().filter(it -> it.earnedAt() != null).count();
-        return new BadgeCollection(earned, standings.size(), families);
-    }
-
-    static BadgeCollectionItem badge(BadgeStanding standing) {
-        var badge = standing.badge();
-        return new BadgeCollectionItem(badge, badge.label(), badge.tier(), badge.metric(), badge.target(), standing.earnedAt() != null,
-                standing.progress(), standing.earnedAt());
+        int earned = standings.stream().mapToInt(it -> it.earned().size()).sum();
+        int total = standings.stream().mapToInt(it -> it.badge().tiers().size()).sum();
+        return new BadgeCollection(earned, total, badges);
     }
 }

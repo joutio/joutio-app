@@ -47,7 +47,7 @@ class ChallengeTests {
 
     @Test
     void anExpiredChallengeCannotBeAccepted() {
-        Instant deadline = NOW.plus(Duration.ofHours(1));
+        Instant deadline = NOW.plus(Duration.ofDays(1));
         challenge.requirePending(deadline.minusMillis(1));
         assertThat(challenge.expire(deadline.minusMillis(1)).getStatus()).isEqualTo(ChallengeStatus.PENDING);
         refused(() -> challenge.requirePending(deadline), 409, "challenge:notPending");
@@ -58,7 +58,7 @@ class ChallengeTests {
     @Test
     void aRematchWaitsTenSeconds() {
         assertThat(new Challenge(ada, bob, topic, new GameIdentifier(UUID.randomUUID()), NOW).getExpiresAt()).isEqualTo(NOW.plusSeconds(10));
-        assertThat(challenge.getExpiresAt()).isEqualTo(NOW.plus(Duration.ofHours(1)));
+        assertThat(challenge.getExpiresAt()).isEqualTo(NOW.plus(Duration.ofDays(1)));
     }
 
     @Test

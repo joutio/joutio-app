@@ -7,6 +7,8 @@ import com.joutio.game.valueobject.DuelTally;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.progression.event.PlayerProgressEvent.RewardUnlocked;
 import com.joutio.progression.valueobject.Badge;
+import com.joutio.progression.valueobject.BadgeRung;
+import com.joutio.progression.valueobject.BadgeTier;
 import com.joutio.progression.valueobject.DuelFact;
 import com.joutio.progression.valueobject.DuelOutcome;
 import com.joutio.progression.valueobject.TopicTally;
@@ -30,7 +32,11 @@ class PlayerProgressTests {
         return new DuelFact(new GameIdentifier(UUID.randomUUID()), new TopicIdentifier(UUID.randomUUID()), new PlayerIdentifier(UUID.randomUUID()), outcome, tally, day, NOW);
     }
 
-    Set<Badge> play(DuelOutcome outcome, DuelTally tally, LocalDate day) {
+    static BadgeRung rung(Badge badge, BadgeTier tier) {
+        return new BadgeRung(badge, tier);
+    }
+
+    Set<BadgeRung> play(DuelOutcome outcome, DuelTally tally, LocalDate day) {
         return progress.played(duel(outcome, tally, day), true, progress.ratingChange(200, outcome), NO_TOPIC);
     }
 
@@ -100,33 +106,33 @@ class PlayerProgressTests {
 
     @Test
     void aFirstLostDuelEarnsTheVolumeAndMasteryEntryBadges() {
-        assertThat(play(DuelOutcome.LOSS, AVERAGE, DAY)).containsExactlyInAnyOrder(Badge.DUELIST_FER, Badge.MASTER_FER);
+        assertThat(play(DuelOutcome.LOSS, AVERAGE, DAY)).containsExactlyInAnyOrder(rung(Badge.DUELIST, BadgeTier.FER), rung(Badge.MASTER, BadgeTier.FER));
     }
 
     @Test
     void featsComeFromTheDuelItself() {
-        assertThat(play(DuelOutcome.LOSS, new DuelTally(159, 7, 4, 0), DAY)).doesNotContain(Badge.FIRST_WIN, Badge.PERFECT, Badge.LIGHTNING);
-        assertThat(play(DuelOutcome.LOSS, new DuelTally(160, 7, 5, 0), DAY)).contains(Badge.PERFECT, Badge.LIGHTNING).doesNotContain(Badge.FIRST_WIN);
+        assertThat(play(DuelOutcome.LOSS, new DuelTally(159, 7, 4, 0), DAY)).doesNotContain(rung(Badge.FIRST_WIN, BadgeTier.BRONZE), rung(Badge.PERFECT, BadgeTier.OR), rung(Badge.LIGHTNING, BadgeTier.ARGENT));
+        assertThat(play(DuelOutcome.LOSS, new DuelTally(160, 7, 5, 0), DAY)).contains(rung(Badge.PERFECT, BadgeTier.OR), rung(Badge.LIGHTNING, BadgeTier.ARGENT)).doesNotContain(rung(Badge.FIRST_WIN, BadgeTier.BRONZE));
         for (int i = 1; i < 10; i++) {
-            assertThat(play(DuelOutcome.WIN, AVERAGE, DAY)).doesNotContain(Badge.STREAK_MASTER);
+            assertThat(play(DuelOutcome.WIN, AVERAGE, DAY)).doesNotContain(rung(Badge.STREAK_MASTER, BadgeTier.PLATINE));
         }
-        assertThat(play(DuelOutcome.WIN, AVERAGE, DAY)).contains(Badge.STREAK_MASTER);
+        assertThat(play(DuelOutcome.WIN, AVERAGE, DAY)).contains(rung(Badge.STREAK_MASTER, BadgeTier.PLATINE));
     }
 
     @Test
     void aLadderIsReachedFromItsCounter() {
         for (int i = 0; i < 4; i++) {
-            assertThat(play(DuelOutcome.DRAW, AVERAGE, DAY)).doesNotContain(Badge.DUELIST_BRONZE);
+            assertThat(play(DuelOutcome.DRAW, AVERAGE, DAY)).doesNotContain(rung(Badge.DUELIST, BadgeTier.BRONZE));
         }
-        assertThat(play(DuelOutcome.DRAW, AVERAGE, DAY)).containsExactly(Badge.DUELIST_BRONZE);
+        assertThat(play(DuelOutcome.DRAW, AVERAGE, DAY)).containsExactly(rung(Badge.DUELIST, BadgeTier.BRONZE));
         for (int i = 0; i < 2; i++) {
             progress.followedBy(new PlayerIdentifier(UUID.randomUUID()), NO_TOPIC, NOW);
         }
-        assertThat(progress.getBadges()).doesNotContainKey(Badge.SOCIAL_FER);
+        assertThat(progress.getBadges()).doesNotContainKey(rung(Badge.SOCIAL, BadgeTier.FER));
         progress.followedBy(new PlayerIdentifier(UUID.randomUUID()), NO_TOPIC, NOW);
         progress.challenged(new GameIdentifier(UUID.randomUUID()), NO_TOPIC, NOW);
         progress.challenged(new GameIdentifier(UUID.randomUUID()), NO_TOPIC, NOW);
-        assertThat(progress.getBadges()).containsKeys(Badge.SOCIAL_FER, Badge.CHALLENGES_FER);
+        assertThat(progress.getBadges()).containsKeys(rung(Badge.SOCIAL, BadgeTier.FER), rung(Badge.CHALLENGES, BadgeTier.FER));
     }
 
     @Test
@@ -134,16 +140,16 @@ class PlayerProgressTests {
         for (int i = 0; i < 10; i++) {
             progress.followedBy(new PlayerIdentifier(UUID.randomUUID()), NO_TOPIC, NOW);
         }
-        Set<Badge> earned = progress.played(duel(DuelOutcome.WIN, new DuelTally(160, 7, 5_000, 3_000), DAY), true, 10, new TopicTally(45_000, 103));
-        // 34 badges hors collection : l'argent (35) ne s'ouvre que parce que le fer et le bronze de la collection comptent.
-        assertThat(earned).contains(Badge.COLLECTOR_FER, Badge.COLLECTOR_BRONZE, Badge.COLLECTOR_ARGENT).doesNotContain(Badge.COLLECTOR_OR);
+        Set<BadgeRung> earned = progress.played(duel(DuelOutcome.WIN, new DuelTally(160, 7, 5_000, 3_000), DAY), true, 10, new TopicTally(45_000, 103));
+        // 34 paliers hors collection : l'argent (35) ne s'ouvre que parce que le fer et le bronze de la collection comptent.
+        assertThat(earned).contains(rung(Badge.COLLECTOR, BadgeTier.FER), rung(Badge.COLLECTOR, BadgeTier.BRONZE), rung(Badge.COLLECTOR, BadgeTier.ARGENT)).doesNotContain(rung(Badge.COLLECTOR, BadgeTier.OR));
         assertThat(progress.getBadges()).hasSize(37);
     }
 
     @Test
     void aBadgeIsEarnedOnce() {
-        assertThat(play(DuelOutcome.WIN, AVERAGE, DAY)).contains(Badge.FIRST_WIN, Badge.DUELIST_FER);
-        assertThat(play(DuelOutcome.WIN, AVERAGE, DAY)).doesNotContain(Badge.FIRST_WIN, Badge.DUELIST_FER, Badge.MASTER_FER);
+        assertThat(play(DuelOutcome.WIN, AVERAGE, DAY)).contains(rung(Badge.FIRST_WIN, BadgeTier.BRONZE), rung(Badge.DUELIST, BadgeTier.FER));
+        assertThat(play(DuelOutcome.WIN, AVERAGE, DAY)).doesNotContain(rung(Badge.FIRST_WIN, BadgeTier.BRONZE), rung(Badge.DUELIST, BadgeTier.FER), rung(Badge.MASTER, BadgeTier.FER));
     }
 
     @Test

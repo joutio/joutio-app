@@ -65,8 +65,8 @@ import org.springframework.data.domain.AbstractAggregateRoot;
 import org.springframework.http.HttpStatus;
 
 /**
- * Un sujet de questions, rédigé par une équipe. Il se joue quand il est publié, avec au moins {@value #PLAYABLE} questions
- * approuvées dans une même langue. Son créateur et ses administrateurs Premium le gèrent ; son créateur ne publie pas plus
+ * Un sujet de questions, rédigé par une équipe. Un brouillon peut n'avoir ni nom ni univers. Il se joue quand il est publié,
+ * avec un nom (français ou anglais), un univers et au moins {@value #PLAYABLE} questions approuvées dans une même langue. Son créateur et ses administrateurs Premium le gèrent ; son créateur ne publie pas plus
  * de sujets que son plan n'en permet, et au-delà ses sujets publiés sont gelés.
  */
 @Getter
@@ -76,12 +76,12 @@ public class Topic extends AbstractAggregateRoot<Topic> implements AggregateRoot
 
     private final TopicIdentifier id;
     private final Association<Player, PlayerIdentifier> creator;
-    private final @ElementCollection @MapKeyEnumerated(EnumType.STRING) @MapKeyColumn(name = "language") Map<Language, TopicName> names;
+    private final @ElementCollection @MapKeyEnumerated(EnumType.STRING) @MapKeyColumn(name = "language") Map<Language, TopicName> names = new EnumMap<>(Language.class);
     private final @ElementCollection @MapKeyEnumerated(EnumType.STRING) @MapKeyColumn(name = "language") Map<Language, TopicDescription> descriptions = new EnumMap<>(Language.class);
     private final @ElementCollection Set<TopicTitle> titles = new HashSet<>();
     /** Les noms, comparables : la saisie libre les parcourt. */
     private String searchText;
-    private @Enumerated(EnumType.STRING) TopicCategory category;
+    private @Enumerated(EnumType.STRING) @Nullable TopicCategory category;
     private @Nullable String bannerUrl;
     private @Nullable String pictogramUrl;
     private boolean official;
@@ -98,13 +98,10 @@ public class Topic extends AbstractAggregateRoot<Topic> implements AggregateRoot
     private @Nullable Instant freshAt;
     private @Version Long version;
 
-    public Topic(TopicIdentifier id, PlayerIdentifier creator, Map<Language, TopicName> names, TopicCategory category, Instant now) {
-        if (!names.containsKey(Language.FR)) {
-            throw new Problem(HttpStatus.BAD_REQUEST, "urn:joutio:topic:nameEmpty", "The French name is required");
-        }
+    public Topic(TopicIdentifier id, PlayerIdentifier creator, Map<Language, TopicName> names, @Nullable TopicCategory category, Instant now) {
         this.id = id;
         this.creator = Association.forId(creator);
-        this.names = new EnumMap<>(names);
+        this.names.putAll(names);
         index();
         this.category = category;
         this.createdAt = now;
@@ -124,17 +121,13 @@ public class Topic extends AbstractAggregateRoot<Topic> implements AggregateRoot
         return this;
     }
 
-    /** Ce que le créateur écrit dès la création, officielle quand elle vient du staff : un seul événement, {@code TopicCreated}. */
-    public Topic drafted(@Nullable TopicDescription french, @Nullable String bannerUrl, boolean byStaff) {
-        if (french != null) {
-            descriptions.put(Language.FR, french);
-        }
-        this.bannerUrl = bannerUrl;
+    /** Un brouillon vide, officiel quand le staff le crée : un seul événement, {@code TopicCreated}. */
+    public Topic drafted(boolean byStaff) {
         this.official = byStaff;
         return this;
     }
 
-    /** Le nom d'une langue ne se retire pas : le français est obligatoire, l'autre se remplace. */
+    /** Le nom d'une langue ne se retire pas, il se remplace : un sujet publié garde donc toujours un nom. */
     public Topic rename(Requester by, CreatorStanding standing, Language language, TopicName name, Instant now) {
         requireEditor(by, standing);
         if (name.equals(names.get(language))) {
@@ -215,6 +208,12 @@ public class Topic extends AbstractAggregateRoot<Topic> implements AggregateRoot
         }
         if (closed) {
             throw new Problem(HttpStatus.BAD_REQUEST, "urn:joutio:topic:closed", "This topic was closed by moderation and cannot be published");
+        }
+        if (names.isEmpty()) {
+            throw new Problem(HttpStatus.BAD_REQUEST, "urn:joutio:topic:nameRequired", "A topic needs a French or English name to be published");
+        }
+        if (category == null) {
+            throw new Problem(HttpStatus.BAD_REQUEST, "urn:joutio:topic:categoryRequired", "A topic needs a category to be published");
         }
         if (playable < PLAYABLE) {
             throw new Problem(HttpStatus.BAD_REQUEST, "urn:joutio:question:notEnough", "A topic needs " + PLAYABLE + " approved questions to be published",
@@ -443,13 +442,17 @@ public class Topic extends AbstractAggregateRoot<Topic> implements AggregateRoot
         return status == TopicStatus.PUBLISHED;
     }
 
-    /** Le nom dans la langue, sinon en français. */
+    /** Le nom dans la langue, sinon en français, sinon dans l'autre ; un brouillon sans nom en reçoit un par défaut. */
     public String name(Language language) {
         return nameIn(names, language);
     }
 
     public static String nameIn(Map<Language, TopicName> names, Language language) {
-        return names.getOrDefault(language, names.get(Language.FR)).name();
+        return Stream.of(language, Language.FR, Language.EN)
+                .filter(names::containsKey)
+                .map(it -> names.get(it).name())
+                .findFirst()
+                .orElse(language == Language.FR ? "Sujet sans nom" : "Untitled topic");
     }
 
     /** Le titre d'un palier dans la langue, sinon en français, sinon aucun. */

@@ -95,6 +95,15 @@ public class NotificationService {
         return notifications.countByRecipientAndReadAtIsNull(Association.forId(me));
     }
 
+    @Transactional(readOnly = true)
+    List<NotificationIdentifier> overdue() {
+        return notifications.findByExpiresAtLessThanEqual(clock.instant()).stream().map(Notification::getId).toList();
+    }
+
+    void expire(NotificationIdentifier id) {
+        notifications.findById(id).ifPresent(it -> notifications.delete(it.delete()));
+    }
+
     /** Une seule par paire : l'instant est fixe. */
     @ApplicationModuleListener
     void on(PlayerFollowed event) {
@@ -119,27 +128,26 @@ public class NotificationService {
 
     @ApplicationModuleListener
     void on(ChallengeAccepted event) {
-        expire(NotificationType.CHALLENGE_RECEIVED, event.challenge().id());
+        withdraw(NotificationType.CHALLENGE_RECEIVED, event.challenge().id());
         write(by(draft(event.issuer(), NotificationType.CHALLENGE_ACCEPTED, event.challenge().id(), event.acceptedAt()), event.opponent())
                 .about(event.topic()), false);
     }
 
     @ApplicationModuleListener
     void on(ChallengeDeclined event) {
-        expire(NotificationType.CHALLENGE_RECEIVED, event.challenge().id());
+        withdraw(NotificationType.CHALLENGE_RECEIVED, event.challenge().id());
         write(by(draft(event.issuer(), NotificationType.CHALLENGE_DECLINED, event.challenge().id(), event.declinedAt()), event.opponent()), false);
     }
 
     /** L'app ferme la fenêtre de l'invitation. */
     @ApplicationModuleListener
     void on(ChallengeCancelled event) {
-        notifications.findByTypeAndSource(NotificationType.CHALLENGE_RECEIVED, event.challenge().id())
-                .forEach(it -> notifications.delete(it.delete()));
+        withdraw(NotificationType.CHALLENGE_RECEIVED, event.challenge().id());
     }
 
     @ApplicationModuleListener
     void on(ChallengeExpired event) {
-        expire(NotificationType.CHALLENGE_RECEIVED, event.challenge().id());
+        withdraw(NotificationType.CHALLENGE_RECEIVED, event.challenge().id());
     }
 
     /** Rien si le joueur appelé est arrivé entre-temps. */
@@ -156,7 +164,7 @@ public class NotificationService {
     void on(RoomEntered event) {
         notifications.findByTypeAndSource(NotificationType.WIZZ, event.room().id()).stream()
                 .filter(it -> it.getRecipient().pointsTo(event.player()))
-                .forEach(it -> notifications.save(it.expire(clock.instant())));
+                .forEach(it -> notifications.delete(it.delete()));
     }
 
     @ApplicationModuleListener
@@ -264,11 +272,12 @@ public class NotificationService {
         }
     }
 
-    private void expire(NotificationType type, UUID source) {
-        notifications.findByTypeAndSource(type, source).forEach(it -> notifications.save(it.expire(clock.instant())));
+    /** L'action proposée n'est plus possible : la notification quitte la boîte. */
+    private void withdraw(NotificationType type, UUID source) {
+        notifications.findByTypeAndSource(type, source).forEach(it -> notifications.delete(it.delete()));
     }
 
     private void closed(RoomIdentifier room) {
-        expire(NotificationType.WIZZ, room.id());
+        withdraw(NotificationType.WIZZ, room.id());
     }
 }

@@ -9,15 +9,13 @@ import com.joutio.progression.service.LockerService;
 import com.joutio.progression.service.PlayerProgressService;
 import com.joutio.progression.valueobject.Avatar;
 import com.joutio.progression.valueobject.AvatarStyle;
-import com.joutio.progression.valueobject.Badge;
+import com.joutio.progression.valueobject.BadgeRung;
 import com.joutio.screen.view.AvatarScreen;
-import com.joutio.screen.view.BadgeCollectionItem;
 import com.joutio.screen.view.EquippedTitle;
 import com.joutio.screen.view.LockerStylesStyleAccess;
 import com.joutio.screen.view.MicahRewardItem;
 import com.joutio.screen.view.PlayerAvatar;
 import com.joutio.screen.view.PlayerLocker;
-import java.time.Instant;
 import java.util.Arrays;
 import java.util.Optional;
 import java.util.Set;
@@ -53,18 +51,12 @@ public class AvatarScreenService {
         return new AvatarScreen(shown, micah(me));
     }
 
-    /** La récompense Micah, aussi montrée par la Série. */
+    /** La récompense Micah, aussi montrée par la Série. La progression est la série en cours, même une fois le palier gagné. */
     public MicahRewardItem micah(PlayerIdentifier me) {
         PlayerProgress played = progress.of(me);
         boolean worn = lockers.find(me).flatMap(Locker::avatar).map(it -> it.style() == AvatarStyle.MICAH).orElse(false);
-        return new MicahRewardItem(assiduity(me, played), played.micahUnlocked(), worn);
-    }
-
-    /** La progression affichée est la série en cours, même une fois le badge gagné. */
-    private BadgeCollectionItem assiduity(PlayerIdentifier me, PlayerProgress played) {
-        Badge badge = Badge.ASSIDUITY_BRONZE;
-        Instant earnedAt = played.getBadges().get(badge);
-        return new BadgeCollectionItem(badge, badge.label(), badge.tier(), badge.metric(), badge.target(), earnedAt != null,
-                Math.min(progress.dayStreak(me), badge.target()), earnedAt);
+        BadgeRung rung = PlayerProgress.MICAH_REWARD;
+        return new MicahRewardItem(rung.badge(), rung.badge().type(), rung.tier(), rung.target(),
+                Math.min(progress.dayStreak(me), rung.target()), played.getBadges().get(rung), played.micahUnlocked(), worn);
     }
 }

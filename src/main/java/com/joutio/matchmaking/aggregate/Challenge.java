@@ -36,7 +36,7 @@ import org.springframework.http.HttpStatus;
 @Getter
 public class Challenge extends AbstractAggregateRoot<Challenge> implements AggregateRoot<Challenge, ChallengeIdentifier> {
 
-    private static final Duration ANSWER = Duration.ofHours(1);
+    private static final Duration ANSWER = Duration.ofDays(1);
     private static final Duration REMATCH_ANSWER = Duration.ofSeconds(10);
     private static final Duration REMINDER_COOLDOWN = Duration.ofMinutes(10);
 

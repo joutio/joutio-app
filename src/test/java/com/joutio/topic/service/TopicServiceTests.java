@@ -14,6 +14,7 @@ import com.joutio.identity.valueobject.PremiumSource;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.shared.exception.Problem;
 import com.joutio.shared.valueobject.Language;
+import com.joutio.topic.aggregate.Topic;
 import com.joutio.topic.identifier.TopicIdentifier;
 import com.joutio.topic.repository.Questions;
 import com.joutio.topic.valueobject.ClosureReason;
@@ -73,11 +74,21 @@ class TopicServiceTests {
 
     /** Un brouillon avec de quoi être publié. */
     TopicIdentifier draft(PlayerIdentifier creator) {
-        TopicIdentifier id = topics.create(creator, Map.of(Language.FR, new TopicName("Sujet")), null, TopicCategory.GENERAL, null);
+        TopicIdentifier id = topics.create(creator);
+        topics.rename(id, creator, Language.FR, new TopicName("Sujet"));
+        topics.categorize(id, creator, TopicCategory.GENERAL);
         for (int i = 0; i < 7; i++) {
             questions.save(question(topics.find(id).orElseThrow(), null, Language.FR));
         }
         return id;
+    }
+
+    @Test
+    void aTopicIsCreatedWithNothingFilledIn() {
+        Topic topic = topics.find(topics.create(ada)).orElseThrow();
+
+        assertThat(topic.getCategory()).isNull();
+        assertThat(topic.getStatus()).isEqualTo(TopicStatus.DRAFT);
     }
 
     TopicStatus status(TopicIdentifier id) {

@@ -13,6 +13,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.task.TaskRejectedException;
 import org.springframework.messaging.simp.user.SimpUserRegistry;
 import org.springframework.messaging.support.MessageBuilder;
@@ -29,7 +30,8 @@ class PresenceServiceTests {
         VisitService visits = mock();
         given(stopping.schedule(any(), any(Instant.class))).willThrow(new TaskRejectedException("arrêt"));
         var presence = new PresenceService(mock(SimpUserRegistry.class), visits, mock(AccountService.class), stopping, Clock.systemUTC(),
-                new PresenceProperties(Duration.ofSeconds(10), Duration.ofSeconds(1)));
+                new PresenceProperties(Duration.ofSeconds(10), Duration.ofSeconds(1)),
+                mock(ApplicationEventPublisher.class));
         var ada = new UsernamePasswordAuthenticationToken(UUID.randomUUID().toString(), "");
 
         assertThatCode(() -> presence.on(new SessionDisconnectEvent(this, MessageBuilder.withPayload(new byte[0]).build(), "session",

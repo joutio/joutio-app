@@ -1,5 +1,6 @@
 package com.joutio.screen.web;
 
+import static com.joutio.topic.TopicFixtures.draft;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.joutio.game.GameFixtures;
@@ -127,7 +128,7 @@ class ShellScreenTests extends PlayersScreenTestSupport {
     @Test
     void theModerationBadgeCountsWhatWaitsInTheManagedTopics() throws Exception {
         PlayerIdentifier me = player();
-        TopicIdentifier rome = workshop.create(me, Map.of(Language.FR, new TopicName(unique("Rome"))), null, TopicCategory.GENERAL, null);
+        TopicIdentifier rome = draft(workshop, me, unique("Rome"));
         for (String text : new String[] {"Une ?", "Deux ?"}) {
             questions.create(rome, me, Map.of(Language.FR, new Wording(text, "a", "b", "c", "d", null)), Choice.A, null);
         }

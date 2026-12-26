@@ -1,5 +1,5 @@
 create table topic (
-    id uuid primary key, creator uuid not null, category text not null, banner_url text, pictogram_url text, official boolean not null,
+    id uuid primary key, creator uuid not null, category text, banner_url text, pictogram_url text, official boolean not null,
     closed boolean not null, closed_reason text, search_text text not null, updated_by uuid not null, status text not null, plays int not null, created_at timestamptz not null, updated_at timestamptz not null, fresh_at timestamptz, version bigint not null);
 create table topic_member (
     id uuid primary key, topic uuid not null references topic, player uuid not null, role text not null, added_at timestamptz not null, unique (topic, player));

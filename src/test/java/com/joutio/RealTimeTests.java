@@ -1,5 +1,6 @@
 package com.joutio;
 
+import static com.joutio.topic.TopicFixtures.draft;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
@@ -50,6 +51,7 @@ import com.joutio.presence.service.VisitService;
 import java.lang.reflect.Type;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -254,7 +256,7 @@ class RealTimeTests {
         accounts.grantPremium(new AccountIdentifier(ada.id()), PremiumSource.MANUAL, null, Account.SYSTEM);
         StompSession device = connect(bob);
         var feed = listen(device, bob, "feed");
-        TopicIdentifier topic = workshop.create(ada, Map.of(Language.FR, new TopicName("Histoire")), null, TopicCategory.HISTORY, null);
+        TopicIdentifier topic = draft(workshop, ada, "Histoire");
         topicTeam.add(topic, ada, bob, TeamRole.WRITER);
         assertThat(feed.poll(3, TimeUnit.SECONDS)).containsEntry("type", "WORKSHOP").containsEntry("ids", List.of(topic.id().toString()));
         workshop.rename(topic, ada, Language.FR, new TopicName("Géographie"));
@@ -268,7 +270,7 @@ class RealTimeTests {
 
     @Test
     void aQuestionChangeSignalsTheTeam() throws Exception {
-        TopicIdentifier topic = workshop.create(ada, Map.of(Language.FR, new TopicName("Histoire")), null, TopicCategory.HISTORY, null);
+        TopicIdentifier topic = draft(workshop, ada, "Histoire");
         StompSession device = connect(ada);
         var feed = listen(device, ada, "feed");
         QuestionIdentifier question = workshopQuestions.create(topic, ada,
@@ -480,5 +482,27 @@ class RealTimeTests {
         back.disconnect();
         await().atMost(Duration.ofSeconds(4)).until(() -> games.find(game).orElseThrow().getStatus() == GameStatus.FINISHED);
         assertThat(games.find(game).orElseThrow().getWinner().getId()).isEqualTo(bob);
+    }
+
+    @Test
+    void theOpponentSeesTheForfeitDeadlineUntilThePlayerIsBack() throws Exception {
+        StompSession bobsDevice = connect(bob);
+        var seenByBob = listen(bobsDevice, bob, "games");
+        StompSession adasDevice = connect(ada);
+        GameIdentifier game = games.create(GameFixtures.PLAYED, GameFixtures.opponents(ada, bob), GameFixtures.questions());
+        assertThat(seenByBob.poll(3, TimeUnit.SECONDS)).containsEntry("opponentForfeitAt", null);
+
+        Instant cut = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+        adasDevice.disconnect();
+        Instant forfeitAt = Instant.parse((String) await().atMost(Duration.ofSeconds(3))
+                .until(() -> seenByBob.poll(1, TimeUnit.SECONDS), it -> it != null && it.get("opponentForfeitAt") != null)
+                .get("opponentForfeitAt"));
+        assertThat(forfeitAt).isBetween(cut.plusSeconds(1), Instant.now().plusSeconds(1));
+
+        StompSession back = connect(ada);
+        await().atMost(Duration.ofSeconds(3))
+                .until(() -> seenByBob.poll(1, TimeUnit.SECONDS), it -> it != null && it.get("opponentForfeitAt") == null);
+        games.cancel(game, CancelReason.PLAYER_CANCELLED);
+        List.of(bobsDevice, back).forEach(StompSession::disconnect);
     }
 }

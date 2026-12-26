@@ -5,6 +5,7 @@ create table notification (
 create index notification_inbox on notification (recipient, created_at desc);
 create index notification_source on notification (type, source);
 create index notification_actor on notification (actor);
+create index notification_expiry on notification (expires_at);
 
 create table notification_preferences (id uuid primary key, player uuid not null unique, version bigint not null);
 

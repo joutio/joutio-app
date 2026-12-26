@@ -6,7 +6,7 @@ import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.player.service.PlayerService;
 import com.joutio.presence.service.PresenceService;
 import com.joutio.screen.view.CreationQuotaItem;
-import com.joutio.screen.view.NewTopicScreen;
+import com.joutio.screen.view.SameNameScreen;
 import com.joutio.screen.view.PlayerCard;
 import com.joutio.screen.view.PlayerRowItem;
 import com.joutio.screen.view.PlayerRowItem.Presence;
@@ -44,10 +44,9 @@ import org.springframework.data.domain.Pageable;
 import org.jmolecules.ddd.annotation.Service;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Les écrans de l'atelier : Mes sujets, Nouveau sujet, Mon sujet et l'Équipe. Les droits viennent du sujet. */
+/** Les écrans de l'atelier : Mes sujets, Nom, Mon sujet et l'Équipe. Les droits viennent du sujet. */
 @Service
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
@@ -63,24 +62,23 @@ public class WorkshopScreenService {
     private final GameService games;
     private final QuestionReportService reports;
 
-    /** Les choses à faire : les sujets que le joueur modère et qui attendent, du plus récemment modifié. */
+    /** Les choses à faire : les sujets que le joueur modère et qui attendent. Ses sujets : gérés d'abord, puis rédigés. */
     public WorkshopScreen mine(PlayerIdentifier me, int page, int size) {
         Language language = language(me);
-        Sort recent = Sort.by(Sort.Direction.DESC, "updatedAt");
         SearchResponse<WorkshopTopicItem> mine = SearchResponse.of(
-                topics.memberships(me, PageRequest.of(page, size, recent)),
+                topics.memberships(me, PageRequest.of(page, size)),
                 topic -> item(topic, me, language));
-        List<WorkshopTopicItem> todo = topics.memberships(me, Pageable.unpaged(recent)).stream()
+        List<WorkshopTopicItem> todo = topics.memberships(me, Pageable.unpaged()).stream()
                 .map(topic -> item(topic, me, language))
                 .filter(item -> item.todo() > 0)
                 .toList();
         return new WorkshopScreen(quota(me), todo, mine);
     }
 
-    public NewTopicScreen newTopic(PlayerIdentifier me, String name) {
+    public SameNameScreen sameName(PlayerIdentifier me, String name) {
         Language language = language(me);
         TopicItem sameName = topics.publishedNamed(name).map(topic -> TopicItem.of(topic, language)).orElse(null);
-        return new NewTopicScreen(sameName);
+        return new SameNameScreen(sameName);
     }
 
     public WorkshopTopicScreen topic(PlayerIdentifier me, TopicIdentifier id) {

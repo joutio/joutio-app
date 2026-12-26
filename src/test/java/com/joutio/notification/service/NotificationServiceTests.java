@@ -46,6 +46,7 @@ import com.joutio.topic.event.TopicEvent.TopicUnpublished;
 import com.joutio.topic.identifier.QuestionIdentifier;
 import com.joutio.topic.identifier.TopicIdentifier;
 import com.joutio.topic.valueobject.UnpublicationReason;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -145,12 +146,12 @@ class NotificationServiceTests {
     }
 
     @Test
-    void anAcceptedChallengeExpiresTheInvitationAndTellsTheIssuer() {
+    void anAcceptedChallengeDeletesTheInvitationAndTellsTheIssuer() {
         ChallengeIdentifier challenge = challenges.issue(ada, bob, topic, null);
         awaitReactions();
         challenges.accept(challenge, bob);
 
-        assertThat(only(bob).getExpiresAt()).isBeforeOrEqualTo(Instant.now());
+        assertThat(inbox(bob)).isEmpty();
         assertThat(only(ada)).satisfies(it -> {
             assertThat(it.getType()).isEqualTo(NotificationType.CHALLENGE_ACCEPTED);
             assertThat(it.getActor().getId()).isEqualTo(bob);
@@ -159,12 +160,12 @@ class NotificationServiceTests {
     }
 
     @Test
-    void aDeclinedChallengeExpiresTheInvitationAndTellsTheIssuer() {
+    void aDeclinedChallengeDeletesTheInvitationAndTellsTheIssuer() {
         ChallengeIdentifier challenge = challenges.issue(ada, bob, topic, null);
         awaitReactions();
         challenges.decline(challenge, bob);
 
-        assertThat(only(bob).getExpiresAt()).isBeforeOrEqualTo(Instant.now());
+        assertThat(inbox(bob)).isEmpty();
         assertThat(only(ada).getType()).isEqualTo(NotificationType.CHALLENGE_DECLINED);
     }
 
@@ -178,12 +179,12 @@ class NotificationServiceTests {
     }
 
     @Test
-    void anExpiredChallengeExpiresTheInvitation() {
+    void anExpiredChallengeDeletesTheInvitation() {
         ChallengeIdentifier challenge = challenges.issue(ada, bob, topic, null);
         only(bob);
         publish(new ChallengeExpired(challenge, ada, bob));
 
-        assertThat(only(bob).getExpiresAt()).isBeforeOrEqualTo(Instant.now());
+        assertThat(inbox(bob)).isEmpty();
     }
 
     @Test
@@ -225,34 +226,43 @@ class NotificationServiceTests {
     }
 
     @Test
-    void enteringTheRoomExpiresTheWizzOfThatPlayer() {
+    void enteringTheRoomDeletesTheWizzOfThatPlayer() {
         RoomIdentifier room = called();
 
         publish(new RoomEntered(room, List.of(ada, bob), ada));
         assertThat(ofType(bob, NotificationType.WIZZ).getExpiresAt()).isAfter(Instant.now().plusSeconds(60));
         publish(new RoomEntered(room, List.of(ada, bob), bob));
-        assertThat(ofType(bob, NotificationType.WIZZ).getExpiresAt()).isBeforeOrEqualTo(Instant.now());
+        assertThat(inbox(bob)).noneMatch(it -> it.getType() == NotificationType.WIZZ);
     }
 
     @Test
-    void aCompletedRoomExpiresItsWizz() {
+    void aWizzPastItsDeadlineIsDeletedWithoutAnyEvent() {
         RoomIdentifier room = called();
-        assertExpires(new RoomCompleted(room, List.of(ada, bob), new GameIdentifier(UUID.randomUUID()), ada, true));
+
+        publish(new RoomReminded(room, List.of(ada, bob), ada, bob, topic, Instant.now().plusSeconds(2), Instant.now().plusSeconds(20)));
+
+        await().atMost(Duration.ofSeconds(8)).until(() -> inbox(bob).stream().noneMatch(it -> it.getType() == NotificationType.WIZZ));
     }
 
     @Test
-    void aCancelledRoomExpiresItsWizz() {
-        assertExpires(new RoomCancelled(called(), List.of(ada, bob)));
+    void aCompletedRoomDeletesItsWizz() {
+        RoomIdentifier room = called();
+        assertWithdrawn(new RoomCompleted(room, List.of(ada, bob), new GameIdentifier(UUID.randomUUID()), ada, true));
     }
 
     @Test
-    void anExpiredRoomExpiresItsWizz() {
-        assertExpires(new RoomExpired(called(), List.of(ada, bob)));
+    void aCancelledRoomDeletesItsWizz() {
+        assertWithdrawn(new RoomCancelled(called(), List.of(ada, bob)));
     }
 
     @Test
-    void aFailedRoomExpiresItsWizz() {
-        assertExpires(new RoomFailed(called(), List.of(ada, bob), RoomFailureReason.values()[0]));
+    void anExpiredRoomDeletesItsWizz() {
+        assertWithdrawn(new RoomExpired(called(), List.of(ada, bob)));
+    }
+
+    @Test
+    void aFailedRoomDeletesItsWizz() {
+        assertWithdrawn(new RoomFailed(called(), List.of(ada, bob), RoomFailureReason.values()[0]));
     }
 
     @Test
@@ -459,9 +469,9 @@ class NotificationServiceTests {
         return room;
     }
 
-    void assertExpires(Object roomEvent) {
+    void assertWithdrawn(Object roomEvent) {
         publish(roomEvent);
-        assertThat(ofType(bob, NotificationType.WIZZ).getExpiresAt()).isBeforeOrEqualTo(Instant.now());
+        assertThat(inbox(bob)).noneMatch(it -> it.getType() == NotificationType.WIZZ);
     }
 
     QuestionReported reported(QuestionReportIdentifier report) {

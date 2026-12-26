@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Mon sujet : le sujet dans toutes ses langues, ce que le lecteur peut en faire, ses compteurs et son équipe. */
 public record WorkshopTopicScreen(TopicIdentifier topicId, Map<Language, String> names, Map<Language, String> descriptions,
-                                  TopicCategory category, @Nullable String bannerUrl, @Nullable String pictogramUrl,
+                                  @Nullable TopicCategory category, @Nullable String bannerUrl, @Nullable String pictogramUrl,
                                   Map<Language, Map<TitleTier, String>> titles, TopicStatus status, boolean official, boolean closed,
                                   @Nullable String closedReason, @Nullable TeamRole role, Set<TopicAction> actions, boolean frozen,
                                   PlayableItem playable, QuestionCountItem questions, int moderationTodo, List<TeamMemberItem> members,

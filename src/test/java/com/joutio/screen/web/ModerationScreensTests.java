@@ -67,8 +67,9 @@ class ModerationScreensTests {
         }
         accounts.grantPremium(new AccountIdentifier(ada), PremiumSource.MANUAL, null, Account.SYSTEM);
         accounts.grantStaff(new AccountIdentifier(ada));
-        topic = read(call(ada, HttpMethod.POST, "/api/topics",
-                "{\"names\":{\"fr\":\"Signalés\"},\"description\":null,\"category\":\"GENERAL\",\"bannerUrl\":null}"), "$.topicId");
+        topic = read(call(ada, HttpMethod.POST, "/api/topics", null), "$.topicId");
+        call(ada, HttpMethod.PUT, "/api/topics/{id}/names/fr", "{\"name\":\"Signalés\"}", topic);
+        call(ada, HttpMethod.PUT, "/api/topics/{id}/category", "{\"category\":\"GENERAL\"}", topic);
         String content = "{\"text\":\"Capitale ?\",\"answers\":{\"A\":\"Paris\",\"B\":\"Lyon\",\"C\":\"Lille\",\"D\":\"Nice\"},\"imageAlt\":null}";
         for (int i = 0; i < 7; i++) {
             String id = read(call(ada, HttpMethod.POST, "/api/topics/{id}/questions",

@@ -37,9 +37,32 @@ class ProfileScreenTests extends PlayersScreenTestSupport {
         assertThat(profile.path("statistics").path("topics").path("otherGames").asInt()).isZero();
         assertThat(profile.path("badges").path("earnedCount").asInt()).isZero();
         assertThat(profile.path("badges").path("totalCount").asInt()).isEqualTo(88);
-        assertThat(profile.path("badges").path("families")).hasSize(13);
+        assertThat(profile.path("badges").path("badges")).hasSize(16);
         assertThat(profile.path("recentTitles")).isEmpty();
         assertThat(profile.path("recentGames")).isEmpty();
+    }
+
+    @Test
+    void everyBadgeShowsItsCounterAndItsTiersFamilyByFamily() throws Exception {
+        PlayerIdentifier ada = player();
+        duels(ada, 200, 200, 0, 4, 0, 0, 0, 0);
+        jdbc.sql("insert into player_progress_badges (player_progress_id, badge, tier, earned_at) select id, 'DUELIST', 'FER', now() from player_progress where player = ?")
+                .param(ada.id()).update();
+
+        JsonNode collection = screen(ada, "profile").path("badges");
+
+        assertThat(collection.path("earnedCount").asInt()).isEqualTo(1);
+        assertThat(collection.path("badges")).extracting(it -> it.path("code").asString())
+                .startsWith("DUELIST", "WINNER", "MASTER", "FIRST_WIN", "LIGHTNING", "PERFECT", "STREAK_MASTER", "SERIES");
+        JsonNode duelist = collection.path("badges").path(0);
+        assertThat(duelist.path("type").asString()).isEqualTo("LADDER");
+        assertThat(duelist.path("family").asString()).isEqualTo("VOLUME");
+        assertThat(duelist.path("metric").asString()).isEqualTo("HUMAN_DUELS");
+        assertThat(duelist.path("current").asInt()).isEqualTo(4);
+        assertThat(duelist.path("tiers")).hasSize(7);
+        assertThat(duelist.path("tiers").path(1).path("target").asInt()).isEqualTo(5);
+        assertThat(duelist.path("tiers").path(0).path("earnedAt").isNull()).isFalse();
+        assertThat(duelist.path("tiers").path(1).path("earnedAt").isNull()).isTrue();
     }
 
     @Test
@@ -185,7 +208,7 @@ class ProfileScreenTests extends PlayersScreenTestSupport {
         assertThat(streak.path("days")).extracting(it -> it.path("date").asString() + " " + it.path("games").asInt())
                 .containsExactly(today().minusDays(364) + " 1", today() + " 2");
         assertThat(streak.path("micah").path("unlocked").asBoolean()).isFalse();
-        assertThat(streak.path("micah").path("badge").path("progress").asInt()).isEqualTo(3);
+        assertThat(streak.path("micah").path("progress").asInt()).isEqualTo(3);
         JsonNode ended = screen(ada, "profile/streak?to=" + today().minusDays(10));
         assertThat(ended.path("from").asString()).isEqualTo(today().minusDays(374).toString());
     }

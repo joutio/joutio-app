@@ -5,6 +5,7 @@ import java.util.stream.Collectors;
 import java.util.function.Function;
 import java.util.Map;
 import java.util.Collection;
+import java.util.EnumMap;
 import com.joutio.game.identifier.GameIdentifier;
 import java.util.List;
 import java.time.LocalDate;
@@ -30,6 +31,9 @@ import java.util.Arrays;
 import com.joutio.progression.valueobject.ActivityWindow;
 import com.joutio.progression.valueobject.Badge;
 import com.joutio.progression.valueobject.BadgeMetric;
+import com.joutio.progression.valueobject.BadgeRung;
+import com.joutio.progression.valueobject.BadgeTier;
+import com.joutio.progression.valueobject.BadgeType;
 import com.joutio.progression.valueobject.BadgeStanding;
 import com.joutio.progression.valueobject.PlayedDay;
 import com.joutio.progression.valueobject.TopicTally;
@@ -85,19 +89,33 @@ public class PlayerProgressService {
         return rewards.countDays(Association.forId(player));
     }
 
-    /** Tout le catalogue, dans son ordre. La série d'assiduité montrée est celle en cours, même une fois le badge gagné. */
+    /** Tout le catalogue, dans son ordre. La série d'assiduité montrée est celle en cours, même une fois le palier gagné. */
     @Transactional(readOnly = true)
     public List<BadgeStanding> badges(PlayerIdentifier player) {
         PlayerProgress played = progress(player);
         TopicTally tally = topics.tally(Association.forId(player));
         LocalDate today = today();
         return Arrays.stream(Badge.values()).map(badge -> {
-            Instant earnedAt = played.getBadges().get(badge);
-            int value = badge.metric() == BadgeMetric.DAILY_STREAK ? played.dayStreakOn(today)
-                    : badge.isOneShot() && earnedAt != null ? badge.target()
-                    : played.value(badge.metric(), tally);
-            return new BadgeStanding(badge, Math.min(value, badge.target()), earnedAt);
+            Map<BadgeTier, Instant> earned = new EnumMap<>(BadgeTier.class);
+            badge.tiers().forEach(tier -> {
+                Instant earnedAt = played.getBadges().get(new BadgeRung(badge, tier));
+                if (earnedAt != null) {
+                    earned.put(tier, earnedAt);
+                }
+            });
+            return new BadgeStanding(badge, current(badge, earned, played, tally, today), earned);
         }).toList();
+    }
+
+    /** Le compteur d'un exploit vaut 1 une fois acquis. */
+    private static int current(Badge badge, Map<BadgeTier, Instant> earned, PlayerProgress played, TopicTally tally, LocalDate today) {
+        if (badge.type() == BadgeType.FEAT) {
+            return earned.size();
+        }
+        if (badge.metric() == BadgeMetric.DAILY_STREAK) {
+            return played.dayStreakOn(today);
+        }
+        return played.value(badge.metric(), tally);
     }
 
     /** Ce qu'un duel a rapporté à ses deux joueurs ; rien tant qu'il n'est pas compté. */

@@ -7,6 +7,7 @@ import com.joutio.topic.aggregate.TopicFollow;
 import jakarta.persistence.criteria.CriteriaBuilder;
 import jakarta.persistence.criteria.CriteriaQuery;
 import jakarta.persistence.criteria.Expression;
+import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.MapJoin;
 import jakarta.persistence.criteria.Order;
 import jakarta.persistence.criteria.Predicate;
@@ -58,8 +59,10 @@ public record TopicFilter(TopicScope scope, PlayerIdentifier reader, String text
     }
 
     private static List<Order> ordered(TopicOrder order, Root<Topic> topic, CriteriaQuery<?> query, CriteriaBuilder criteria) {
-        MapJoin<Topic, Language, TopicName> french = topic.joinMap("names");
+        MapJoin<Topic, Language, TopicName> french = topic.joinMap("names", JoinType.LEFT);
         french.on(criteria.equal(french.key(), Language.FR));
+        MapJoin<Topic, Language, TopicName> english = topic.joinMap("names", JoinType.LEFT);
+        english.on(criteria.equal(english.key(), Language.EN));
         List<Order> orders = new ArrayList<>();
         switch (order) {
             case POPULAR -> orders.add(criteria.desc(followers(topic, query, criteria)));
@@ -67,7 +70,7 @@ public record TopicFilter(TopicScope scope, PlayerIdentifier reader, String text
             case RECENT -> orders.add(criteria.desc(topic.get("freshAt")));
             case NAME -> { }
         }
-        orders.add(criteria.asc(french.value().get("name")));
+        orders.add(criteria.asc(criteria.coalesce(french.value().<String>get("name"), english.value().<String>get("name"))));
         orders.add(criteria.asc(topic.get("id").get("id")));
         return orders;
     }

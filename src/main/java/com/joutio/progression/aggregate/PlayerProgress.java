@@ -8,22 +8,22 @@ import com.joutio.progression.event.PlayerProgressEvent.RewardUnlocked;
 import com.joutio.progression.identifier.PlayerProgressIdentifier;
 import com.joutio.progression.valueobject.Badge;
 import com.joutio.progression.valueobject.BadgeMetric;
+import com.joutio.progression.valueobject.BadgeRung;
+import com.joutio.progression.valueobject.BadgeTier;
+import com.joutio.progression.valueobject.BadgeType;
 import com.joutio.progression.valueobject.DuelFact;
 import com.joutio.progression.valueobject.DuelOutcome;
 import com.joutio.progression.valueobject.TopicTally;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.MapKeyColumn;
-import jakarta.persistence.MapKeyEnumerated;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.EnumMap;
-import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import lombok.Getter;
 import org.jmolecules.ddd.types.AggregateRoot;
@@ -39,6 +39,8 @@ public class PlayerProgress extends AbstractAggregateRoot<PlayerProgress> implem
     private static final int K = 20;
     private static final int LIGHTNING = 5;
     private static final int STREAK_MASTER = 10;
+    /** Le palier qui ouvre le style d'avatar Micah. */
+    public static final BadgeRung MICAH_REWARD = new BadgeRung(Badge.ASSIDUITY, BadgeTier.BRONZE);
 
     private final PlayerProgressIdentifier id;
     private final Association<Player, PlayerIdentifier> player;
@@ -60,7 +62,7 @@ public class PlayerProgress extends AbstractAggregateRoot<PlayerProgress> implem
     /** Se désabonner puis revenir ne compte qu'une fois. */
     private final @ElementCollection Set<PlayerIdentifier> followers = new HashSet<>();
     private final @ElementCollection Set<GameIdentifier> challenges = new HashSet<>();
-    private final @ElementCollection @MapKeyEnumerated(EnumType.STRING) @MapKeyColumn(name = "badge") @Column(name = "earned_at") Map<Badge, Instant> badges = new EnumMap<>(Badge.class);
+    private final @ElementCollection @Column(name = "earned_at") Map<BadgeRung, Instant> badges = new HashMap<>();
     private @Version Long version;
 
     public PlayerProgress(PlayerIdentifier player) {
@@ -74,8 +76,8 @@ public class PlayerProgress extends AbstractAggregateRoot<PlayerProgress> implem
         return (int) Math.max(0, Math.round(rating + K * (outcome.getElo() - expected))) - rating;
     }
 
-    /** Compte un duel et rend les badges qu'il fait gagner, dans l'ordre du catalogue. */
-    public Set<Badge> played(DuelFact duel, boolean rated, int ratingChange, TopicTally topics) {
+    /** Compte un duel et rend les paliers de badges qu'il fait gagner, dans l'ordre du catalogue. */
+    public Set<BadgeRung> played(DuelFact duel, boolean rated, int ratingChange, TopicTally topics) {
         if (rated) {
             rating += ratingChange;
             peakRating = Math.max(peakRating, rating);
@@ -97,20 +99,21 @@ public class PlayerProgress extends AbstractAggregateRoot<PlayerProgress> implem
             bestDayStreak = Math.max(bestDayStreak, dayStreak);
             lastActiveDay = duel.day();
         }
-        Set<Badge> feats = EnumSet.of(Badge.MASTER_FER);
+        Set<BadgeRung> granted = new HashSet<>();
+        granted.add(new BadgeRung(Badge.MASTER, BadgeTier.FER));
         if (duel.outcome() == DuelOutcome.WIN) {
-            feats.add(Badge.FIRST_WIN);
+            granted.add(feat(Badge.FIRST_WIN));
         }
         if (duel.perfect()) {
-            feats.add(Badge.PERFECT);
+            granted.add(feat(Badge.PERFECT));
         }
         if (duel.tally().fast() >= LIGHTNING) {
-            feats.add(Badge.LIGHTNING);
+            granted.add(feat(Badge.LIGHTNING));
         }
         if (winStreak >= STREAK_MASTER) {
-            feats.add(Badge.STREAK_MASTER);
+            granted.add(feat(Badge.STREAK_MASTER));
         }
-        return earn(feats, topics, duel.endedAt());
+        return earn(granted, topics, duel.endedAt());
     }
 
     public PlayerProgress followedBy(PlayerIdentifier follower, TopicTally topics, Instant now) {
@@ -137,7 +140,7 @@ public class PlayerProgress extends AbstractAggregateRoot<PlayerProgress> implem
     }
 
     public boolean micahUnlocked() {
-        return badges.containsKey(Badge.ASSIDUITY_BRONZE);
+        return badges.containsKey(MICAH_REWARD);
     }
 
     public int value(BadgeMetric metric, TopicTally topics) {
@@ -158,16 +161,23 @@ public class PlayerProgress extends AbstractAggregateRoot<PlayerProgress> implem
         };
     }
 
-    /** Un badge de collection en compte un de plus : le catalogue les range en dernier, un seul passage suffit. */
-    private Set<Badge> earn(Set<Badge> feats, TopicTally topics, Instant now) {
-        Set<Badge> earned = EnumSet.noneOf(Badge.class);
+    private static BadgeRung feat(Badge badge) {
+        return new BadgeRung(badge, badge.tiers().getFirst());
+    }
+
+    /** Un badge de collection en compte un de plus : le catalogue le range en dernier, un seul passage suffit. */
+    private Set<BadgeRung> earn(Set<BadgeRung> granted, TopicTally topics, Instant now) {
+        Set<BadgeRung> earned = new TreeSet<>();
         for (Badge badge : Badge.values()) {
-            boolean reached = badge.isOneShot() ? feats.contains(badge) : feats.contains(badge) || value(badge.metric(), topics) >= badge.target();
-            if (reached && badges.putIfAbsent(badge, now) == null) {
-                earned.add(badge);
-                registerEvent(new BadgeEarned(id, player.getId(), badge));
-                if (badge == Badge.ASSIDUITY_BRONZE) {
-                    registerEvent(new RewardUnlocked(id, player.getId()));
+            for (BadgeTier tier : badge.tiers()) {
+                BadgeRung rung = new BadgeRung(badge, tier);
+                boolean reached = granted.contains(rung) || badge.type() == BadgeType.LADDER && value(badge.metric(), topics) >= rung.target();
+                if (reached && badges.putIfAbsent(rung, now) == null) {
+                    earned.add(rung);
+                    registerEvent(new BadgeEarned(id, player.getId(), rung));
+                    if (rung.equals(MICAH_REWARD)) {
+                        registerEvent(new RewardUnlocked(id, player.getId()));
+                    }
                 }
             }
         }
