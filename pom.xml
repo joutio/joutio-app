@@ -12,7 +12,7 @@
 
     <groupId>com.joutio</groupId>
     <artifactId>joutio-app</artifactId>
-    <version>1.1.1-SNAPSHOT</version>
+    <version>1.2.0</version>
 
     <properties>
         <java.version>25</java.version>

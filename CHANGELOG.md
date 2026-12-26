@@ -1,3 +1,13 @@
+## [1.2.0](https://github.com/joutio/joutio-app/compare/v1.1.1...v1.2.0) (2026-12-26)
+
+### ⚠ BREAKING CHANGES
+
+* model badges as ladders and feats, keep challenges a day and tidy inboxes and drafts
+
+### Features
+
+* model badges as ladders and feats, keep challenges a day and tidy inboxes and drafts ([844082d](https://github.com/joutio/joutio-app/commit/844082d1a6f1f569b616f2ae1ee378b14afcaf14))
+
 ## [1.1.1](https://github.com/joutio/joutio-app/compare/v1.1.0...v1.1.1) (2026-12-25)
 
 ### Bug Fixes
