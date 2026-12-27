@@ -2414,12 +2414,12 @@
         "tags": [
           "matchmaking-controller"
         ],
-        "operationId": "start",
+        "operationId": "create_3",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StartMatchmakingRequest"
+                "$ref": "#/components/schemas/CreateMatchmakingRequest"
               }
             }
           },
@@ -2431,7 +2431,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MatchmakingStarted"
+                  "$ref": "#/components/schemas/MatchmakingCreated"
                 }
               }
             }
@@ -4724,6 +4724,30 @@
         }
       }
     },
+    "/api/matchmakings/{matchmakingId}/search": {
+      "put": {
+        "tags": [
+          "matchmaking-controller"
+        ],
+        "operationId": "start",
+        "parameters": [
+          {
+            "name": "matchmakingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
     "/api/challenges/{challengeId}": {
       "delete": {
         "tags": [
@@ -5636,25 +5660,27 @@
           }
         }
       },
-      "StartMatchmakingRequest": {
+      "CreateMatchmakingRequest": {
         "required": [
           "topicId"
         ],
         "type": "object",
         "properties": {
           "topicId": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
-      "MatchmakingStarted": {
+      "MatchmakingCreated": {
         "required": [
           "matchmakingId"
         ],
         "type": "object",
         "properties": {
           "matchmakingId": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -9021,6 +9047,7 @@
           "deadlineAt",
           "opponentId",
           "roomId",
+          "startedAt",
           "status"
         ],
         "type": "object",
@@ -9028,16 +9055,22 @@
           "status": {
             "type": "string",
             "enum": [
+              "PREPARING",
               "SEARCHING",
               "COMPLETED",
               "CANCELLED",
-              "EXPIRED",
-              "FAILED"
+              "EXPIRED"
             ]
+          },
+          "startedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "deadlineAt": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "nullable": true
           },
           "opponentId": {
             "type": "string",

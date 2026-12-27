@@ -4,6 +4,7 @@ import com.joutio.game.valueobject.PlayedTopic;
 import com.joutio.matchmaking.event.MatchmakingEvent.MatchmakingCancelled;
 import com.joutio.matchmaking.event.MatchmakingEvent.MatchmakingExpired;
 import com.joutio.matchmaking.event.MatchmakingEvent.MatchmakingMatched;
+import com.joutio.matchmaking.event.MatchmakingEvent.MatchmakingSearchStarted;
 import com.joutio.matchmaking.identifier.MatchmakingIdentifier;
 import com.joutio.matchmaking.identifier.RoomIdentifier;
 import com.joutio.matchmaking.valueobject.MatchmakingStatus;
@@ -38,7 +39,10 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.AbstractAggregateRoot;
 import org.springframework.http.HttpStatus;
 
-/** Un joueur cherche un adversaire sur un sujet, pendant dix secondes. */
+/**
+ * Un joueur cherche un adversaire sur un sujet, pendant dix secondes. La recherche est créée en préparation, puis démarrée
+ * par son écran une fois affiché : avant cela, elle n'a ni échéance ni adversaire possible.
+ */
 @Getter
 public class Matchmaking extends AbstractAggregateRoot<Matchmaking> implements AggregateRoot<Matchmaking, MatchmakingIdentifier> {
 
@@ -54,9 +58,9 @@ public class Matchmaking extends AbstractAggregateRoot<Matchmaking> implements A
     private final @Nullable String topicPictogramUrl;
     private final boolean topicOfficial;
     private final int rating;
-    private @Enumerated(EnumType.STRING) MatchmakingStatus status = MatchmakingStatus.SEARCHING;
+    private @Enumerated(EnumType.STRING) MatchmakingStatus status = MatchmakingStatus.PREPARING;
     private final Instant createdAt;
-    private final Instant deadlineAt;
+    private @Nullable Instant deadlineAt;
     private @Nullable Instant endedAt;
     private @Nullable Association<Player, PlayerIdentifier> opponent;
     private @Nullable Association<Room, RoomIdentifier> room;
@@ -74,7 +78,16 @@ public class Matchmaking extends AbstractAggregateRoot<Matchmaking> implements A
         this.topicOfficial = played.official();
         this.rating = rating;
         this.createdAt = now;
-        this.deadlineAt = now.plus(SEARCH);
+    }
+
+    /** Déjà démarrée ou terminée : sans effet, les dix secondes ne repartent pas. */
+    public Matchmaking start(Instant now) {
+        if (status == MatchmakingStatus.PREPARING) {
+            status = MatchmakingStatus.SEARCHING;
+            deadlineAt = now.plus(SEARCH);
+            registerEvent(new MatchmakingSearchStarted(id, player.getId(), now, deadlineAt));
+        }
+        return this;
     }
 
     /** Le sujet tel qu'il était au début de la recherche : ce que son écran en montre, même après sa suppression. */
@@ -86,28 +99,39 @@ public class Matchmaking extends AbstractAggregateRoot<Matchmaking> implements A
         end(MatchmakingStatus.COMPLETED, now);
         this.opponent = Association.forId(opponent);
         this.room = Association.forId(room);
-        registerEvent(new MatchmakingMatched(id, player.getId(), createdAt, room));
+        registerEvent(new MatchmakingMatched(id, player.getId(), startedAt(), room));
         return this;
     }
 
     public Matchmaking cancel(Instant now) {
-        if (status == MatchmakingStatus.SEARCHING) {
+        if (status == MatchmakingStatus.PREPARING || status == MatchmakingStatus.SEARCHING) {
             end(MatchmakingStatus.CANCELLED, now);
-            registerEvent(new MatchmakingCancelled(id, player.getId(), createdAt));
+            registerEvent(new MatchmakingCancelled(id, player.getId(), startedAt()));
         }
         return this;
     }
 
     public Matchmaking expire(Instant now) {
-        if (status == MatchmakingStatus.SEARCHING && !now.isBefore(deadlineAt)) {
+        if (status == MatchmakingStatus.SEARCHING && !searching(now)) {
             end(MatchmakingStatus.EXPIRED, now);
-            registerEvent(new MatchmakingExpired(id, player.getId(), createdAt));
+            registerEvent(new MatchmakingExpired(id, player.getId(), startedAt()));
         }
         return this;
     }
 
     public boolean searching(Instant now) {
-        return status == MatchmakingStatus.SEARCHING && now.isBefore(deadlineAt);
+        return status == MatchmakingStatus.SEARCHING && deadlineAt != null && now.isBefore(deadlineAt);
+    }
+
+    /** Quand la recherche a démarré ; {@code null} tant qu'elle est en préparation. */
+    public @Nullable Instant searchStartedAt() {
+        return deadlineAt == null ? null : deadlineAt.minus(SEARCH);
+    }
+
+    /** Le début de la recherche, qui mesure l'attente ; une recherche jamais démarrée n'a que sa création. */
+    private Instant startedAt() {
+        var started = searchStartedAt();
+        return started == null ? createdAt : started;
     }
 
     private void end(MatchmakingStatus status, Instant now) {

@@ -52,6 +52,8 @@ import org.springframework.http.HttpStatus;
 public class Room extends AbstractAggregateRoot<Room> implements AggregateRoot<Room, RoomIdentifier> {
 
     private static final Duration OPEN = Duration.ofDays(1);
+    /** Deux joueurs appariés ont ce temps pour se retrouver : ils viennent d'être là tous les deux. */
+    private static final Duration MATCHED_OPEN = Duration.ofSeconds(10);
     private static final Duration CALL_COOLDOWN = Duration.ofSeconds(10);
 
     private final RoomIdentifier id;
@@ -94,7 +96,7 @@ public class Room extends AbstractAggregateRoot<Room> implements AggregateRoot<R
         this.second = second == null ? null : Association.forId(second);
         this.secondPresent = bot != null;
         this.createdAt = now;
-        this.expiresAt = now.plus(OPEN);
+        this.expiresAt = now.plus(origin == RoomOrigin.MATCHMAKING ? MATCHED_OPEN : OPEN);
         registerEvent(new RoomCreated(id, players()));
     }
 
@@ -192,8 +194,9 @@ public class Room extends AbstractAggregateRoot<Room> implements AggregateRoot<R
         return this;
     }
 
+    /** Les deux joueurs arrivés, la partie se prépare : le salon n'expire plus. */
     public Room expire(Instant now) {
-        if (waiting() && !now.isBefore(expiresAt)) {
+        if (waiting() && !ready() && !now.isBefore(expiresAt)) {
             end(RoomStatus.EXPIRED, now);
             registerEvent(new RoomExpired(id, players()));
         }

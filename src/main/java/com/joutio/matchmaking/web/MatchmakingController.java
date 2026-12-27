@@ -13,6 +13,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,9 +29,15 @@ class MatchmakingController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    ResponseEntity<MatchmakingStarted> start(@RequestAttribute PlayerIdentifier me, @RequestBody @Valid StartMatchmakingRequest request) {
-        MatchmakingIdentifier matchmaking = matchmakings.start(me, request.topicId());
-        return ResponseEntity.created(URI.create("/api/screens/matchmakings/" + matchmaking.id())).body(new MatchmakingStarted(matchmaking));
+    ResponseEntity<MatchmakingCreated> create(@RequestAttribute PlayerIdentifier me, @RequestBody @Valid CreateMatchmakingRequest request) {
+        MatchmakingIdentifier matchmaking = matchmakings.create(me, request.topicId());
+        return ResponseEntity.created(URI.create("/api/screens/matchmakings/" + matchmaking.id())).body(new MatchmakingCreated(matchmaking));
+    }
+
+    @PutMapping("/{matchmakingId}/search")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void start(@RequestAttribute PlayerIdentifier me, @PathVariable MatchmakingIdentifier matchmakingId) {
+        matchmakings.start(matchmakingId, me);
     }
 
     @DeleteMapping("/{matchmakingId}")
@@ -39,7 +46,7 @@ class MatchmakingController {
         matchmakings.cancel(matchmakingId, me);
     }
 
-    record StartMatchmakingRequest(@NotNull TopicIdentifier topicId) {}
+    record CreateMatchmakingRequest(@NotNull TopicIdentifier topicId) {}
 
-    record MatchmakingStarted(MatchmakingIdentifier matchmakingId) {}
+    record MatchmakingCreated(MatchmakingIdentifier matchmakingId) {}
 }

@@ -112,6 +112,12 @@ class DuelScreensTests {
         await().atMost(Duration.ofSeconds(12)).until(() -> games.find(game).orElseThrow().getRounds().getFirst().getStatus() == status);
     }
 
+    private MatchmakingIdentifier searching(PlayerIdentifier player) {
+        MatchmakingIdentifier search = matchmakings.create(player, topic);
+        matchmakings.start(search, player);
+        return search;
+    }
+
     @Test
     void anyPlayerReadsARoom() throws Exception {
         RoomIdentifier room = rooms.share(ada, topic);
@@ -148,7 +154,7 @@ class DuelScreensTests {
 
     @Test
     void aSearchIsOnlyReadByItsPlayer() throws Exception {
-        MatchmakingIdentifier search = matchmakings.start(ada, topic);
+        MatchmakingIdentifier search = searching(ada);
         JsonNode screen = shown(ada, "matchmakings", search.id());
         assertThat(screen.path("matchmakingId").asString()).isEqualTo(search.id().toString());
         assertThat(screen.path("opponent").isNull()).isTrue();
@@ -329,7 +335,7 @@ class DuelScreensTests {
     @Test
     void theRoomAndSearchOfADeletedTopicShowAsCancelled() throws Exception {
         RoomIdentifier room = rooms.share(ada, topic);
-        MatchmakingIdentifier search = matchmakings.start(bob, topic);
+        MatchmakingIdentifier search = searching(bob);
         JsonNode shared = shown(ada, "rooms", room.id()).path("topic");
 
         deleteTopic();

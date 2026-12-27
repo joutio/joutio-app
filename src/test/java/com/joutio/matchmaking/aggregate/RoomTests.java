@@ -31,6 +31,17 @@ class RoomTests {
     }
 
     @Test
+    void aMatchedRoomExpiresAfterTenSecondsUnlessBothPlayersCame() {
+        Room alone = new Room(GameFixtures.played(topic), RoomOrigin.MATCHMAKING, ada, bob, null, NOW);
+        Room joined = new Room(GameFixtures.played(topic), RoomOrigin.MATCHMAKING, ada, bob, null, NOW);
+        alone.enter(ada);
+        joined.enter(ada).enter(bob);
+        assertThat(alone.expire(NOW.plusSeconds(9)).getStatus()).isEqualTo(RoomStatus.WAITING_PLAYERS);
+        assertThat(alone.expire(NOW.plusSeconds(10)).getStatus()).isEqualTo(RoomStatus.EXPIRED);
+        assertThat(joined.expire(NOW.plusSeconds(10)).getStatus()).isEqualTo(RoomStatus.WAITING_PLAYERS);
+    }
+
+    @Test
     void aNamedRoomRefusesAnOutsider() {
         refused(() -> named.enter(eve), 403, "room:notInvited");
     }

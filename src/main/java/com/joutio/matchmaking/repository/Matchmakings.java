@@ -25,6 +25,8 @@ public interface Matchmakings extends Repository<Matchmaking, MatchmakingIdentif
 
     List<Matchmaking> findByStatusAndPlayer(MatchmakingStatus status, Association<Player, PlayerIdentifier> player);
 
+    List<Matchmaking> findByStatusAndCreatedAtBefore(MatchmakingStatus status, Instant limit);
+
     List<Matchmaking> findByStatusAndTopic(MatchmakingStatus status, Association<Topic, TopicIdentifier> topic);
 
     /** Les autres joueurs qui cherchent sur ce sujet, du plus proche en Elo au plus éloigné, puis du plus ancien. */

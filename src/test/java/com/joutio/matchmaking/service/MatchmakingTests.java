@@ -105,6 +105,12 @@ class MatchmakingTests {
         return id;
     }
 
+    MatchmakingIdentifier searching(PlayerIdentifier player, TopicIdentifier on) {
+        MatchmakingIdentifier search = matchmakings.create(player, on);
+        matchmakings.start(search, player);
+        return search;
+    }
+
     Room room(RoomIdentifier id) {
         return rooms.find(id).orElseThrow();
     }
@@ -167,7 +173,7 @@ class MatchmakingTests {
         for (int i = 0; i < 10; i++) {
             topic = topic(7);
             PlayerIdentifier eve = player();
-            List<MatchmakingIdentifier> all = Stream.of(ada, bob, eve).map(it -> CompletableFuture.supplyAsync(() -> matchmakings.start(it, topic))).toList()
+            List<MatchmakingIdentifier> all = Stream.of(ada, bob, eve).map(it -> CompletableFuture.supplyAsync(() -> searching(it, topic))).toList()
                     .stream().map(CompletableFuture::join).toList();
             await().atMost(Duration.ofSeconds(4)).until(() -> all.stream().filter(it -> matchmakings.find(it).orElseThrow().getStatus() == MatchmakingStatus.COMPLETED).count() == 2);
             assertThat(jdbc.sql("select count(*) from room where topic = ?").param(topic.id()).query(Integer.class).single()).isEqualTo(1);
@@ -185,11 +191,11 @@ class MatchmakingTests {
         forbid(farther, bob);
         forbid(farther, younger);
         forbid(bob, younger);
-        MatchmakingIdentifier excluded = matchmakings.start(outOfReach, topic);
-        MatchmakingIdentifier oldest = matchmakings.start(farther, topic);
-        matchmakings.start(bob, topic);
-        matchmakings.start(younger, topic);
-        matchmakings.start(ada, topic);
+        MatchmakingIdentifier excluded = searching(outOfReach, topic);
+        MatchmakingIdentifier oldest = searching(farther, topic);
+        searching(bob, topic);
+        searching(younger, topic);
+        searching(ada, topic);
         assertThat(jdbc.sql("select opponent from matchmaking where player = ? and topic = ?").params(ada.id(), topic.id()).query(UUID.class).single()).isEqualTo(bob.id());
         assertThat(List.of(excluded, oldest)).extracting(it -> matchmakings.find(it).orElseThrow().getStatus()).containsOnly(MatchmakingStatus.SEARCHING);
         jdbc.sql("update matchmaking set status = 'CANCELLED' where status = 'SEARCHING' and topic = ?").param(topic.id()).update();
@@ -207,8 +213,8 @@ class MatchmakingTests {
     @Test
     void anOpponentWhoseLanguageTheTopicDoesNotCoverIsSkipped() {
         players.updateLanguage(bob, Language.EN);
-        MatchmakingIdentifier one = matchmakings.start(ada, topic);
-        MatchmakingIdentifier other = matchmakings.start(bob, topic);
+        MatchmakingIdentifier one = searching(ada, topic);
+        MatchmakingIdentifier other = searching(bob, topic);
         assertThat(List.of(one, other)).extracting(it -> matchmakings.find(it).orElseThrow().getStatus()).containsOnly(MatchmakingStatus.SEARCHING);
         matchmakings.cancel(one, ada);
         matchmakings.cancel(other, bob);
@@ -238,7 +244,7 @@ class MatchmakingTests {
         RoomIdentifier invited = accepted();
         RoomIdentifier shared = rooms.share(ada, topic);
         var challenge = challenges.issue(bob, ada, topic, null);
-        MatchmakingIdentifier search = matchmakings.start(ada, topic);
+        MatchmakingIdentifier search = searching(ada, topic);
         TopicIdentifier deleted = topic;
         topic = topic(7);
         RoomIdentifier elsewhere = rooms.share(ada, topic);
@@ -257,7 +263,7 @@ class MatchmakingTests {
         RoomIdentifier invited = accepted();
         RoomIdentifier shared = rooms.share(ada, topic);
         var challenge = challenges.issue(bob, ada, topic, null);
-        MatchmakingIdentifier search = matchmakings.start(ada, topic);
+        MatchmakingIdentifier search = searching(ada, topic);
         publish(new AccountDeleted(new AccountIdentifier(ada.id())));
         awaitReactions();
         assertThat(List.of(invited, shared)).extracting(it -> room(it).getStatus()).containsOnly(RoomStatus.CANCELLED);
@@ -323,7 +329,7 @@ class MatchmakingTests {
     void anEndedRoomAndSearchAreErasedWithTheirCopyOfTheTopic() {
         RoomIdentifier room = rooms.share(ada, topic);
         rooms.cancel(room, ada);
-        MatchmakingIdentifier search = matchmakings.start(bob, topic);
+        MatchmakingIdentifier search = searching(bob, topic);
         matchmakings.cancel(search, bob);
         jdbc.sql("update room set ended_at = now() - interval '3 minutes' where id = ?").param(room.id()).update();
         jdbc.sql("update matchmaking set ended_at = now() - interval '3 minutes' where id = ?").param(search.id()).update();
@@ -412,9 +418,9 @@ class MatchmakingTests {
         blocks.between(ada, bob);
         jdbc.sql("insert into block (id, blocker, blocked, since) values (?, ?, ?, now())").params(UUID.randomUUID(), ada.id(), bob.id()).update();
         refused(() -> rooms.enter(shared, bob), 403, "player:unavailable");
-        refused(() -> matchmakings.start(ada, new TopicIdentifier(UUID.randomUUID())), 400, "topic:unavailable");
+        refused(() -> matchmakings.create(ada, new TopicIdentifier(UUID.randomUUID())), 400, "topic:unavailable");
         refused(() -> matchmakings.cancel(new MatchmakingIdentifier(UUID.randomUUID()), ada), 404, "matchmaking:notFound");
-        MatchmakingIdentifier search = matchmakings.start(ada, topic);
+        MatchmakingIdentifier search = searching(ada, topic);
         refused(() -> matchmakings.cancel(search, bob), 400, "matchmaking:playerNotInMatchmaking");
         jdbc.sql("update topic set status = 'DRAFT' where id = ?").param(topic.id()).update();
         refused(() -> rooms.enter(invited, ada), 400, "topic:unavailable");
@@ -495,7 +501,7 @@ class MatchmakingTests {
     void twoPlayersSearchingTogetherShareOneRoom() {
         for (int i = 0; i < 10; i++) {
             topic = topic(7);
-            List<MatchmakingIdentifier> both = Stream.of(ada, bob).map(it -> CompletableFuture.supplyAsync(() -> matchmakings.start(it, topic))).toList()
+            List<MatchmakingIdentifier> both = Stream.of(ada, bob).map(it -> CompletableFuture.supplyAsync(() -> searching(it, topic))).toList()
                     .stream().map(CompletableFuture::join).toList();
             await().atMost(Duration.ofSeconds(4)).untilAsserted(() -> assertThat(both).map(it -> matchmakings.find(it).orElseThrow())
                     .allMatch(it -> it.getStatus() == MatchmakingStatus.COMPLETED)
@@ -507,8 +513,8 @@ class MatchmakingTests {
     @ExtendWith(OutputCaptureExtension.class)
     void twoSearchesAdvancingTogetherNeverDeadlock(CapturedOutput output) {
         forbid(ada, bob);
-        MatchmakingIdentifier one = matchmakings.start(ada, topic);
-        MatchmakingIdentifier other = matchmakings.start(bob, topic);
+        MatchmakingIdentifier one = searching(ada, topic);
+        MatchmakingIdentifier other = searching(bob, topic);
         jdbc.sql("delete from block where blocker = ?").param(ada.id()).update();
         jdbc.sql("create or replace function slow_row() returns trigger as $$ begin perform pg_sleep(0.5); return null; end $$ language plpgsql").update();
         jdbc.sql("create trigger slow after update on matchmaking for each row execute function slow_row()").update();
@@ -522,10 +528,35 @@ class MatchmakingTests {
     }
 
     @Test
+    void aSearchThatHasNotStartedIsNeverAnOpponent() {
+        MatchmakingIdentifier loading = matchmakings.create(ada, topic);
+        MatchmakingIdentifier ready = searching(bob, topic);
+        assertThat(matchmakings.find(ready).map(Matchmaking::getStatus)).contains(MatchmakingStatus.SEARCHING);
+        matchmakings.start(loading, ada);
+        assertThat(List.of(loading, ready)).extracting(it -> matchmakings.find(it).orElseThrow().getStatus()).containsOnly(MatchmakingStatus.COMPLETED);
+    }
+
+    @Test
+    void aSearchNeverStartedIsAbandonedAfterAMinute() {
+        MatchmakingIdentifier search = matchmakings.create(ada, topic);
+        jdbc.sql("update matchmaking set created_at = now() - interval '2 minutes' where id = ?").param(search.id()).update();
+        events.publishEvent(MinuteHasPassed.of(LocalDateTime.now()));
+        assertThat(matchmakings.find(search).map(Matchmaking::getStatus)).contains(MatchmakingStatus.CANCELLED);
+    }
+
+    @Test
+    void startingASearchIsRefusedForAnotherPlayerOrAWithdrawnTopic() {
+        MatchmakingIdentifier search = matchmakings.create(ada, topic);
+        refused(() -> matchmakings.start(search, bob), 400, "matchmaking:playerNotInMatchmaking");
+        jdbc.sql("update topic set status = 'DRAFT' where id = ?").param(topic.id()).update();
+        refused(() -> matchmakings.start(search, ada), 400, "topic:unavailable");
+    }
+
+    @Test
     void aBlockedPlayerIsNeverAnOpponent() {
         jdbc.sql("insert into block (id, blocker, blocked, since) values (?, ?, ?, now())").params(UUID.randomUUID(), bob.id(), ada.id()).update();
-        MatchmakingIdentifier one = matchmakings.start(ada, topic);
-        matchmakings.start(bob, topic);
+        MatchmakingIdentifier one = searching(ada, topic);
+        searching(bob, topic);
         assertThat(matchmakings.find(one).map(Matchmaking::getStatus)).contains(MatchmakingStatus.SEARCHING);
         assertThatThrownBy(() -> challenges.issue(ada, bob, topic, null)).isInstanceOf(Problem.class);
     }
