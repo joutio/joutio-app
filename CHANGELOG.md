@@ -1,3 +1,9 @@
+## [1.4.0](https://github.com/joutio/joutio-app/compare/v1.3.0...v1.4.0) (2026-12-27)
+
+### Features
+
+* **matchmaking:** let the player's screen start the search and expire matched rooms after 10s ([ba3abd2](https://github.com/joutio/joutio-app/commit/ba3abd2f2ce3043f99cebfa57eab4ea2f842750d))
+
 ## [1.3.0](https://github.com/joutio/joutio-app/compare/v1.2.0...v1.3.0) (2026-12-26)
 
 ### Features
