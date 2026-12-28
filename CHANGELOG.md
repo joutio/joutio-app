@@ -1,3 +1,9 @@
+## [1.8.0](https://github.com/joutio/joutio-app/compare/v1.7.0...v1.8.0) (2026-12-28)
+
+### Features
+
+* **game:** open the first round once both players are ready ([3559074](https://github.com/joutio/joutio-app/commit/3559074ea108ddeef77b0c3fe340dd81b6f62e84))
+
 ## [1.7.0](https://github.com/joutio/joutio-app/compare/v1.6.0...v1.7.0) (2026-12-28)
 
 ### Features
