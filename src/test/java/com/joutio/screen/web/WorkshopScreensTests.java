@@ -39,6 +39,8 @@ class WorkshopScreensTests {
     @Autowired AccountService accounts;
     @Autowired PlayerService players;
 
+    static final String EMPTY_TOPIC = "{\"names\":{},\"descriptions\":{},\"titles\":{},\"questions\":[],\"members\":[]}";
+
     final UUID ada = UUID.randomUUID();
     final UUID bob = UUID.randomUUID();
     final String bobName = "Bob_" + bob.toString().substring(0, 8);
@@ -62,7 +64,7 @@ class WorkshopScreensTests {
     }
 
     String named(UUID me, String name) throws Exception {
-        String topic = read(call(me, HttpMethod.POST, "/api/topics", null), "$.topicId");
+        String topic = read(call(me, HttpMethod.POST, "/api/topics", EMPTY_TOPIC), "$.topicId");
         done(me, HttpMethod.PUT, "/api/topics/{id}/names/fr", "{\"name\":\"" + name + "\"}", topic);
         done(me, HttpMethod.PUT, "/api/topics/{id}/category", "{\"category\":\"GENERAL\"}", topic);
         return topic;
@@ -109,8 +111,27 @@ class WorkshopScreensTests {
     }
 
     @Test
+    void aTopicIsSavedWithEverythingItsCreatorTypedOrNotAtAll() throws Exception {
+        String question = "{\"contents\":{\"fr\":{\"text\":\"Qui ?\",\"answers\":{\"A\":\"Un\",\"B\":\"Deux\",\"C\":\"Trois\",\"D\":\"Quatre\"}}},\"correctAnswer\":\"A\"}";
+        String sheet = "{\"names\":{\"fr\":\"Saisi\"},\"descriptions\":{},\"category\":\"GENERAL\",\"titles\":{\"fr\":{\"OR\":\"Maître\"}},"
+                + "\"questions\":[" + question + "],\"members\":[{\"playerId\":\"" + bob + "\",\"role\":\"WRITER\"}]}";
+
+        String topic = read(call(ada, HttpMethod.POST, "/api/topics", sheet), "$.topicId");
+
+        MvcTestResult screen = call(ada, HttpMethod.GET, "/api/screens/workshop/{id}", null, topic);
+        assertThat(read(screen, "$.names.fr")).isEqualTo("Saisi");
+        assertThat(read(screen, "$.titles.fr.OR")).isEqualTo("Maître");
+        assertThat(read(screen, "$.questions.count")).isEqualTo("1");
+        assertThat(read(screen, "$.members.length()")).isEqualTo("2");
+
+        // Bob n'a pas Premium : il ne peut pas être administrateur, et rien n'est créé.
+        assertThat(call(ada, HttpMethod.POST, "/api/topics", sheet.replace("Saisi", "Refusé").replace("WRITER", "ADMIN"))).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(read(call(ada, HttpMethod.GET, "/api/screens/workshop", null), "$.topics.content.length()")).isEqualTo("1");
+    }
+
+    @Test
     void aPlayerCreatesATopicInvitesAWriterAndReadsTheWorkshop() throws Exception {
-        MvcTestResult created = call(ada, HttpMethod.POST, "/api/topics", null);
+        MvcTestResult created = call(ada, HttpMethod.POST, "/api/topics", EMPTY_TOPIC);
         assertThat(created).hasStatus(HttpStatus.CREATED);
         String topic = read(created, "$.topicId");
         assertThat(call(ada, HttpMethod.GET, "/api/screens/workshop/{id}", null, topic)).hasStatusOk().bodyJson()

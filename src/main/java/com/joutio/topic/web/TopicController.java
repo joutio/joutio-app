@@ -3,7 +3,10 @@ package com.joutio.topic.web;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.shared.valueobject.Language;
 import com.joutio.topic.identifier.TopicIdentifier;
+import com.joutio.topic.service.TopicCreationService;
 import com.joutio.topic.service.TopicService;
+import com.joutio.topic.valueobject.TeamRole;
+import com.joutio.topic.valueobject.TopicSheet;
 import com.joutio.topic.valueobject.TitleTier;
 import com.joutio.topic.valueobject.TopicCategory;
 import com.joutio.topic.valueobject.TopicDescription;
@@ -13,7 +16,11 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.net.URI;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,11 +40,12 @@ import org.springframework.web.bind.annotation.RestController;
 class TopicController {
 
     private final TopicService topics;
+    private final TopicCreationService creation;
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    ResponseEntity<TopicCreated> create(@RequestAttribute PlayerIdentifier me) {
-        TopicIdentifier topic = topics.create(me);
+    ResponseEntity<TopicCreated> create(@RequestAttribute PlayerIdentifier me, @Valid @RequestBody CreateTopicRequest request) {
+        TopicIdentifier topic = creation.create(me, request.sheet());
         return ResponseEntity.created(URI.create("/api/screens/workshop/" + topic.id())).body(new TopicCreated(topic));
     }
 
@@ -120,6 +128,27 @@ class TopicController {
     }
 
     record TopicCreated(TopicIdentifier topicId) {}
+
+    record CreateTopicRequest(@NotNull Map<Language, @NotBlank @Size(max = 255) String> names,
+                              @NotNull Map<Language, @NotBlank @Size(max = 500) String> descriptions,
+                              @Nullable TopicCategory category,
+                              @Nullable @Size(max = 1024) String bannerUrl,
+                              @Nullable @Size(max = 1024) String pictogramUrl,
+                              @NotNull Map<Language, Map<TitleTier, String>> titles,
+                              @NotNull List<QuestionController.@Valid CreateQuestionRequest> questions,
+                              @NotNull List<TopicTeamController.@Valid AddTopicMemberRequest> members) {
+
+        TopicSheet sheet() {
+            Map<Language, TopicName> named = new EnumMap<>(Language.class);
+            names.forEach((language, name) -> named.put(language, new TopicName(name)));
+            Map<Language, TopicDescription> described = new EnumMap<>(Language.class);
+            descriptions.forEach((language, description) -> described.put(language, new TopicDescription(description)));
+            Map<PlayerIdentifier, TeamRole> invited = new LinkedHashMap<>();
+            members.forEach(member -> invited.put(member.playerId(), member.role()));
+            return new TopicSheet(named, described, category, bannerUrl, pictogramUrl, titles,
+                    questions.stream().map(QuestionController.CreateQuestionRequest::proposed).toList(), invited);
+        }
+    }
 
     record UpdateTopicNameRequest(@NotBlank @Size(max = 255) String name) {}
 

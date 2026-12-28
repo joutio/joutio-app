@@ -133,15 +133,19 @@ public class Topic extends AbstractAggregateRoot<Topic> implements AggregateRoot
             this.official = true;
             return this;
         }
-        int limit = TopicPlan.of(by.premium()).getMaxDraftTopics();
-        if (drafts >= limit) {
+        if (!mayDraft(by, drafts)) {
             throw new Problem(
                     HttpStatus.TOO_MANY_REQUESTS,
                     "urn:joutio:topic:draftQuotaExceeded",
                     "The creator has reached the maximum number of drafts",
-                    Map.of("limit", limit, "premiumLimit", TopicPlan.PREMIUM.getMaxDraftTopics()));
+                    Map.of("limit", TopicPlan.of(by.premium()).getMaxDraftTopics(), "premiumLimit", TopicPlan.PREMIUM.getMaxDraftTopics()));
         }
         return this;
+    }
+
+    /** Le staff n'a pas de plafond ; les autres, les brouillons de leur plan. */
+    public static boolean mayDraft(Requester by, long drafts) {
+        return by.staff() || drafts < TopicPlan.of(by.premium()).getMaxDraftTopics();
     }
 
     /** Le nom d'une langue ne se retire pas, il se remplace : un sujet publié garde donc toujours un nom. */

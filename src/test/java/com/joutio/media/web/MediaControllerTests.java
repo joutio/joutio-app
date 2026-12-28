@@ -83,7 +83,7 @@ class MediaControllerTests {
         await().until(() -> players.find(new PlayerIdentifier(ada)).isPresent());
         String base = MinioTestcontainersConfiguration.BASE_URL;
         String uploaded = upload(Images.png(8, 6, Color.RED), "true").getResponse().getHeader(HttpHeaders.LOCATION);
-        String topic = JsonPath.read(send(HttpMethod.POST, "/api/topics", "").getResponse().getContentAsString(), "$.topicId");
+        String topic = JsonPath.read(send(HttpMethod.POST, "/api/topics", "{\"names\":{},\"descriptions\":{},\"titles\":{},\"questions\":[],\"members\":[]}").getResponse().getContentAsString(), "$.topicId");
         assertThat(send(HttpMethod.PUT, "/api/topics/{id}/banner", "{\"url\":\"" + uploaded + "\"}", topic)).hasStatus(HttpStatus.NO_CONTENT);
 
         for (String foreign : List.of("https://ailleurs.test/pixel.png", base + "uploads/never-sent.jpg", base + "wikipedia/../../autre/x.png")) {

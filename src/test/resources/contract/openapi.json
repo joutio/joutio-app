@@ -1950,6 +1950,16 @@
               }
             }
           }
+        },
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTopicRequest"
+              }
+            }
+          },
+          "required": true
         }
       }
     },
@@ -5717,11 +5727,14 @@
       },
       "CreationQuotaItem": {
         "required": [
+          "canDraft",
           "frozen",
+          "maxDraftTopics",
           "maxPublishedTopics",
           "maxQuestionsPerTopic",
           "minimumPlayableQuestions",
           "premium",
+          "premiumMaxDraftTopics",
           "premiumMaxPublishedTopics",
           "publishedTopics"
         ],
@@ -5741,6 +5754,17 @@
           "premiumMaxPublishedTopics": {
             "type": "integer",
             "format": "int32"
+          },
+          "maxDraftTopics": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "premiumMaxDraftTopics": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canDraft": {
+            "type": "boolean"
           },
           "maxQuestionsPerTopic": {
             "type": "integer",
@@ -5882,6 +5906,7 @@
       "WorkshopScreen": {
         "required": [
           "quota",
+          "tiers",
           "todo",
           "topics"
         ],
@@ -5898,6 +5923,12 @@
           },
           "topics": {
             "$ref": "#/components/schemas/SearchResponseWorkshopTopicItem"
+          },
+          "tiers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkshopTopicScreenTierItem"
+            }
           }
         }
       },
@@ -10608,6 +10639,152 @@
           "rejected": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "CreateTopicRequest": {
+        "required": [
+          "bannerUrl",
+          "category",
+          "descriptions",
+          "members",
+          "names",
+          "pictogramUrl",
+          "questions",
+          "titles"
+        ],
+        "type": "object",
+        "properties": {
+          "names": {
+            "type": "object",
+            "properties": {
+              "fr": {
+                "type": "string"
+              },
+              "en": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "descriptions": {
+            "type": "object",
+            "properties": {
+              "fr": {
+                "type": "string"
+              },
+              "en": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          },
+          "category": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "ARTS",
+              "BUSINESS",
+              "EDUCATION",
+              "ENTERTAINMENT",
+              "FOOD_AND_DRINK",
+              "GAMES",
+              "GENERAL",
+              "HISTORY",
+              "LITERATURE",
+              "MOVIES",
+              "MUSIC",
+              "NATURE",
+              "SCIENCE",
+              "SPORTS",
+              "TELEVISION",
+              "TECHNOLOGY",
+              "WORLD"
+            ]
+          },
+          "bannerUrl": {
+            "maxLength": 1024,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "pictogramUrl": {
+            "maxLength": 1024,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          },
+          "titles": {
+            "type": "object",
+            "properties": {
+              "fr": {
+                "type": "object",
+                "properties": {
+                  "FER": {
+                    "type": "string"
+                  },
+                  "BRONZE": {
+                    "type": "string"
+                  },
+                  "ARGENT": {
+                    "type": "string"
+                  },
+                  "OR": {
+                    "type": "string"
+                  },
+                  "PLATINE": {
+                    "type": "string"
+                  },
+                  "EMERAUDE": {
+                    "type": "string"
+                  },
+                  "DIAMANT": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              },
+              "en": {
+                "type": "object",
+                "properties": {
+                  "FER": {
+                    "type": "string"
+                  },
+                  "BRONZE": {
+                    "type": "string"
+                  },
+                  "ARGENT": {
+                    "type": "string"
+                  },
+                  "OR": {
+                    "type": "string"
+                  },
+                  "PLATINE": {
+                    "type": "string"
+                  },
+                  "EMERAUDE": {
+                    "type": "string"
+                  },
+                  "DIAMANT": {
+                    "type": "string"
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateQuestionRequest"
+            }
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AddTopicMemberRequest"
+            }
           }
         }
       }

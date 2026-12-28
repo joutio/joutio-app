@@ -74,7 +74,11 @@ public class WorkshopScreenService {
                 .map(topic -> item(topic, me, language))
                 .filter(item -> item.todo() > 0)
                 .toList();
-        return new WorkshopScreen(quota(me), todo, mine);
+        return new WorkshopScreen(quota(me), todo, mine, tiers());
+    }
+
+    private static List<TierItem> tiers() {
+        return Arrays.stream(TitleTier.values()).map(tier -> new TierItem(tier, tier.getXp())).toList();
     }
 
     public SameNameScreen sameName(PlayerIdentifier me, String name) {
@@ -117,7 +121,7 @@ public class WorkshopScreenService {
                 new QuestionCountItem(questions.counted(id), standing.plan().getMaxQuestionsPerTopic()),
                 todo(topic, me),
                 members(topic),
-                Arrays.stream(TitleTier.values()).map(tier -> new TierItem(tier, tier.getXp())).toList(),
+                tiers(),
                 ownQuestions(topic, me));
     }
 
@@ -144,6 +148,9 @@ public class WorkshopScreenService {
                 standing.publishedTopics(),
                 plan.getMaxPublishedTopics(),
                 TopicPlan.PREMIUM.getMaxPublishedTopics(),
+                plan.getMaxDraftTopics(),
+                TopicPlan.PREMIUM.getMaxDraftTopics(),
+                topics.mayDraft(me),
                 plan.getMaxQuestionsPerTopic(),
                 Topic.PLAYABLE,
                 standing.overQuota());

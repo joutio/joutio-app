@@ -141,7 +141,7 @@ class NotificationServiceTests {
         Notification first = only(bob);
         notifications.read(first.getId(), bob);
 
-        ChallengeReminded reminder = new ChallengeReminded(challenge, ada, bob, topic, null, first.getExpiresAt(), Instant.now().plusSeconds(1));
+        ChallengeReminded reminder = new ChallengeReminded(challenge, ada, bob, topic, null, first.getExpiresAt(), Instant.now().truncatedTo(ChronoUnit.MILLIS).plusSeconds(1));
         publish(reminder);
         Notification second = only(bob);
         publish(reminder);

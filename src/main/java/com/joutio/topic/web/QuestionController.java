@@ -6,6 +6,7 @@ import com.joutio.topic.identifier.QuestionIdentifier;
 import com.joutio.topic.identifier.TopicIdentifier;
 import com.joutio.topic.service.QuestionService;
 import com.joutio.topic.valueobject.Choice;
+import com.joutio.topic.valueobject.ProposedQuestion;
 import com.joutio.topic.valueobject.Wording;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -39,10 +40,8 @@ class QuestionController {
     @ResponseStatus(HttpStatus.CREATED)
     ResponseEntity<QuestionCreated> create(@RequestAttribute PlayerIdentifier me, @PathVariable TopicIdentifier topicId,
                                            @Valid @RequestBody CreateQuestionRequest request) {
-        Map<Language, Wording> wordings = new EnumMap<>(Language.class);
-        request.contents().forEach((language, content) ->
-                wordings.put(language, wording(content.text(), content.answers(), content.imageAlt())));
-        QuestionIdentifier question = questions.create(topicId, me, wordings, request.correctAnswer(), request.imageUrl());
+        ProposedQuestion proposed = request.proposed();
+        QuestionIdentifier question = questions.create(topicId, me, proposed.wordings(), proposed.correct(), proposed.imageUrl());
         URI editor = URI.create("/api/screens/workshop/" + topicId.id() + "/questions/" + question.id());
         return ResponseEntity.created(editor).body(new QuestionCreated(question));
     }
@@ -125,7 +124,14 @@ class QuestionController {
     }
 
     record CreateQuestionRequest(@NotEmpty Map<Language, @Valid QuestionContentInput> contents, @NotNull Choice correctAnswer,
-                                 @Nullable @Size(max = 1024) String imageUrl) {}
+                                 @Nullable @Size(max = 1024) String imageUrl) {
+
+        ProposedQuestion proposed() {
+            Map<Language, Wording> wordings = new EnumMap<>(Language.class);
+            contents.forEach((language, content) -> wordings.put(language, wording(content.text(), content.answers(), content.imageAlt())));
+            return new ProposedQuestion(wordings, correctAnswer, imageUrl);
+        }
+    }
 
     record QuestionContentInput(@NotNull @Size(max = 255) String text, @NotNull Map<Choice, String> answers,
                                 @Nullable @Size(max = 125) String imageAlt) {}

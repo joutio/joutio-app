@@ -72,9 +72,18 @@ public class TopicService {
         Instant now = clock.instant();
         TopicIdentifier id = new TopicIdentifier(UUID.randomUUID());
         Topic topic = new Topic(id, creator, Map.of(), null, now);
-        long drafts = topics.countByCreatorAndStatusAndOfficialFalse(Association.forId(creator), TopicStatus.DRAFT);
-        topics.save(topic.drafted(requester(creator), drafts));
+        topics.save(topic.drafted(requester(creator), drafts(creator)));
         return id;
+    }
+
+    /** Le joueur peut-il commencer un brouillon de plus ? */
+    @Transactional(readOnly = true)
+    public boolean mayDraft(PlayerIdentifier creator) {
+        return Topic.mayDraft(requester(creator), drafts(creator));
+    }
+
+    private long drafts(PlayerIdentifier creator) {
+        return topics.countByCreatorAndStatusAndOfficialFalse(Association.forId(creator), TopicStatus.DRAFT);
     }
 
     public void rename(TopicIdentifier id, PlayerIdentifier me, Language language, TopicName name) {
