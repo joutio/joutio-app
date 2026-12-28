@@ -1,3 +1,9 @@
+## [1.5.0](https://github.com/joutio/joutio-app/compare/v1.4.0...v1.5.0) (2026-12-28)
+
+### Features
+
+* cancel a found duel, mail and notify report arbiters, move the system account to system@joutio.com ([9af9a4e](https://github.com/joutio/joutio-app/commit/9af9a4e3daa8e0aff41841984a33ffa2db775775))
+
 ## [1.4.0](https://github.com/joutio/joutio-app/compare/v1.3.0...v1.4.0) (2026-12-27)
 
 ### Features
