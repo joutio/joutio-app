@@ -1,3 +1,9 @@
+## [1.6.0](https://github.com/joutio/joutio-app/compare/v1.5.0...v1.6.0) (2026-12-28)
+
+### Features
+
+* **topic:** save a new topic with everything typed in one call and expose the draft cap ([413fc51](https://github.com/joutio/joutio-app/commit/413fc51a48ab8636687246fe7c7858b79ac7573a))
+
 ## [1.5.0](https://github.com/joutio/joutio-app/compare/v1.4.0...v1.5.0) (2026-12-28)
 
 ### Features
