@@ -107,15 +107,15 @@ class GameTests {
         assertThat(game.getRounds().getFirst().getIntroAt()).isNull();
         assertThat(game.getNextStepAt()).isEqualTo(now.plusSeconds(5));
         game.ready(BOB, now.plusSeconds(3));
-        assertThat(game.getRounds().getFirst().getIntroAt()).isEqualTo(now.plusMillis(3400));
-        assertThat(game.getNextStepAt()).isEqualTo(now.plusMillis(3400));
+        assertThat(game.getRounds().getFirst().getIntroAt()).isEqualTo(now.plusMillis(4400));
+        assertThat(game.getNextStepAt()).isEqualTo(now.plusMillis(4400));
     }
 
     @Test
     void againstTheBotOnlyThePlayerHasToBeReady() {
         Game game = created(BotDifficulty.values()[0]);
         game.ready(ADA, now.plusSeconds(1));
-        assertThat(game.getNextStepAt()).isEqualTo(now.plusMillis(1400));
+        assertThat(game.getNextStepAt()).isEqualTo(now.plusMillis(2400));
     }
 
     @Test
@@ -194,7 +194,7 @@ class GameTests {
     void eachRoundIsAnnouncedBeforeItsQuestionAtTheInstantsGivenAhead() {
         Game game = game(null);
         Round first = game.getRounds().getFirst();
-        assertThat(Duration.between(now, first.getIntroAt())).isEqualTo(Duration.ofMillis(400));
+        assertThat(Duration.between(now, first.getIntroAt())).isEqualTo(Duration.ofMillis(1400));
         assertThat(Duration.between(first.getIntroAt(), first.getShownAt())).isEqualTo(Duration.ofMillis(2400));
         step(game);
         assertThat(first.getStatus()).isEqualTo(RoundStatus.ANNOUNCED);

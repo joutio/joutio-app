@@ -66,8 +66,8 @@ public class Game extends AbstractAggregateRoot<Game> implements AggregateRoot<G
 
     /** Le temps laissé aux joueurs pour se dire prêts, chargement compris ; au-delà, la partie est annulée. */
     private static final Duration READINESS = Duration.ofSeconds(5);
-    /** Entre le second « prêt » et la première annonce : les deux écrans reçoivent l'heure avant qu'elle n'arrive. */
-    private static final Duration KICKOFF = Duration.ofMillis(400);
+    /** Entre le second « prêt » et la première annonce : la fin du face-à-face (1 s) se joue avant l'heure reçue. */
+    private static final Duration KICKOFF = Duration.ofMillis(1400);
     /** Au-delà, la manche a été coupée par le serveur : elle est rejouée. */
     private static final Duration INTERRUPTED = Duration.ofSeconds(5);
     /** Au-delà, les joueurs sont partis : la partie est annulée, sans effet sur l'Elo ni l'XP. */
