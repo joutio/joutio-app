@@ -41,7 +41,18 @@ class GameTests {
 
     Instant now = Instant.parse("2027-01-01T10:00:00Z");
 
+    /** Une partie dont les joueurs sont prêts : sa première manche a son heure. */
     Game game(@Nullable BotDifficulty bot) {
+        return ready(created(bot));
+    }
+
+    Game ready(Game game) {
+        game.ready(ADA, now);
+        game.ready(BOB, now);
+        return game;
+    }
+
+    Game created(@Nullable BotDifficulty bot) {
         return new Game(GameFixtures.PLAYED, new Opponents(ADA, BOB, 1200, 1300, bot), GameFixtures.questions(), new Random(7), now);
     }
 
@@ -86,6 +97,38 @@ class GameTests {
             step(unanswered);
         }
         assertThat(unanswered.outcomeFor(BOB)).isEqualTo(GameOutcome.DRAW);
+    }
+
+    @Test
+    void theFirstRoundIsScheduledOnceBothPlayersAreReady() {
+        Game game = created(null);
+        game.ready(ADA, now.plusSeconds(1));
+        game.ready(ADA, now.plusSeconds(2));
+        assertThat(game.getRounds().getFirst().getIntroAt()).isNull();
+        assertThat(game.getNextStepAt()).isEqualTo(now.plusSeconds(5));
+        game.ready(BOB, now.plusSeconds(3));
+        assertThat(game.getRounds().getFirst().getIntroAt()).isEqualTo(now.plusMillis(3400));
+        assertThat(game.getNextStepAt()).isEqualTo(now.plusMillis(3400));
+    }
+
+    @Test
+    void againstTheBotOnlyThePlayerHasToBeReady() {
+        Game game = created(BotDifficulty.values()[0]);
+        game.ready(ADA, now.plusSeconds(1));
+        assertThat(game.getNextStepAt()).isEqualTo(now.plusMillis(1400));
+    }
+
+    @Test
+    void aGameWhoseSecondPlayerNeverGetsReadyIsCancelled() {
+        Game game = created(null);
+        game.ready(ADA, now.plusSeconds(1));
+        step(game);
+        assertThat(game.getStatus()).isEqualTo(GameStatus.CANCELED);
+        assertThat(game.getCancelReason()).isEqualTo(CancelReason.PLAYERS_NOT_READY);
+        assertThat(game.getNextStepAt()).isNull();
+        assertThat(game.ready(Seat.FIRST)).isTrue();
+        game.ready(BOB, now);
+        assertThat(game.ready(Seat.SECOND)).isFalse();
     }
 
     @Test
@@ -151,7 +194,7 @@ class GameTests {
     void eachRoundIsAnnouncedBeforeItsQuestionAtTheInstantsGivenAhead() {
         Game game = game(null);
         Round first = game.getRounds().getFirst();
-        assertThat(Duration.between(now, first.getIntroAt())).isEqualTo(Duration.ofMillis(4150));
+        assertThat(Duration.between(now, first.getIntroAt())).isEqualTo(Duration.ofMillis(400));
         assertThat(Duration.between(first.getIntroAt(), first.getShownAt())).isEqualTo(Duration.ofMillis(2400));
         step(game);
         assertThat(first.getStatus()).isEqualTo(RoundStatus.ANNOUNCED);
@@ -311,7 +354,7 @@ class GameTests {
     @Test
     void theEndTellsWhatEachPlayerDid() {
         var questions = GameFixtures.illustratedQuestions();
-        Game game = new Game(GameFixtures.PLAYED, GameFixtures.opponents(ADA, BOB), questions, new Random(7), now);
+        Game game = ready(new Game(GameFixtures.PLAYED, GameFixtures.opponents(ADA, BOB), questions, new Random(7), now));
         for (int round = 1; round <= 3; round++) {
             reveal(game);
             game.answer(ADA, round, Choice.A, 2999L, now.plusSeconds(4));
@@ -348,7 +391,7 @@ class GameTests {
     @Test
     void aGameKeepsTheQuestionsItWasCreatedWith() {
         var questions = GameFixtures.questions();
-        Game game = new Game(GameFixtures.PLAYED, GameFixtures.opponents(ADA, BOB), questions, new Random(7), now);
+        Game game = ready(new Game(GameFixtures.PLAYED, GameFixtures.opponents(ADA, BOB), questions, new Random(7), now));
         questions.getFirst().translate(Map.of(Language.EN, new Wording("Corrected", "a", "b", "c", "d", null))).estimate(Difficulty.HARD);
         assertThat(game.getRounds().getFirst().getWordings()).containsOnlyKeys(Language.FR);
         assertThat(game.getRounds().getFirst().getDifficulty()).isNull();

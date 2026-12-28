@@ -61,6 +61,10 @@ public class GameService {
         change(id, game -> game.answer(player, round, choice, clientElapsedMs, clock.instant()));
     }
 
+    public void ready(GameIdentifier id, PlayerIdentifier player) {
+        change(id, game -> game.ready(player, clock.instant()));
+    }
+
     public void forfeit(GameIdentifier id, PlayerIdentifier player) {
         change(id, game -> game.forfeit(player, clock.instant()));
     }

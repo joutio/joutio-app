@@ -6,6 +6,7 @@ import com.joutio.game.event.GameEvent.GameCreated;
 import com.joutio.game.event.GameEvent.RoundAnnounced;
 import com.joutio.game.event.GameEvent.GameEnded;
 import com.joutio.game.event.GameEvent.GameForfeited;
+import com.joutio.game.event.GameEvent.GameScheduled;
 import com.joutio.game.event.GameEvent.QuestionAnswered;
 import com.joutio.game.event.GameEvent.QuestionRevealed;
 import com.joutio.game.event.GameEvent.RoundClosed;
@@ -63,8 +64,10 @@ import org.springframework.http.HttpStatus;
 @Getter
 public class Game extends AbstractAggregateRoot<Game> implements AggregateRoot<Game, GameIdentifier> {
 
-    /** Le face-à-face et sa sortie, avant l'annonce de la première manche. */
-    private static final Duration VERSUS = Duration.ofMillis(4150);
+    /** Le temps laissé aux joueurs pour se dire prêts, chargement compris ; au-delà, la partie est annulée. */
+    private static final Duration READINESS = Duration.ofSeconds(5);
+    /** Entre le second « prêt » et la première annonce : les deux écrans reçoivent l'heure avant qu'elle n'arrive. */
+    private static final Duration KICKOFF = Duration.ofMillis(400);
     /** Au-delà, la manche a été coupée par le serveur : elle est rejouée. */
     private static final Duration INTERRUPTED = Duration.ofSeconds(5);
     /** Au-delà, les joueurs sont partis : la partie est annulée, sans effet sur l'Elo ni l'XP. */
@@ -87,6 +90,8 @@ public class Game extends AbstractAggregateRoot<Game> implements AggregateRoot<G
     private final Instant createdAt;
     private @Enumerated(EnumType.STRING) GameStatus status = GameStatus.IN_PROGRESS;
     private int currentRound = 1;
+    private boolean firstReady;
+    private boolean secondReady;
     private @Nullable Instant nextStepAt;
     private @Nullable Instant endedAt;
     private int firstScore;
@@ -118,8 +123,34 @@ public class Game extends AbstractAggregateRoot<Game> implements AggregateRoot<G
             return new Round(number, sheet, bot == null ? null : bot.draw(sheet.getCorrect(), random));
         }).toList());
         this.createdAt = now;
-        this.nextStepAt = rounds.getFirst().schedule(now.plus(VERSUS));
+        this.secondReady = bot != null;
+        this.nextStepAt = now.plus(READINESS);
         registerEvent(new GameCreated(id, players(), nextStepAt));
+    }
+
+    /**
+     * L'écran du joueur peut jouer. Au dernier joueur prêt, la première manche prend son heure. Répétée, ou sur une partie
+     * terminée ou annulée, sans effet.
+     */
+    public Game ready(PlayerIdentifier player, Instant now) {
+        Seat seat = seatOf(player);
+        if (status != GameStatus.IN_PROGRESS || ready(seat)) {
+            return this;
+        }
+        if (seat == Seat.FIRST) {
+            firstReady = true;
+        } else {
+            secondReady = true;
+        }
+        if (firstReady && secondReady) {
+            nextStepAt = rounds.getFirst().schedule(now.plus(KICKOFF));
+            registerEvent(new GameScheduled(id, players(), nextStepAt));
+        }
+        return this;
+    }
+
+    public boolean ready(Seat seat) {
+        return seat == Seat.FIRST ? firstReady : secondReady;
     }
 
     public PlayedTopic playedTopic() {
@@ -180,7 +211,8 @@ public class Game extends AbstractAggregateRoot<Game> implements AggregateRoot<G
         }
         Round round = rounds.get(currentRound - 1);
         return switch (round.getStatus()) {
-            case CREATED -> announce(round, now);
+            // Sans heure d'annonce, c'est le délai de préparation qui vient d'expirer.
+            case CREATED -> round.getIntroAt() == null ? cancel(CancelReason.PLAYERS_NOT_READY, now) : announce(round, now);
             case ANNOUNCED -> start(round, now);
             case QUESTION_SHOWN -> reveal(round, now);
             case ANSWERABLE -> {

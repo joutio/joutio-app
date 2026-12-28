@@ -72,6 +72,11 @@ class GameServiceTests {
         return transactions.execute(status -> value.apply(games.find(id).orElseThrow()));
     }
 
+    /** La manche 1 a son heure sans que personne se soit dit prêt : aucun minuteur ne l'attend. */
+    void scheduleFirstRound(GameIdentifier id) {
+        jdbc.sql("update round set intro_at = now() where game_id = ? and number = 1").param(id.id()).update();
+    }
+
     void openFirstRound(GameIdentifier id) {
         jdbc.sql("update round set status = 'ANSWERABLE', shown_at = now(), reveal_at = now(), revealed_at = now(), answer_deadline_at = now() + interval '10 seconds' where game_id = ? and number = 1").param(id.id()).update();
         jdbc.sql("update game set next_step_at = now() + interval '11 seconds' where id = ?").param(id.id()).update();
@@ -90,6 +95,8 @@ class GameServiceTests {
     @Test
     void theClockShowsAndRevealsTheFirstQuestionOnTime() {
         GameIdentifier id = create();
+        games.ready(id, ADA);
+        games.ready(id, BOB);
         await().atMost(Duration.ofSeconds(10)).until(() -> read(id, it -> it.getRounds().getFirst().getStatus() == RoundStatus.ANSWERABLE));
         read(id, game -> {
             Round round = game.getRounds().getFirst();
@@ -97,6 +104,14 @@ class GameServiceTests {
             assertThat(Duration.between(round.getRevealAt(), round.getRevealedAt())).isLessThan(Duration.ofMillis(150));
             return null;
         });
+    }
+
+    @Test
+    void theClockCancelsAGameWhoseSecondPlayerNeverGetsReady() {
+        GameIdentifier id = create();
+        games.ready(id, ADA);
+        await().atMost(Duration.ofSeconds(8)).until(() -> read(id, it -> it.getStatus() == GameStatus.CANCELED));
+        assertThat(read(id, Game::getCancelReason)).isEqualTo(CancelReason.PLAYERS_NOT_READY);
     }
 
     @Test
@@ -138,6 +153,7 @@ class GameServiceTests {
     @Test
     void aMissedStepIsDoneByTheNextSecond() {
         GameIdentifier id = create();
+        scheduleFirstRound(id);
         jdbc.sql("update game set next_step_at = now() - interval '3 seconds' where id = ?").param(id.id()).update();
         await().atMost(Duration.ofSeconds(4)).until(() -> read(id, it -> it.getRounds().getFirst().getStatus() == RoundStatus.ANNOUNCED));
     }
@@ -146,6 +162,7 @@ class GameServiceTests {
     void aBrokenGameDoesNotHoldTheOthers() {
         GameIdentifier broken = create();
         GameIdentifier healthy = create();
+        scheduleFirstRound(healthy);
         jdbc.sql("update game set current_round = 99 where id = ?").param(broken.id()).update();
         List.of(broken, healthy).forEach(id -> jdbc.sql("update game set next_step_at = now() - interval '3 seconds' where id = ?").param(id.id()).update());
         await().atMost(Duration.ofSeconds(4)).until(() -> read(healthy, it -> it.getRounds().getFirst().getStatus() == RoundStatus.ANNOUNCED));

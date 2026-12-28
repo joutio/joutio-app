@@ -21,7 +21,10 @@ public sealed interface GameEvent extends DomainEvent {
 
     List<PlayerIdentifier> players();
 
-    record GameCreated(GameIdentifier game, List<PlayerIdentifier> players, Instant introAt) implements GameEvent {}
+    record GameCreated(GameIdentifier game, List<PlayerIdentifier> players, Instant readyBefore) implements GameEvent {}
+
+    /** Tout le monde est prêt : la première manche a son heure. */
+    record GameScheduled(GameIdentifier game, List<PlayerIdentifier> players, Instant introAt) implements GameEvent {}
 
     /** La manche s'annonce ; sa question suit. */
     record RoundAnnounced(GameIdentifier game, List<PlayerIdentifier> players, int round, Instant shownAt) implements GameEvent {}

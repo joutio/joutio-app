@@ -34,6 +34,11 @@ class GameController {
         games.answer(gameId, me, round, answer.choice(), answer.clientElapsedMs());
     }
 
+    @PutMapping("/ready")
+    void ready(@RequestAttribute PlayerIdentifier me, @PathVariable GameIdentifier gameId) {
+        games.ready(gameId, me);
+    }
+
     @PutMapping("/forfeit")
     void forfeit(@RequestAttribute PlayerIdentifier me, @PathVariable GameIdentifier gameId) {
         games.forfeit(gameId, me);

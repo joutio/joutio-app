@@ -368,6 +368,8 @@ class RealTimeTests {
         var seenByAda = listen(adasDevice, ada, "games");
         var seenByBob = listen(bobsDevice, bob, "games");
         GameIdentifier game = games.create(GameFixtures.PLAYED, GameFixtures.opponents(ada, bob), GameFixtures.illustratedQuestions());
+        games.ready(game, ada);
+        games.ready(game, bob);
         assertThat(firstQuestion(seenByAda)).containsEntry("text", "Question 1");
         assertThat(firstQuestion(seenByBob)).containsEntry("text", "English 1");
         games.cancel(game, CancelReason.PLAYER_CANCELLED);

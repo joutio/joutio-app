@@ -1824,6 +1824,39 @@
         }
       }
     },
+    "/api/games/{gameId}/ready": {
+      "put": {
+        "tags": [
+          "game-controller"
+        ],
+        "operationId": "ready",
+        "parameters": [
+          {
+            "name": "gameId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/games/{gameId}/forfeit": {
       "put": {
         "tags": [
@@ -9505,6 +9538,7 @@
           "myScore",
           "opponentForfeitAt",
           "opponentScore",
+          "ready",
           "rounds",
           "startedAt",
           "status",
@@ -9523,6 +9557,9 @@
               "FINISHED",
               "CANCELED"
             ]
+          },
+          "ready": {
+            "type": "boolean"
           },
           "startedAt": {
             "type": "string",
@@ -9549,7 +9586,8 @@
               "PLAYER_CANCELLED",
               "GAME_EXPIRED",
               "GAME_STALLED",
-              "ACCOUNT_DELETED"
+              "ACCOUNT_DELETED",
+              "PLAYERS_NOT_READY"
             ]
           },
           "myScore": {
@@ -9806,7 +9844,8 @@
               "PLAYER_CANCELLED",
               "GAME_EXPIRED",
               "GAME_STALLED",
-              "ACCOUNT_DELETED"
+              "ACCOUNT_DELETED",
+              "PLAYERS_NOT_READY"
             ]
           },
           "topic": {

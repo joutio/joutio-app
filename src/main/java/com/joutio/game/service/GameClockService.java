@@ -1,6 +1,7 @@
 package com.joutio.game.service;
 
 import com.joutio.game.event.GameEvent.GameCreated;
+import com.joutio.game.event.GameEvent.GameScheduled;
 import com.joutio.game.event.GameEvent.QuestionAnswered;
 import com.joutio.game.event.GameEvent.QuestionRevealed;
 import com.joutio.game.event.GameEvent.RoundAnnounced;
@@ -25,6 +26,11 @@ class GameClockService {
 
     @TransactionalEventListener
     void on(GameCreated event) {
+        advance(event.game(), event.readyBefore());
+    }
+
+    @TransactionalEventListener
+    void on(GameScheduled event) {
         advance(event.game(), event.introAt());
     }
 

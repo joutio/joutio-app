@@ -107,7 +107,10 @@ class DuelScreensTests {
         return games.create(played, GameFixtures.opponents(ada, bob), GameFixtures.questions());
     }
 
+    /** Les deux joueurs se disent prêts, puis la manche 1 avance jusqu'à l'état attendu. */
     void awaitFirstRound(GameIdentifier game, RoundStatus status) {
+        games.ready(game, ada);
+        games.ready(game, bob);
         await().atMost(Duration.ofSeconds(12)).until(() -> games.find(game).orElseThrow().getRounds().getFirst().getStatus() == status);
     }
 
