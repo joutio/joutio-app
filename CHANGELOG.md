@@ -1,3 +1,9 @@
+## [1.9.0](https://github.com/joutio/joutio-app/compare/v1.8.0...v1.9.0) (2026-12-28)
+
+### Features
+
+* **game:** leave the end of the face-off before the first round announcement ([f60d604](https://github.com/joutio/joutio-app/commit/f60d60443aa6e0ef590aedc143eb948e6eec740d))
+
 ## [1.8.0](https://github.com/joutio/joutio-app/compare/v1.7.0...v1.8.0) (2026-12-28)
 
 ### Features
