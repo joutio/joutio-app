@@ -8,7 +8,6 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 
 import com.joutio.game.GameFixtures;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.game.identifier.GameIdentifier;
 import com.joutio.game.service.GameService;
 import com.joutio.game.valueobject.CancelReason;
@@ -188,9 +187,9 @@ class RealTimeTests {
         assertSignals(feed, "SETTINGS");
         follows.follow(ada, bob);
         assertThat(feed.poll(3, TimeUnit.SECONDS)).containsEntry("type", "FOLLOWS").containsEntry("ids", List.of(bob.id().toString()));
-        accounts.grantPremium(account, PremiumSource.MANUAL, null, Account.SYSTEM);
+        accounts.grantPremium(account, PremiumSource.MANUAL, null, AccountIdentifier.SYSTEM);
         assertSignals(feed, "ACCOUNT", "PROFILE", "LOCKER");
-        accounts.suspend(account, SuspensionReason.SPAM, null, null, Account.SYSTEM);
+        accounts.suspend(account, SuspensionReason.SPAM, null, null, AccountIdentifier.SYSTEM);
         assertSignals(feed, "ACCOUNT", "PROFILE", "NOTIFICATIONS");
         device.disconnect();
     }
@@ -253,7 +252,7 @@ class RealTimeTests {
 
     @Test
     void aTopicChangeSignalsItsTeam() throws Exception {
-        accounts.grantPremium(new AccountIdentifier(ada.id()), PremiumSource.MANUAL, null, Account.SYSTEM);
+        accounts.grantPremium(new AccountIdentifier(ada.id()), PremiumSource.MANUAL, null, AccountIdentifier.SYSTEM);
         StompSession device = connect(bob);
         var feed = listen(device, bob, "feed");
         TopicIdentifier topic = draft(workshop, ada, "Histoire");
@@ -418,7 +417,7 @@ class RealTimeTests {
         StompSession phone = connect(ada);
         StompSession laptop = connect(ada);
         StompSession other = connect(bob);
-        accounts.suspend(new AccountIdentifier(ada.id()), SuspensionReason.SPAM, null, null, Account.SYSTEM);
+        accounts.suspend(new AccountIdentifier(ada.id()), SuspensionReason.SPAM, null, null, AccountIdentifier.SYSTEM);
         assertClosed(phone, laptop);
         assertThat(other.isConnected()).isTrue();
         assertThatThrownBy(() -> connect(ada)).hasCauseInstanceOf(ConnectionLostException.class);

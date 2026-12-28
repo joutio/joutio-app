@@ -1,6 +1,7 @@
 package com.joutio.screen.view;
 
 import com.joutio.identity.aggregate.Account;
+import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.entity.Suspension;
 import com.joutio.identity.valueobject.AccountStatus;
 import com.joutio.player.identifier.PlayerIdentifier;
@@ -18,7 +19,7 @@ public record AdminUser(PlayerIdentifier userId, String email, AccountStatus sta
                 account.status(now),
                 account.suspension(now).map(Suspension::getUntil).orElse(null),
                 account.getCreatedAt(),
-                account.getId().equals(Account.SYSTEM),
+                account.getId().equals(AccountIdentifier.SYSTEM),
                 account.getOpenReports(),
                 account.getTotalReports(),
                 account.getLastReportedAt());

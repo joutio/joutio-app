@@ -1,13 +1,15 @@
 package com.joutio.identity.service;
 
+import com.nimbusds.jose.jwk.source.JWKSourceBuilder;
+import com.nimbusds.jose.util.DefaultResourceRetriever;
 import com.joutio.identity.configuration.IdentityProperties;
 import com.joutio.identity.valueobject.Email;
 import com.joutio.shared.exception.Problem;
-import java.time.Duration;
+import java.net.MalformedURLException;
+import java.net.URI;
 import java.util.List;
 import java.util.Set;
 import org.jmolecules.ddd.annotation.Service;
-import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
@@ -28,10 +30,13 @@ public class GoogleTokenService {
 
     private final NimbusJwtDecoder decoder;
 
-    GoogleTokenService(IdentityProperties identity, ClientRegistrationRepository clients, RestTemplateBuilder http) {
+    GoogleTokenService(IdentityProperties identity, ClientRegistrationRepository clients) throws MalformedURLException {
         String client = clients.findByRegistrationId("google").getClientId();
-        this.decoder = NimbusJwtDecoder.withJwkSetUri(identity.social().googleKeys())
-                .restOperations(http.connectTimeout(Duration.ofSeconds(3)).readTimeout(Duration.ofSeconds(5)).build())
+        this.decoder = NimbusJwtDecoder.withJwkSource(JWKSourceBuilder
+                        .create(URI.create(identity.social().googleKeys()).toURL(), new DefaultResourceRetriever(3_000, 5_000))
+                        // Une clé inconnue relit toujours les clés : un jeton faux reste refusé comme tel, jamais « indisponible ».
+                        .rateLimited(false)
+                        .build())
                 .build();
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefault(),

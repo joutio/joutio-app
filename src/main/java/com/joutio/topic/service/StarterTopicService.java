@@ -1,6 +1,6 @@
 package com.joutio.topic.service;
 
-import com.joutio.identity.aggregate.Account;
+import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.shared.valueobject.Language;
 import com.joutio.topic.aggregate.Question;
@@ -42,7 +42,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 class StarterTopicService {
 
-    private static final PlayerIdentifier JOUTIO = new PlayerIdentifier(Account.SYSTEM.id());
+    private static final PlayerIdentifier JOUTIO = new PlayerIdentifier(AccountIdentifier.SYSTEM.id());
 
     private final StarterTopics starters;
     private final Topics topics;

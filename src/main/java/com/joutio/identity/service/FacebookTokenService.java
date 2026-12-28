@@ -1,11 +1,14 @@
 package com.joutio.identity.service;
 
+import com.nimbusds.jose.jwk.source.JWKSourceBuilder;
+import com.nimbusds.jose.util.DefaultResourceRetriever;
 import com.joutio.identity.configuration.IdentityProperties;
 import com.joutio.identity.valueobject.Email;
 import com.joutio.shared.exception.Problem;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
-import java.time.Duration;
+import java.net.MalformedURLException;
+import java.net.URI;
 import java.util.HexFormat;
 import java.util.List;
 import javax.crypto.Mac;
@@ -13,7 +16,6 @@ import javax.crypto.spec.SecretKeySpec;
 import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.ddd.annotation.Service;
 import org.jspecify.annotations.Nullable;
-import org.springframework.boot.restclient.RestTemplateBuilder;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
@@ -48,13 +50,16 @@ public class FacebookTokenService {
     private final RestClient graph;
     private final JsonMapper json;
 
-    FacebookTokenService(IdentityProperties identity, ClientRegistrationRepository clients, RestTemplateBuilder keys, RestClient.Builder http,
-                         JsonMapper json) {
+    FacebookTokenService(IdentityProperties identity, ClientRegistrationRepository clients, RestClient.Builder http,
+                         JsonMapper json) throws MalformedURLException {
         ClientRegistration facebook = clients.findByRegistrationId("facebook");
         this.appId = facebook.getClientId();
         this.appSecret = facebook.getClientSecret();
-        this.decoder = NimbusJwtDecoder.withJwkSetUri(identity.social().facebookKeys())
-                .restOperations(keys.connectTimeout(Duration.ofSeconds(3)).readTimeout(Duration.ofSeconds(5)).build())
+        this.decoder = NimbusJwtDecoder.withJwkSource(JWKSourceBuilder
+                        .create(URI.create(identity.social().facebookKeys()).toURL(), new DefaultResourceRetriever(3_000, 5_000))
+                        // Une clé inconnue relit toujours les clés : un jeton faux reste refusé comme tel, jamais « indisponible ».
+                        .rateLimited(false)
+                        .build())
                 .build();
         decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
                 JwtValidators.createDefault(),

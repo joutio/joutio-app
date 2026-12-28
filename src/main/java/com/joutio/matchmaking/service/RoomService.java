@@ -2,7 +2,6 @@ package com.joutio.matchmaking.service;
 
 import com.joutio.game.valueobject.BotDifficulty;
 import com.joutio.game.valueobject.PlayedTopic;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.event.AccountEvent.AccountDeleted;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
@@ -57,7 +56,7 @@ public class RoomService {
     private static final int FREE_ROOMS = 5;
     private static final int PREMIUM_ROOMS = 20;
     private static final int BOT_ROOMS = 5;
-    private static final PlayerIdentifier BOT = new PlayerIdentifier(Account.SYSTEM.id());
+    private static final PlayerIdentifier BOT = new PlayerIdentifier(AccountIdentifier.SYSTEM.id());
 
     private final Rooms rooms;
     private final GamePreparationService preparation;

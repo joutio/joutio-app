@@ -1,11 +1,11 @@
 package com.joutio.player.service;
 
+import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.player.valueobject.PlayerFilter;
 import org.springframework.data.domain.Sort;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.function.Function;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.event.AccountEvent.AccountDeleted;
 import com.joutio.identity.event.AccountEvent.AccountRegistered;
 import com.joutio.media.service.MediaService;
@@ -124,7 +124,7 @@ public class PlayerService {
     void on(AccountRegistered event) {
         PlayerIdentifier id = new PlayerIdentifier(event.account().id());
         if (players.findById(id).isEmpty()) {
-            players.save(new Player(id, event.account().equals(Account.SYSTEM) ? new Pseudonym("JoutioBot") : freePseudonym(id)));
+            players.save(new Player(id, event.account().equals(AccountIdentifier.SYSTEM) ? new Pseudonym("JoutioBot") : freePseudonym(id)));
         }
     }
 

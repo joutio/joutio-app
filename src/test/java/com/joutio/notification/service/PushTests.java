@@ -6,7 +6,6 @@ import static org.awaitility.Awaitility.await;
 
 import com.joutio.TestcontainersConfiguration;
 import com.joutio.game.identifier.GameIdentifier;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
 import com.joutio.identity.valueobject.Email;
@@ -350,7 +349,7 @@ class PushTests {
 
     @Test
     void aSuspendedPlayerLosesTheirPhones() {
-        accounts.suspend(new AccountIdentifier(bob.id()), SuspensionReason.SPAM, null, null, Account.SYSTEM);
+        accounts.suspend(new AccountIdentifier(bob.id()), SuspensionReason.SPAM, null, null, AccountIdentifier.SYSTEM);
         awaitReactions();
 
         assertThat(devices.of(bob)).isEmpty();

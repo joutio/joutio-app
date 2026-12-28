@@ -1,6 +1,6 @@
 package com.joutio.topic.service;
 
-import com.joutio.identity.aggregate.Account;
+import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.topic.event.QuestionReportedTooOften;
 import com.joutio.topic.event.QuestionReportsCounted;
@@ -216,7 +216,7 @@ public class QuestionService {
     @ApplicationModuleListener
     void on(QuestionReportedTooOften event) {
         questions.findById(event.question()).ifPresent(it ->
-                questions.save(it.suspendReported(new PlayerIdentifier(Account.SYSTEM.id()), event.note(), event.reportedAt(), clock.instant())));
+                questions.save(it.suspendReported(new PlayerIdentifier(AccountIdentifier.SYSTEM.id()), event.note(), event.reportedAt(), clock.instant())));
     }
 
     /** Toutes les questions, pour la console. */

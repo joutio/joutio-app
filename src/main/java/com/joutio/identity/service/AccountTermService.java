@@ -1,6 +1,6 @@
 package com.joutio.identity.service;
 
-import com.joutio.identity.aggregate.Account;
+import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.valueobject.ReinstatementReason;
 import java.time.Instant;
 import lombok.RequiredArgsConstructor;
@@ -19,7 +19,7 @@ class AccountTermService {
 
     @DomainEventHandler
     void on(MinuteHasPassed minute) {
-        accounts.toReinstate().forEach(id -> soon(() -> accounts.reinstate(id, ReinstatementReason.EXPIRED, null, Account.SYSTEM)));
+        accounts.toReinstate().forEach(id -> soon(() -> accounts.reinstate(id, ReinstatementReason.EXPIRED, null, AccountIdentifier.SYSTEM)));
         accounts.withOverduePremium().forEach(id -> soon(() -> accounts.expirePremium(id)));
     }
 

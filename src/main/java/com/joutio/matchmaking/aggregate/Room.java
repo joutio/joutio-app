@@ -164,9 +164,11 @@ public class Room extends AbstractAggregateRoot<Room> implements AggregateRoot<R
         return this;
     }
 
+    /** L'initiateur ; après un appariement, que personne n'a lancé, chacun des deux joueurs. */
     public Room cancel(PlayerIdentifier player, Instant now) {
-        if (waiting() && !initiator.pointsTo(player)) {
-            throw refusal(HttpStatus.BAD_REQUEST, "playerNotInRoom", "Seul l'initiateur peut annuler cette salle", Map.of("playerId", player.id()));
+        boolean allowed = origin == RoomOrigin.MATCHMAKING ? players().contains(player) : initiator.pointsTo(player);
+        if (waiting() && !allowed) {
+            throw refusal(HttpStatus.BAD_REQUEST, "playerNotInRoom", "Ce joueur ne peut pas annuler cette salle", Map.of("playerId", player.id()));
         }
         return cancel(now);
     }

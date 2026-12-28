@@ -1,5 +1,6 @@
 package com.joutio.moderation.service;
 
+import com.joutio.identity.aggregate.Account;
 import static com.joutio.moderation.service.ModerationFixtures.finished;
 import static com.joutio.moderation.service.ModerationFixtures.game;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -9,7 +10,6 @@ import static org.awaitility.Awaitility.await;
 import com.joutio.TestcontainersConfiguration;
 import com.joutio.game.identifier.GameIdentifier;
 import com.joutio.game.service.GameService;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
 import com.joutio.moderation.aggregate.ReportedPlayer;
@@ -63,7 +63,7 @@ class PlayerReportServiceTests {
 
     @Test
     void theSystemAccountIsProtected() {
-        assertRefused(() -> report(ada, new PlayerIdentifier(Account.SYSTEM.id()), null), 403, "urn:joutio:bff:user:protectedAccount");
+        assertRefused(() -> report(ada, new PlayerIdentifier(AccountIdentifier.SYSTEM.id()), null), 403, "urn:joutio:bff:user:protectedAccount");
     }
 
     @Test

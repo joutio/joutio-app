@@ -8,7 +8,6 @@ import com.joutio.TestcontainersConfiguration;
 import com.joutio.game.service.GameService;
 import com.joutio.game.valueobject.Opponents;
 import com.joutio.game.valueobject.PlayedTopic;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
 import com.joutio.identity.valueobject.Email;
@@ -65,7 +64,7 @@ class ModerationScreensTests {
             accounts.register(new AccountIdentifier(player), new Email(player + "@joutio.test"), null);
             await().atMost(Duration.ofSeconds(5)).until(() -> players.find(new PlayerIdentifier(player)).isPresent());
         }
-        accounts.grantPremium(new AccountIdentifier(ada), PremiumSource.MANUAL, null, Account.SYSTEM);
+        accounts.grantPremium(new AccountIdentifier(ada), PremiumSource.MANUAL, null, AccountIdentifier.SYSTEM);
         accounts.grantStaff(new AccountIdentifier(ada));
         topic = read(call(ada, HttpMethod.POST, "/api/topics", null), "$.topicId");
         call(ada, HttpMethod.PUT, "/api/topics/{id}/names/fr", "{\"name\":\"Signalés\"}", topic);

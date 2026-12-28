@@ -1,10 +1,10 @@
 package com.joutio.identity.service;
 
+import com.joutio.identity.aggregate.Account;
 import java.util.stream.Collectors;
 import java.util.function.Function;
 import java.util.Map;
 import java.util.Collection;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.configuration.IdentityProperties;
 import com.joutio.identity.entity.Suspension;
 import com.joutio.identity.event.AccountReportsCounted;
@@ -132,6 +132,12 @@ public class AccountService {
                 .collect(Collectors.toMap(Account::getId, Function.identity()));
     }
 
+    /** Les personnes qui administrent Joutio : le compte du système n'en est pas une. */
+    @Transactional(readOnly = true)
+    public List<AccountIdentifier> staff() {
+        return accounts.findByStaffIsTrueAndDeletedAtIsNull().stream().map(Account::getId).filter(id -> !id.equals(AccountIdentifier.SYSTEM)).toList();
+    }
+
     /** Le compte, supprimé ou non. */
     @Transactional(readOnly = true)
     public Optional<Account> findAny(AccountIdentifier id) {
@@ -189,8 +195,8 @@ public class AccountService {
     /** Le compte du système existe dès le démarrage : il joue les entraînements et signe les décisions automatiques. */
     @DomainEventHandler
     void on(ApplicationStartedEvent started) {
-        if (accounts.findById(Account.SYSTEM).isEmpty()) {
-            register(Account.SYSTEM, new Email("contact@joutio.com"), null);
+        if (accounts.findById(AccountIdentifier.SYSTEM).isEmpty()) {
+            register(AccountIdentifier.SYSTEM, new Email("system@joutio.com"), null);
         }
     }
 

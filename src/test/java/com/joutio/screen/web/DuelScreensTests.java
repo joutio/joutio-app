@@ -13,7 +13,6 @@ import com.joutio.game.valueobject.Opponents;
 import com.joutio.game.valueobject.PlayedTopic;
 import com.joutio.topic.service.TopicService;
 import org.springframework.transaction.support.TransactionTemplate;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.game.valueobject.RoundStatus;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
@@ -252,7 +251,7 @@ class DuelScreensTests {
 
     @Test
     void aTrainingHasNoReward() throws Exception {
-        GameIdentifier game = games.create(GameFixtures.played(topic), new Opponents(ada, new PlayerIdentifier(Account.SYSTEM.id()), 200, 200, BotDifficulty.EASY),
+        GameIdentifier game = games.create(GameFixtures.played(topic), new Opponents(ada, new PlayerIdentifier(AccountIdentifier.SYSTEM.id()), 200, 200, BotDifficulty.EASY),
                 GameFixtures.questions());
         games.forfeit(game, ada);
         await().until(() -> jdbc.sql("select count(*) from event_publication where completion_date is null").query(Integer.class).single() == 0);

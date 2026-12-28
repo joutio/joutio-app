@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
 import com.joutio.TestcontainersConfiguration;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
 import com.joutio.identity.valueobject.SuspensionReason;
@@ -136,7 +135,7 @@ class SignInControllerTests {
     void aSuspendedAccountDoesNotEnterAndItsTokensDie() {
         MvcTestResult entered = enter("mobile");
         AccountIdentifier account = new AccountIdentifier(UUID.fromString(read(entered, "$.userId")));
-        accounts.suspend(account, SuspensionReason.SPAM, null, null, Account.SYSTEM);
+        accounts.suspend(account, SuspensionReason.SPAM, null, null, AccountIdentifier.SYSTEM);
         assertThat(renew("mobile", read(entered, "$.tokens.refreshToken"))).hasStatus(HttpStatus.BAD_REQUEST);
         assertThat(withCode("mobile")).hasStatus(HttpStatus.FORBIDDEN).bodyJson().extractingPath("$.suspensionReason").isEqualTo("SPAM");
     }

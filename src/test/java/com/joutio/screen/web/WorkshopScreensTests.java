@@ -6,7 +6,6 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import com.jayway.jsonpath.JsonPath;
 import com.joutio.TestcontainersConfiguration;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
 import com.joutio.identity.valueobject.Email;
@@ -51,7 +50,7 @@ class WorkshopScreensTests {
             await().atMost(Duration.ofSeconds(5)).until(() -> players.find(new PlayerIdentifier(player)).isPresent());
         }
         players.updatePseudonym(new PlayerIdentifier(bob), new Pseudonym(bobName));
-        accounts.grantPremium(new AccountIdentifier(ada), PremiumSource.MANUAL, null, Account.SYSTEM);
+        accounts.grantPremium(new AccountIdentifier(ada), PremiumSource.MANUAL, null, AccountIdentifier.SYSTEM);
     }
 
     MvcTestResult call(UUID me, HttpMethod method, String path, String body, Object... variables) {

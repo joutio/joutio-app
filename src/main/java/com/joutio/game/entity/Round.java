@@ -38,7 +38,7 @@ public class Round implements Entity<Game, RoundIdentifier> {
     private static final Duration READING = Duration.ofMillis(2000);
     private static final Duration ANSWERING = Duration.ofMillis(860 + 10_000);
     private static final Duration GRACE = Duration.ofMillis(1000);
-    private static final Duration TRANSITION = Duration.ofMillis(4400);
+    private static final Duration TRANSITION = Duration.ofMillis(4900);
     private static final long FASTEST_HUMAN_MS = 250;
     private static final long FAST_MS = 3000;
 

@@ -1,5 +1,6 @@
 package com.joutio.screen.web;
 
+import com.joutio.identity.identifier.AccountIdentifier;
 import static org.awaitility.Awaitility.await;
 
 import com.joutio.game.GameFixtures;
@@ -13,7 +14,6 @@ import com.joutio.topic.valueobject.TopicCategory;
 import com.joutio.topic.valueobject.TopicName;
 import java.util.Map;
 import java.util.Set;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.player.service.FollowService;
 import com.joutio.topic.identifier.TopicIdentifier;
@@ -59,7 +59,7 @@ abstract class PlayersScreenTestSupport extends ScreenTestSupport {
     }
 
     GameIdentifier trained(PlayerIdentifier player, TopicIdentifier topic) {
-        PlayerIdentifier bot = new PlayerIdentifier(Account.SYSTEM.id());
+        PlayerIdentifier bot = new PlayerIdentifier(AccountIdentifier.SYSTEM.id());
         GameIdentifier game = games.create(played(topic), new Opponents(player, bot, 200, 200, BotDifficulty.EASY), GameFixtures.questions());
         games.forfeit(game, player);
         return game;

@@ -1,5 +1,6 @@
 package com.joutio.moderation.service;
 
+import com.joutio.identity.identifier.AccountIdentifier;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.ddd.annotation.Service;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -21,7 +22,6 @@ import com.joutio.game.entity.Round;
 import com.joutio.game.identifier.GameIdentifier;
 import com.joutio.game.service.GameService;
 import com.joutio.game.valueobject.GameStatus;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.event.AccountEvent.AccountDeleted;
 import com.joutio.moderation.aggregate.ReportedQuestion;
 import com.joutio.moderation.identifier.QuestionReportIdentifier;
@@ -212,7 +212,7 @@ public class QuestionReportService {
     }
 
     private void resolveAsDeleted(ReportedQuestion reported) {
-        reportedQuestions.save(reported.close(ReportOutcome.RESOLVED, new PlayerIdentifier(Account.SYSTEM.id()), QUESTION_DELETED, clock.instant()));
+        reportedQuestions.save(reported.close(ReportOutcome.RESOLVED, new PlayerIdentifier(AccountIdentifier.SYSTEM.id()), QUESTION_DELETED, clock.instant()));
     }
 
     private PlayedQuestion played(PlayerIdentifier reporter, QuestionIdentifier question, GameIdentifier gameId, Language language) {

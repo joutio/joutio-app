@@ -3,7 +3,6 @@ package com.joutio;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
 import com.joutio.identity.valueobject.Email;
@@ -64,7 +63,7 @@ class ApiTests {
 
     @Test
     void aSuspendedAccountIsForbiddenAndLearnsWhy() {
-        accounts.suspend(new AccountIdentifier(ada), SuspensionReason.SPAM, null, null, Account.SYSTEM);
+        accounts.suspend(new AccountIdentifier(ada), SuspensionReason.SPAM, null, null, AccountIdentifier.SYSTEM);
         assertThat(block(ada, bob)).hasStatus(HttpStatus.FORBIDDEN).bodyJson().extractingPath("$.suspensionReason").isEqualTo("SPAM");
     }
 

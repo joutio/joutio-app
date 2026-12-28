@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
 import com.joutio.TestcontainersConfiguration;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
 import com.joutio.identity.valueobject.Email;
@@ -65,11 +64,11 @@ class TopicServiceTests {
     }
 
     void premium(PlayerIdentifier player) {
-        accounts.grantPremium(new AccountIdentifier(player.id()), PremiumSource.MANUAL, null, Account.SYSTEM);
+        accounts.grantPremium(new AccountIdentifier(player.id()), PremiumSource.MANUAL, null, AccountIdentifier.SYSTEM);
     }
 
     void losePremium(PlayerIdentifier player) {
-        accounts.revokePremium(new AccountIdentifier(player.id()), null, Account.SYSTEM);
+        accounts.revokePremium(new AccountIdentifier(player.id()), null, AccountIdentifier.SYSTEM);
     }
 
     /** Un brouillon avec de quoi être publié. */

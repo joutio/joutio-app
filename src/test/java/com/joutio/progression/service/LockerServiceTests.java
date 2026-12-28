@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
 import com.joutio.TestcontainersConfiguration;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
 import com.joutio.identity.valueobject.Email;
@@ -90,9 +89,9 @@ class LockerServiceTests {
 
     @Test
     void losingPremiumKeepsTheWornAvatar() {
-        accounts.grantPremium(account, PremiumSource.MANUAL, null, Account.SYSTEM);
+        accounts.grantPremium(account, PremiumSource.MANUAL, null, AccountIdentifier.SYSTEM);
         lockers.wearAvatar(ada, LORELEI);
-        accounts.revokePremium(account, null, Account.SYSTEM);
+        accounts.revokePremium(account, null, AccountIdentifier.SYSTEM);
 
         lockers.wearAvatar(ada, LORELEI);
         assertThat(lockers.find(ada).orElseThrow().avatar()).contains(LORELEI);

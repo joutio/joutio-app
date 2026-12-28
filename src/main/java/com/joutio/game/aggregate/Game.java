@@ -62,7 +62,7 @@ import org.springframework.http.HttpStatus;
 @Getter
 public class Game extends AbstractAggregateRoot<Game> implements AggregateRoot<Game, GameIdentifier> {
 
-    private static final Duration INTRO = Duration.ofMillis(6050);
+    private static final Duration INTRO = Duration.ofMillis(6550);
     /** Au-delà, la manche a été coupée par le serveur : elle est rejouée. */
     private static final Duration INTERRUPTED = Duration.ofSeconds(5);
     /** Au-delà, les joueurs sont partis : la partie est annulée, sans effet sur l'Elo ni l'XP. */

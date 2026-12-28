@@ -8897,7 +8897,9 @@
               "QUESTION_REPORTED",
               "TOPIC_UNPUBLISHED",
               "TOPIC_MEMBER_ADDED",
-              "ACCOUNT_SUSPENDED"
+              "ACCOUNT_SUSPENDED",
+              "PLAYER_REPORTED",
+              "CONTENT_NOTICE_RECEIVED"
             ]
           },
           "actor": {

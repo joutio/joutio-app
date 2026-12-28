@@ -105,7 +105,7 @@ public class SignInService {
 
     /** Le compte du système joue et signe, mais personne ne se connecte avec. */
     private Account admitted(AccountIdentifier id) {
-        Account account = accounts.find(id).filter(it -> !id.equals(Account.SYSTEM)).orElseThrow(() ->
+        Account account = accounts.find(id).filter(it -> !id.equals(AccountIdentifier.SYSTEM)).orElseThrow(() ->
                 new Problem(HttpStatus.BAD_REQUEST, "urn:joutio:identity:userDeleted", "This account no longer exists"));
         account.suspension(clock.instant()).ifPresent(suspension -> {
             Problem refusal = new Problem(HttpStatus.FORBIDDEN, "urn:joutio:identity:accountSuspended", "This account is suspended");

@@ -12,6 +12,7 @@ import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.topic.identifier.TopicIdentifier;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -101,6 +102,15 @@ class RoomTests {
         refused(() -> named.cancel(bob, NOW), 400, "room:playerNotInRoom");
         assertThat(named.cancel(ada, NOW).getStatus()).isEqualTo(RoomStatus.CANCELLED);
         named.cancel(bob, NOW);
+    }
+
+    @Test
+    void eitherPlayerCancelsAMatchedRoom() {
+        for (PlayerIdentifier player : List.of(ada, bob)) {
+            Room matched = new Room(GameFixtures.played(topic), RoomOrigin.MATCHMAKING, ada, bob, null, NOW);
+            refused(() -> matched.cancel(eve, NOW), 400, "room:playerNotInRoom");
+            assertThat(matched.cancel(player, NOW).getStatus()).isEqualTo(RoomStatus.CANCELLED);
+        }
     }
 
     @Test

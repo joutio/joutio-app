@@ -84,7 +84,7 @@ public class ContentNoticeService {
             }
             if (kept.size() >= MAX_PER_WINDOW) {
                 throw new Problem(HttpStatus.BAD_REQUEST, "urn:joutio:bff:notice:tooMany",
-                        "Too many notices from this address. Try again later or write to contact@joutio.com");
+                        "Too many notices from this address. Try again later or write to contacts@joutio.com");
             }
             kept.addLast(now);
             return kept;

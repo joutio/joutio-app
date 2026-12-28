@@ -1,6 +1,5 @@
 package com.joutio.screen.service;
 
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
 import com.joutio.player.aggregate.Player;
@@ -41,7 +40,7 @@ public class DuelPlayerService {
 
     private DuelPlayerCard card(Player player) {
         AccountIdentifier account = new AccountIdentifier(player.getId().id());
-        boolean bot = account.equals(Account.SYSTEM);
+        boolean bot = account.equals(AccountIdentifier.SYSTEM);
         PlayerAvatar avatar = lockers.find(player.getId()).flatMap(Locker::avatar).map(PlayerAvatar::of).orElse(null);
         PlayerCard card = new PlayerCard(player.getId(), player.getPseudonym().pseudonym(), avatar, accounts.premium(account),
                 accounts.suspension(account).isPresent());

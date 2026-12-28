@@ -1,5 +1,6 @@
 package com.joutio.screen.web;
 
+import com.joutio.identity.identifier.AccountIdentifier;
 import static com.joutio.topic.TopicFixtures.draft;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -101,7 +102,7 @@ class ShellScreenTests extends PlayersScreenTestSupport {
         PlayerIdentifier me = player();
         TopicIdentifier rome = topic("Rome");
         games.create(played(rome), new com.joutio.game.valueobject.Opponents(me,
-                new PlayerIdentifier(com.joutio.identity.aggregate.Account.SYSTEM.id()), 200, 200,
+                new PlayerIdentifier(com.joutio.identity.identifier.AccountIdentifier.SYSTEM.id()), 200, 200,
                 com.joutio.game.valueobject.BotDifficulty.EASY), GameFixtures.questions());
 
         JsonNode active = screen(me, "shell").path("activeGames");

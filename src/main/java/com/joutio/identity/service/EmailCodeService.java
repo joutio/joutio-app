@@ -24,7 +24,7 @@ public class EmailCodeService {
     /** Répond pareil dans tous les cas : on n'apprend pas si une adresse a un compte. */
     public void requestSignIn(Email email) {
         // Personne ne se connecte avec le compte du système : son adresse ne reçoit rien.
-        if (accounts.find(Account.SYSTEM).map(Account::getEmail).filter(email::equals).isEmpty()) {
+        if (accounts.find(AccountIdentifier.SYSTEM).map(Account::getEmail).filter(email::equals).isEmpty()) {
             send(email, CodePurpose.SIGN_IN);
         }
     }

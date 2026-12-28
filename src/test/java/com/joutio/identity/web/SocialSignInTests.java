@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.jayway.jsonpath.JsonPath;
 import com.joutio.TestcontainersConfiguration;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
@@ -223,7 +222,7 @@ class SocialSignInTests {
 
     @Test
     void aSuspendedAccountDoesNotEnter() {
-        accounts.suspend(accounts.enter(new Email(email), null), SuspensionReason.SPAM, null, null, Account.SYSTEM);
+        accounts.suspend(accounts.enter(new Email(email), null), SuspensionReason.SPAM, null, null, AccountIdentifier.SYSTEM);
         assertThat(google(google().build())).hasStatus(HttpStatus.FORBIDDEN).bodyJson().extractingPath("$.suspensionReason").isEqualTo("SPAM");
         MockHttpSession session = new MockHttpSession();
         MvcTestResult web = back("google", session);

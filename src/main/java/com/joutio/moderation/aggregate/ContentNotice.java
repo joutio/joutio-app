@@ -1,5 +1,6 @@
 package com.joutio.moderation.aggregate;
 
+import com.joutio.moderation.event.ContentNoticeReceived;
 import com.joutio.moderation.identifier.ContentNoticeIdentifier;
 import com.joutio.moderation.valueobject.NoticeCategory;
 import com.joutio.moderation.valueobject.NoticeDecision;
@@ -63,6 +64,7 @@ public class ContentNotice extends AbstractAggregateRoot<ContentNotice> implemen
         this.goodFaith = true;
         this.reporterUserId = reporter == null ? null : Association.forId(reporter);
         this.receivedAt = now;
+        registerEvent(new ContentNoticeReceived(id, category, this.contentUrl, now));
     }
 
     /** La décision motivée de la modération ; une nouvelle remplace la précédente. */

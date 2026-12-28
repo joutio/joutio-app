@@ -8,7 +8,6 @@ import com.joutio.TestcontainersConfiguration;
 import com.joutio.game.GameFixtures;
 import com.joutio.game.identifier.GameIdentifier;
 import com.joutio.game.service.GameService;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
 import com.joutio.identity.valueobject.Email;
@@ -171,7 +170,7 @@ class AvatarScreensTests {
 
     @Test
     void theDuelScreensShowWhatEachPlayerWears() throws Exception {
-        accounts.grantPremium(new AccountIdentifier(bob.id()), PremiumSource.MANUAL, null, Account.SYSTEM);
+        accounts.grantPremium(new AccountIdentifier(bob.id()), PremiumSource.MANUAL, null, AccountIdentifier.SYSTEM);
         assertThat(put(ada, "avatar", "{\"style\":\"BASE\",\"traits\":{\"hair\":\"full\"}}")).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(put(bob, "avatar", "{\"style\":\"NOTIONISTS\"}")).hasStatus(HttpStatus.NO_CONTENT);
         reached(ada, "BRONZE");

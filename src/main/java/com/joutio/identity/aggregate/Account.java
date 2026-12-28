@@ -42,7 +42,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 import lombok.Getter;
 import org.jmolecules.ddd.types.AggregateRoot;
 import org.jspecify.annotations.Nullable;
@@ -55,8 +54,6 @@ import org.springframework.http.HttpStatus;
  */
 @Getter
 public class Account extends AbstractAggregateRoot<Account> implements AggregateRoot<Account, AccountIdentifier> {
-
-    public static final AccountIdentifier SYSTEM = new AccountIdentifier(UUID.fromString("0ada9a20-2198-4014-9ed0-57d0cc82fb42"));
     private static final int MIN_AGE = 15;
     private static final int MAX_AGE = 120;
 
@@ -81,7 +78,7 @@ public class Account extends AbstractAggregateRoot<Account> implements Aggregate
         this.id = id;
         this.email = email;
         this.createdAt = now;
-        this.staff = id.equals(SYSTEM);
+        this.staff = id.equals(AccountIdentifier.SYSTEM);
         if (provider != null) {
             providers.add(provider);
         }
@@ -262,7 +259,7 @@ public class Account extends AbstractAggregateRoot<Account> implements Aggregate
     }
 
     private void requireNotSystem() {
-        if (id.equals(SYSTEM)) {
+        if (id.equals(AccountIdentifier.SYSTEM)) {
             throw new Problem(HttpStatus.FORBIDDEN, "urn:joutio:identity:systemAccountProtected", "The system account cannot be changed this way");
         }
     }

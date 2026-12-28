@@ -18,7 +18,7 @@ class OneTimeCodeServiceTests {
 
     static OneTimeCodeService service(String domain, String code) {
         var codes = new IdentityProperties.Codes(null, domain, code);
-        var identity = new IdentityProperties(List.of(), "", Set.of(), "2026-11-15", null, codes, null, null);
+        var identity = new IdentityProperties(List.of(), "", Set.of(), "2026-11-15", null, codes, null);
         return new OneTimeCodeService(mock(OneTimeCodes.class), mock(PasswordEncoder.class), identity, Clock.systemUTC());
     }
 

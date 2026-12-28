@@ -8,7 +8,6 @@ import static org.mockito.Mockito.when;
 
 import com.joutio.TestcontainersConfiguration;
 import com.joutio.game.identifier.GameIdentifier;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
 import com.joutio.identity.valueobject.Email;
@@ -28,7 +27,10 @@ import com.joutio.matchmaking.identifier.RoomIdentifier;
 import com.joutio.matchmaking.service.ChallengeService;
 import com.joutio.matchmaking.service.RoomService;
 import com.joutio.matchmaking.valueobject.RoomFailureReason;
+import com.joutio.moderation.event.PlayerReportEvent.PlayerReported;
 import com.joutio.moderation.event.QuestionReportEvent.QuestionReported;
+import com.joutio.moderation.identifier.PlayerReportIdentifier;
+import com.joutio.moderation.identifier.ReportedPlayerIdentifier;
 import com.joutio.moderation.identifier.QuestionReportIdentifier;
 import com.joutio.moderation.identifier.ReportedQuestionIdentifier;
 import com.joutio.notification.aggregate.Notification;
@@ -286,6 +288,46 @@ class NotificationServiceTests {
     }
 
     @Test
+    void theAdminsOfATopicJudgeItsReportsNotItsWriters() {
+        PlayerIdentifier writer = player();
+        member(topic, bob, TeamRole.ADMIN);
+        member(topic, writer, TeamRole.WRITER);
+
+        publish(reported(new QuestionReportIdentifier(UUID.randomUUID())));
+
+        assertThat(only(ada).getType()).isEqualTo(NotificationType.QUESTION_REPORTED);
+        assertThat(only(bob).getType()).isEqualTo(NotificationType.QUESTION_REPORTED);
+        assertThat(inbox(writer)).isEmpty();
+    }
+
+    @Test
+    void theReportsOfAnOfficialTopicGoToTheStaff() {
+        jdbc.sql("update topic set official = true where id = ?").param(topic.id()).update();
+        accounts.grantStaff(new AccountIdentifier(bob.id()));
+
+        publish(reported(new QuestionReportIdentifier(UUID.randomUUID())));
+
+        assertThat(only(bob).getType()).isEqualTo(NotificationType.QUESTION_REPORTED);
+        assertThat(inbox(ada)).isEmpty();
+    }
+
+    @Test
+    void aReportedPlayerIsAnnouncedToTheStaff() {
+        accounts.grantStaff(new AccountIdentifier(bob.id()));
+        PlayerReportIdentifier report = new PlayerReportIdentifier(UUID.randomUUID());
+
+        publish(new PlayerReported(new ReportedPlayerIdentifier(UUID.randomUUID()), report, ada, 1, 1,
+                Instant.now().truncatedTo(ChronoUnit.MILLIS), 1));
+
+        assertThat(only(bob)).satisfies(it -> {
+            assertThat(it.getType()).isEqualTo(NotificationType.PLAYER_REPORTED);
+            assertThat(it.getSource()).isEqualTo(report.id());
+            assertThat(it.getActor()).isNull();
+        });
+        assertThat(inbox(ada)).isEmpty();
+    }
+
+    @Test
     void aRepeatedEventWritesOneNotification() {
         QuestionReported event = reported(new QuestionReportIdentifier(UUID.randomUUID()));
         publish(event);
@@ -318,10 +360,10 @@ class NotificationServiceTests {
     void eachSuspensionIsAnnouncedWhateverThePreferences() {
         AccountIdentifier account = new AccountIdentifier(bob.id());
         preferences.disable(bob, NotificationCategory.QUESTION);
-        accounts.suspend(account, SuspensionReason.SPAM, null, null, Account.SYSTEM);
+        accounts.suspend(account, SuspensionReason.SPAM, null, null, AccountIdentifier.SYSTEM);
         awaitReactions();
-        accounts.reinstate(account, com.joutio.identity.valueobject.ReinstatementReason.MANUAL, null, Account.SYSTEM);
-        accounts.suspend(account, SuspensionReason.SPAM, null, null, Account.SYSTEM);
+        accounts.reinstate(account, com.joutio.identity.valueobject.ReinstatementReason.MANUAL, null, AccountIdentifier.SYSTEM);
+        accounts.suspend(account, SuspensionReason.SPAM, null, null, AccountIdentifier.SYSTEM);
         awaitReactions();
 
         assertThat(inbox(bob)).extracting(Notification::getType).containsExactly(NotificationType.ACCOUNT_SUSPENDED, NotificationType.ACCOUNT_SUSPENDED);
@@ -386,9 +428,7 @@ class NotificationServiceTests {
 
     /** Seul un créateur Premium ajoute un membre. */
     void managedByAda() {
-        jdbc.sql("insert into topic_member (id, topic, player, role, added_at) values (gen_random_uuid(), ?, ?, 'CREATOR', now())")
-                .params(topic.id(), ada.id()).update();
-        accounts.grantPremium(new AccountIdentifier(ada.id()), PremiumSource.MANUAL, null, Account.SYSTEM);
+        accounts.grantPremium(new AccountIdentifier(ada.id()), PremiumSource.MANUAL, null, AccountIdentifier.SYSTEM);
     }
 
     @Test
@@ -484,7 +524,13 @@ class NotificationServiceTests {
         TopicIdentifier id = new TopicIdentifier(UUID.randomUUID());
         jdbc.sql("insert into topic (id, creator, category, search_text, official, closed, updated_by, status, plays, created_at, updated_at, version) values (?, ?, 'HISTORY', '', false, false, gen_random_uuid(), 'PUBLISHED', 0, now(), now(), 0)").params(id.id(), creator.id()).update();
         jdbc.sql("insert into topic_names (topic_id, language, name) values (?, 'FR', 'Histoire')").param(id.id()).update();
+        member(id, creator, TeamRole.CREATOR);
         return id;
+    }
+
+    void member(TopicIdentifier topic, PlayerIdentifier player, TeamRole role) {
+        jdbc.sql("insert into topic_member (id, topic, player, role, added_at) values (gen_random_uuid(), ?, ?, ?, now())")
+                .params(topic.id(), player.id(), role.name()).update();
     }
 
     /** Le salon d'un défi accepté, où personne n'est encore entré. */

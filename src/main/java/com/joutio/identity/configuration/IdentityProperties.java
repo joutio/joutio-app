@@ -16,7 +16,7 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
  */
 @ConfigurationProperties("joutio.identity")
 public record IdentityProperties(List<String> allowedOrigins, String webUrl, @DefaultValue Set<String> adminEmails, String termsVersion,
-                                 @Nullable String jwk, @DefaultValue Codes codes, Mail mail, @DefaultValue Social social) {
+                                 @Nullable String jwk, @DefaultValue Codes codes, @DefaultValue Social social) {
 
     /**
      * @param fixed          un code fixe pour tout le monde, en local seulement
@@ -27,7 +27,4 @@ public record IdentityProperties(List<String> allowedOrigins, String webUrl, @De
     public record Social(@DefaultValue("https://www.googleapis.com/oauth2/v3/certs") String googleKeys,
                          @DefaultValue("https://www.facebook.com/.well-known/oauth/openid/jwks/") String facebookKeys,
                          @DefaultValue("https://graph.facebook.com/v26.0") String facebookGraph) {}
-
-    /** @param apiKey absente, le message est écrit dans le journal au lieu de partir */
-    public record Mail(@Nullable String apiKey, String from, String baseUrl) {}
 }

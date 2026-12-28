@@ -1,5 +1,6 @@
 package com.joutio.screen.web;
 
+import com.joutio.identity.identifier.AccountIdentifier;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
@@ -8,7 +9,6 @@ import com.joutio.game.identifier.GameIdentifier;
 import com.joutio.game.service.GameService;
 import com.joutio.game.valueobject.BotDifficulty;
 import com.joutio.game.valueobject.Opponents;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.topic.identifier.TopicIdentifier;
 import java.time.Instant;
@@ -47,7 +47,7 @@ class TopicScreenTests extends ScreenTestSupport {
         GameIdentifier duel = games.create(GameFixtures.played(topic), GameFixtures.opponents(ada, bob), GameFixtures.questions());
         games.forfeit(duel, bob);
         await().until(() -> jdbc.sql("select count(*) from duel_reward where game = ?").param(duel.id()).query(Long.class).single() == 2);
-        GameIdentifier training = games.create(GameFixtures.played(topic), new Opponents(ada, new PlayerIdentifier(Account.SYSTEM.id()), 200, 200, BotDifficulty.EASY),
+        GameIdentifier training = games.create(GameFixtures.played(topic), new Opponents(ada, new PlayerIdentifier(AccountIdentifier.SYSTEM.id()), 200, 200, BotDifficulty.EASY),
                 GameFixtures.questions());
 
         JsonNode sheet = screen(ada, "topics/{id}", topic.id());

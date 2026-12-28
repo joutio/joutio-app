@@ -133,8 +133,8 @@ class EmailCodeServiceTests {
 
     @Test
     void theSystemAccountReceivesNoCode() {
-        codes.requestSignIn(new Email("contact@joutio.com"));
-        verify(mails, never()).sendCode(eq(new Email("contact@joutio.com")), any(), any());
+        codes.requestSignIn(new Email("system@joutio.com"));
+        verify(mails, never()).sendCode(eq(new Email("system@joutio.com")), any(), any());
     }
 
     @Test

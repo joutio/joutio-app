@@ -2,7 +2,6 @@ package com.joutio.screen.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.valueobject.PremiumSource;
 import com.joutio.player.identifier.PlayerIdentifier;
@@ -41,7 +40,7 @@ class HomeScreenTests extends ScreenTestSupport {
         String pseudonym = "Ada_" + UUID.randomUUID().toString().substring(0, 6);
         PlayerIdentifier ada = player(pseudonym);
         players.updateLanguage(ada, Language.EN);
-        accounts.grantPremium(new AccountIdentifier(ada.id()), PremiumSource.MANUAL, null, Account.SYSTEM);
+        accounts.grantPremium(new AccountIdentifier(ada.id()), PremiumSource.MANUAL, null, AccountIdentifier.SYSTEM);
         jdbc.sql("insert into player_progress (id, player, rating, peak_rating, rated_games, wins, draws, losses, win_streak, best_win_streak, best_score, perfect_duels, fast_answers, illustrated_answers, day_streak, best_day_streak, last_active_day, version) values (?, ?, 1340, 1340, 4, 4, 0, 0, 4, 4, 0, 0, 0, 0, 3, 3, ?, 0)")
                 .params(UUID.randomUUID(), ada.id(), LocalDate.now(ZoneId.of("Europe/Paris"))).update();
         name(topic("Histoire"), "EN", "History");

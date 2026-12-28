@@ -1,10 +1,10 @@
 package com.joutio.identity.service;
 
+import com.joutio.identity.aggregate.Account;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.joutio.TestcontainersConfiguration;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.event.AccountEvent.AccountPremiumExpired;
 import com.joutio.identity.event.AccountEvent.AccountReinstated;
 import com.joutio.identity.identifier.AccountIdentifier;
@@ -48,7 +48,7 @@ class AccountServiceTests {
 
     @Test
     void theSystemAccountExistsFromTheStart() {
-        assertThat(accounts.find(Account.SYSTEM)).get().extracting(Account::isStaff).isEqualTo(true);
+        assertThat(accounts.find(AccountIdentifier.SYSTEM)).get().extracting(Account::isStaff).isEqualTo(true);
     }
 
     @Test
@@ -59,13 +59,13 @@ class AccountServiceTests {
 
     @Test
     void anOverdueSuspensionIsRecordedAsOver(Scenario scenario) {
-        accounts.suspend(ada, SuspensionReason.SPAM, null, ONE_DAY, Account.SYSTEM);
+        accounts.suspend(ada, SuspensionReason.SPAM, null, ONE_DAY, AccountIdentifier.SYSTEM);
         scenario.stimulate(() -> aDayPasses("suspension")).andWaitForEventOfType(AccountReinstated.class).matching(it -> it.account().equals(ada)).toArrive();
     }
 
     @Test
     void anOverduePremiumIsRecordedAsOver(Scenario scenario) {
-        accounts.grantPremium(ada, PremiumSource.MANUAL, ONE_DAY, Account.SYSTEM);
+        accounts.grantPremium(ada, PremiumSource.MANUAL, ONE_DAY, AccountIdentifier.SYSTEM);
         scenario.stimulate(() -> aDayPasses("premium")).andWaitForEventOfType(AccountPremiumExpired.class).matching(it -> it.account().equals(ada)).toArrive();
         assertThat(accounts.premium(ada)).isFalse();
     }

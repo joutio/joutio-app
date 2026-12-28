@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.joutio.TestcontainersConfiguration;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.identifier.SignInIdentifier;
 import com.joutio.identity.valueobject.Email;
@@ -55,8 +54,8 @@ class SignInServiceTests {
 
     @Test
     void theSystemAccountNeverSignsIn() {
-        refused("identity:userDeleted", () -> signIns.start(Account.SYSTEM, SignInChannel.WEB));
-        refused("identity:userDeleted", () -> signIns.missing(Account.SYSTEM));
+        refused("identity:userDeleted", () -> signIns.start(AccountIdentifier.SYSTEM, SignInChannel.WEB));
+        refused("identity:userDeleted", () -> signIns.missing(AccountIdentifier.SYSTEM));
     }
 
     @Test

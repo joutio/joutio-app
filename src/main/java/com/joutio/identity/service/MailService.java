@@ -1,38 +1,29 @@
 package com.joutio.identity.service;
 
-import com.joutio.identity.configuration.IdentityProperties;
 import com.joutio.identity.entity.Suspension;
 import com.joutio.identity.event.AccountEvent.AccountSuspended;
 import com.joutio.identity.valueobject.CodePurpose;
 import com.joutio.identity.valueobject.Email;
 import com.joutio.identity.valueobject.SuspensionReason;
+import com.joutio.shared.service.ResendService;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
-import java.util.List;
-import java.util.Map;
-import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.ddd.annotation.Service;
-import org.springframework.http.HttpHeaders;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.transaction.annotation.Propagation;
-import org.springframework.util.StringUtils;
-import org.springframework.web.client.RestClient;
 
-/** Les e-mails de Joutio, envoyés par Resend. Sans clé d'API, ils sont écrits dans le journal. */
-@Slf4j
+/** Les e-mails du compte : codes et suspension. */
 @Service
 class MailService {
 
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm").withZone(ZoneId.of("Europe/Paris"));
 
     private final AccountService accounts;
-    private final IdentityProperties.Mail settings;
-    private final RestClient resend;
+    private final ResendService resend;
 
-    MailService(AccountService accounts, IdentityProperties identity, RestClient.Builder http) {
+    MailService(AccountService accounts, ResendService resend) {
         this.accounts = accounts;
-        this.settings = identity.mail();
-        this.resend = http.baseUrl(settings.baseUrl()).build();
+        this.resend = resend;
     }
 
     void sendCode(Email to, CodePurpose purpose, String code) {
@@ -60,14 +51,7 @@ class MailService {
     }
 
     private void send(Email to, String subject, String content) {
-        if (!StringUtils.hasText(settings.apiKey())) {
-            log.warn("No mail API key, not sent to {}: {}\n{}", to.email(), subject, content);
-            return;
-        }
-        String html = "<div style=\"font-family:Arial,sans-serif;max-width:480px;margin:0 auto\">" + content + "</div>";
-        resend.post().uri("/emails").header(HttpHeaders.AUTHORIZATION, "Bearer " + settings.apiKey())
-                .body(Map.of("from", settings.from(), "to", List.of(to.email()), "subject", subject, "html", html))
-                .retrieve().toBodilessEntity();
+        resend.send(to.email(), subject, content);
     }
 
     private static String suspended(Suspension suspension) {

@@ -1,5 +1,6 @@
 package com.joutio.moderation.service;
 
+import com.joutio.identity.aggregate.Account;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.ddd.annotation.Service;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -19,7 +20,6 @@ import com.joutio.game.aggregate.Game;
 import com.joutio.game.identifier.GameIdentifier;
 import com.joutio.game.service.GameService;
 import com.joutio.game.valueobject.GameStatus;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.event.AccountEvent.AccountDeleted;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
@@ -91,7 +91,7 @@ public class PlayerReportService {
             throw notAllowed("A player cannot report themselves");
         }
         AccountIdentifier account = new AccountIdentifier(target.id());
-        if (account.equals(Account.SYSTEM)) {
+        if (account.equals(AccountIdentifier.SYSTEM)) {
             throw new Problem(HttpStatus.FORBIDDEN, "urn:joutio:bff:user:protectedAccount", "The system account cannot be moderated");
         }
         Account found = accounts.findAny(account)

@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.valueobject.AccountStatus;
 import com.joutio.identity.valueobject.AccountFilter;
@@ -72,7 +71,7 @@ class AdminTests extends ScreenTestSupport {
         assertThat(found("q=" + unique("nobody"))).isEmpty();
         assertThat(found("q=%25")).isEmpty();
         assertThat(found("q=" + zelie.id() + "&status=SUSPENDED")).isEmpty();
-        accounts.suspend(new AccountIdentifier(zelie.id()), com.joutio.identity.valueobject.SuspensionReason.SPAM, null, null, Account.SYSTEM);
+        accounts.suspend(new AccountIdentifier(zelie.id()), com.joutio.identity.valueobject.SuspensionReason.SPAM, null, null, AccountIdentifier.SYSTEM);
         assertThat(found("q=" + zelie.id() + "&status=SUSPENDED")).containsExactly(zelie.id().toString());
         assertThat(found("q=" + zelie.id() + "&status=ACTIVE")).isEmpty();
         JsonNode row = read("/api/admin/users?q=" + zelie.id()).path("content").get(0);
@@ -188,7 +187,7 @@ class AdminTests extends ScreenTestSupport {
         assertThat(reinstated.path("suspensions").get(0).path("reinstatementReason").asString()).isEqualTo("MANUAL");
         assertThat(reinstated.path("suspensions").get(0).path("reinstatedBy").asString()).isEqualTo(staff.id().toString());
         assertThat(reinstated.path("suspensions").get(0).path("reinstatementNote").asString()).isEqualTo("erreur");
-        assertThat(suspend(new PlayerIdentifier(Account.SYSTEM.id()), "{\"reason\":\"SPAM\",\"note\":null,\"durationHours\":null}"))
+        assertThat(suspend(new PlayerIdentifier(AccountIdentifier.SYSTEM.id()), "{\"reason\":\"SPAM\",\"note\":null,\"durationHours\":null}"))
                 .hasStatus(HttpStatus.FORBIDDEN).bodyJson().extractingPath("$.type").isEqualTo("urn:joutio:identity:systemAccountProtected");
     }
 

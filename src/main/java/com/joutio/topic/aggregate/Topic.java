@@ -1,6 +1,6 @@
 package com.joutio.topic.aggregate;
 
-import com.joutio.identity.aggregate.Account;
+import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.player.aggregate.Player;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.shared.exception.Problem;
@@ -551,7 +551,7 @@ public class Topic extends AbstractAggregateRoot<Topic> implements AggregateRoot
     }
 
     private static PlayerIdentifier system() {
-        return new PlayerIdentifier(Account.SYSTEM.id());
+        return new PlayerIdentifier(AccountIdentifier.SYSTEM.id());
     }
 
     private static Problem notOwner() {

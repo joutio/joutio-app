@@ -1,5 +1,6 @@
 package com.joutio.topic.aggregate;
 
+import com.joutio.identity.identifier.AccountIdentifier;
 import static com.joutio.topic.TopicFixtures.question;
 import static com.joutio.topic.TopicFixtures.topic;
 import static com.joutio.topic.aggregate.TopicTests.NOW;
@@ -11,7 +12,6 @@ import static com.joutio.topic.aggregate.TopicTests.staff;
 import static com.joutio.topic.aggregate.TopicTests.stranger;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.joutio.identity.aggregate.Account;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.shared.valueobject.Language;
 import com.joutio.topic.event.QuestionEvent.QuestionArchived;
@@ -105,8 +105,8 @@ class QuestionTests {
 
     @Test
     void theTopicOfJoutioHasNoCap() {
-        Topic joutio = new Topic(topic.getId(), new PlayerIdentifier(Account.SYSTEM.id()), topic.getNames(), topic.getCategory(), NOW);
-        question(joutio, null, Language.FR).submit(new Requester(new PlayerIdentifier(Account.SYSTEM.id()), false, false), joutio, FREE, 500);
+        Topic joutio = new Topic(topic.getId(), new PlayerIdentifier(AccountIdentifier.SYSTEM.id()), topic.getNames(), topic.getCategory(), NOW);
+        question(joutio, null, Language.FR).submit(new Requester(new PlayerIdentifier(AccountIdentifier.SYSTEM.id()), false, false), joutio, FREE, 500);
     }
 
     @Test

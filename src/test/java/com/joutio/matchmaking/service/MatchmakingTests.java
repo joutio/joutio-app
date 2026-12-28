@@ -9,7 +9,6 @@ import static org.mockito.Mockito.when;
 import com.joutio.TestcontainersConfiguration;
 import com.joutio.game.identifier.GameIdentifier;
 import com.joutio.game.service.GameService;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.event.AccountEvent.AccountDeleted;
 import com.joutio.identity.valueobject.PremiumSource;
 import com.joutio.identity.valueobject.SuspensionReason;
@@ -358,7 +357,7 @@ class MatchmakingTests {
         PlayerIdentifier gone = player();
         jdbc.sql("delete from player where id = ?").param(gone.id()).update();
         PlayerIdentifier banned = player();
-        accounts.suspend(new AccountIdentifier(banned.id()), SuspensionReason.SPAM, null, null, Account.SYSTEM);
+        accounts.suspend(new AccountIdentifier(banned.id()), SuspensionReason.SPAM, null, null, AccountIdentifier.SYSTEM);
         refused(() -> challenges.issue(ada, ada, topic, null), 400, "challenge:self");
         refused(() -> challenges.issue(ada, nobody, topic, null), 404, "player:notFound");
         refused(() -> challenges.issue(ada, gone, topic, null), 400, "challenge:opponentDeleted");
@@ -400,7 +399,7 @@ class MatchmakingTests {
         refused(() -> rooms.train(ada, sixth, BotDifficulty.NORMAL), 429, "room:quotaExceeded");
         refused(() -> rooms.share(ada, topics.getFirst()), 409, "room:alreadyOpenOnTopic");
         challenges.issue(bob, ada, sixth, null);
-        accounts.grantPremium(new AccountIdentifier(ada.id()), PremiumSource.MANUAL, null, Account.SYSTEM);
+        accounts.grantPremium(new AccountIdentifier(ada.id()), PremiumSource.MANUAL, null, AccountIdentifier.SYSTEM);
         topic = topic(7);
         challenges.issue(ada, bob, topic, null);
         rooms.share(ada, topic);

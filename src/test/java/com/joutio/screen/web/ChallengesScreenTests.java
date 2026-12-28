@@ -3,7 +3,6 @@ package com.joutio.screen.web;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.valueobject.PremiumSource;
 import com.joutio.matchmaking.identifier.ChallengeIdentifier;
@@ -26,7 +25,7 @@ class ChallengesScreenTests extends PlayersScreenTestSupport {
         PlayerIdentifier me = player();
         String pseudonym = unique("Ada");
         PlayerIdentifier ada = player(pseudonym);
-        accounts.grantPremium(new AccountIdentifier(ada.id()), PremiumSource.MANUAL, null, Account.SYSTEM);
+        accounts.grantPremium(new AccountIdentifier(ada.id()), PremiumSource.MANUAL, null, AccountIdentifier.SYSTEM);
         PlayerIdentifier bob = player();
         ChallengeIdentifier received = challenges.issue(ada, me, topic("Rome"), null);
         challenges.issue(me, bob, topic("Jazz"), null);

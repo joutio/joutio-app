@@ -36,7 +36,7 @@ public class Notification extends AbstractAggregateRoot<Notification> implements
     private final NotificationIdentifier id;
     private final Association<Player, PlayerIdentifier> recipient;
     private final @Enumerated(EnumType.STRING) NotificationType type;
-    /** Le défi, le salon, le signalement, le suiveur, la suspension ou le sujet à l'origine. */
+    /** Le défi, le salon, le signalement, le suiveur, la suspension, le sujet ou le contenu signalé à l'origine. */
     private final UUID source;
     private final Instant occurredAt;
     private final Instant createdAt;

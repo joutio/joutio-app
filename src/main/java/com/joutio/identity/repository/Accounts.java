@@ -24,6 +24,8 @@ public interface Accounts extends Repository<Account, AccountIdentifier>, Associ
 
     List<Account> findByIdIn(Collection<AccountIdentifier> ids);
 
+    List<Account> findByStaffIsTrueAndDeletedAtIsNull();
+
     @Lock(LockModeType.OPTIMISTIC_FORCE_INCREMENT)
     Optional<Account> findForChangeById(AccountIdentifier id);
 

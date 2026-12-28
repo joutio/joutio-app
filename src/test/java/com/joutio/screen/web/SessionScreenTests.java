@@ -2,7 +2,6 @@ package com.joutio.screen.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.valueobject.PremiumSource;
 import com.joutio.player.identifier.PlayerIdentifier;
@@ -17,7 +16,7 @@ class SessionScreenTests extends PlayersScreenTestSupport {
         String pseudonym = unique("Mel");
         PlayerIdentifier me = player(pseudonym);
         players.updateLanguage(me, Language.EN);
-        accounts.grantPremium(new AccountIdentifier(me.id()), PremiumSource.MANUAL, null, Account.SYSTEM);
+        accounts.grantPremium(new AccountIdentifier(me.id()), PremiumSource.MANUAL, null, AccountIdentifier.SYSTEM);
 
         JsonNode session = screen(me, "session");
 

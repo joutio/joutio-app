@@ -33,7 +33,7 @@ class AccountTests {
     static final ModerationTerm ONE_DAY = new ModerationTerm(Duration.ofDays(1));
 
     void suspend(ModerationTerm term) {
-        account.suspend(SuspensionReason.SPAM, null, term, Account.SYSTEM, NOW);
+        account.suspend(SuspensionReason.SPAM, null, term, AccountIdentifier.SYSTEM, NOW);
     }
 
     @Test
@@ -52,23 +52,23 @@ class AccountTests {
     @Test
     void reinstatingTwiceChangesNothing() {
         suspend(null);
-        account.reinstate(ReinstatementReason.MANUAL, null, Account.SYSTEM, TOMORROW);
-        account.reinstate(ReinstatementReason.EXPIRED, null, Account.SYSTEM, TOMORROW.plusSeconds(1));
+        account.reinstate(ReinstatementReason.MANUAL, null, AccountIdentifier.SYSTEM, TOMORROW);
+        account.reinstate(ReinstatementReason.EXPIRED, null, AccountIdentifier.SYSTEM, TOMORROW.plusSeconds(1));
         assertThat(account.getSuspensions().getFirst().getReinstatementReason()).isEqualTo(ReinstatementReason.MANUAL);
     }
 
     @Test
     void reinstatingEndsTheSuspensionInForceAndNotAnOverdueOne() {
         suspend(ONE_DAY);
-        account.suspend(SuspensionReason.SPAM, null, null, Account.SYSTEM, TOMORROW);
-        account.reinstate(ReinstatementReason.MANUAL, null, Account.SYSTEM, TOMORROW);
+        account.suspend(SuspensionReason.SPAM, null, null, AccountIdentifier.SYSTEM, TOMORROW);
+        account.reinstate(ReinstatementReason.MANUAL, null, AccountIdentifier.SYSTEM, TOMORROW);
         assertThat(account.status(TOMORROW)).isEqualTo(AccountStatus.ACTIVE);
     }
 
     @Test
     void aLateExpiryNeverEndsASuspensionStillInForce() {
         suspend(null);
-        account.reinstate(ReinstatementReason.EXPIRED, null, Account.SYSTEM, TOMORROW);
+        account.reinstate(ReinstatementReason.EXPIRED, null, AccountIdentifier.SYSTEM, TOMORROW);
         assertThat(account.status(TOMORROW)).isEqualTo(AccountStatus.SUSPENDED);
     }
 
@@ -79,7 +79,7 @@ class AccountTests {
 
     @Test
     void aSuspendedAccountExercisesNoPremium() {
-        account.grantPremium(PremiumSource.MANUAL, null, Account.SYSTEM, NOW);
+        account.grantPremium(PremiumSource.MANUAL, null, AccountIdentifier.SYSTEM, NOW);
         suspend(ONE_DAY);
         assertThat(account.premium(NOW)).isEmpty();
         assertThat(account.premium(TOMORROW)).isPresent();
@@ -87,9 +87,9 @@ class AccountTests {
 
     @Test
     void onlyOnePremiumIsActiveAtATime() {
-        account.grantPremium(PremiumSource.MANUAL, ONE_DAY, Account.SYSTEM, NOW);
-        refused("identity:premiumAlreadyActive", () -> account.grantPremium(PremiumSource.MANUAL, null, Account.SYSTEM, NOW));
-        account.grantPremium(PremiumSource.MANUAL, null, Account.SYSTEM, TOMORROW);
+        account.grantPremium(PremiumSource.MANUAL, ONE_DAY, AccountIdentifier.SYSTEM, NOW);
+        refused("identity:premiumAlreadyActive", () -> account.grantPremium(PremiumSource.MANUAL, null, AccountIdentifier.SYSTEM, NOW));
+        account.grantPremium(PremiumSource.MANUAL, null, AccountIdentifier.SYSTEM, TOMORROW);
         assertThat(account.getPremiums()).hasSize(2);
     }
 
@@ -124,11 +124,11 @@ class AccountTests {
 
     @Test
     void theSystemAccountIsProtected() {
-        Account system = new Account(Account.SYSTEM, new Email("contact@joutio.com"), null, NOW);
+        Account system = new Account(AccountIdentifier.SYSTEM, new Email("system@joutio.com"), null, NOW);
         assertThat(system.isStaff()).isTrue();
         refused("identity:systemAccountProtected", () -> system.delete(NOW));
         refused("identity:systemAccountProtected", system::revokeStaff);
-        refused("identity:systemAccountProtected", () -> system.suspend(SuspensionReason.SPAM, null, null, Account.SYSTEM, NOW));
+        refused("identity:systemAccountProtected", () -> system.suspend(SuspensionReason.SPAM, null, null, AccountIdentifier.SYSTEM, NOW));
     }
 
     @Test

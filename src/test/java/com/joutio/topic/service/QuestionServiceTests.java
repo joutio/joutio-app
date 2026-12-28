@@ -7,7 +7,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 
 import com.joutio.TestcontainersConfiguration;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
 import com.joutio.identity.valueobject.Email;
@@ -76,7 +75,7 @@ class QuestionServiceTests {
         topic = topics.save(TopicFixtures.published());
         ada = register();
         bob = register();
-        accounts.grantPremium(new AccountIdentifier(ada.id()), PremiumSource.MANUAL, null, Account.SYSTEM);
+        accounts.grantPremium(new AccountIdentifier(ada.id()), PremiumSource.MANUAL, null, AccountIdentifier.SYSTEM);
     }
 
     PlayerIdentifier register() {
@@ -110,7 +109,7 @@ class QuestionServiceTests {
 
     @Test
     void twoQuestionsCannotExceedThePlan() throws Exception {
-        accounts.revokePremium(new AccountIdentifier(ada.id()), null, Account.SYSTEM);
+        accounts.revokePremium(new AccountIdentifier(ada.id()), null, AccountIdentifier.SYSTEM);
         TopicIdentifier id = draft(topicService, ada, "Sujet");
         for (int i = 0; i < 29; i++) {
             propose(id, ada, "Question " + i);

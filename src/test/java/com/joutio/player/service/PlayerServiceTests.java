@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.joutio.TestcontainersConfiguration;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.event.AccountEvent.AccountDeleted;
 import com.joutio.identity.event.AccountEvent.AccountRegistered;
 import com.joutio.identity.identifier.AccountIdentifier;
@@ -113,8 +112,8 @@ class PlayerServiceTests {
 
     @Test
     void theSystemPlaysUnderItsOwnName(Scenario scenario) {
-        PlayerIdentifier system = new PlayerIdentifier(Account.SYSTEM.id());
-        scenario.publish(new AccountRegistered(Account.SYSTEM)).andWaitForStateChange(() -> players.find(system).isPresent(), it -> it).andVerify(it -> {});
+        PlayerIdentifier system = new PlayerIdentifier(AccountIdentifier.SYSTEM.id());
+        scenario.publish(new AccountRegistered(AccountIdentifier.SYSTEM)).andWaitForStateChange(() -> players.find(system).isPresent(), it -> it).andVerify(it -> {});
         assertThat(pseudonymOf(system)).isEqualTo(new Pseudonym("JoutioBot"));
     }
 

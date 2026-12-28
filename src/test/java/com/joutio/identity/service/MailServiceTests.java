@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.joutio.TestcontainersConfiguration;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.valueobject.CodePurpose;
 import com.joutio.identity.valueobject.Email;
@@ -58,8 +57,8 @@ class MailServiceTests {
     @DynamicPropertySource
     static void fakeResend(DynamicPropertyRegistry properties) throws IOException {
         start(0);
-        properties.add("joutio.identity.mail.api-key", () -> "key");
-        properties.add("joutio.identity.mail.base-url", () -> "http://localhost:" + resend.getAddress().getPort());
+        properties.add("joutio.mail.api-key", () -> "key");
+        properties.add("joutio.mail.base-url", () -> "http://localhost:" + resend.getAddress().getPort());
     }
 
     @AfterAll
@@ -71,7 +70,7 @@ class MailServiceTests {
     void aSuspendedPlayerLearnsWhyAndUntilWhen() {
         AccountIdentifier ada = new AccountIdentifier(UUID.randomUUID());
         accounts.register(ada, new Email(ada.id() + "@joutio.test"), null);
-        accounts.suspend(ada, SuspensionReason.CHEATING, null, null, Account.SYSTEM);
+        accounts.suspend(ada, SuspensionReason.CHEATING, null, null, AccountIdentifier.SYSTEM);
         Awaitility.await().atMost(Duration.ofSeconds(5)).until(() -> SENT.stream().anyMatch(it -> it.contains(ada.id().toString())));
         assertThat(SENT).filteredOn(it -> it.contains(ada.id().toString())).singleElement().asString().startsWith("Bearer key").contains(ada.id() + "@joutio.test", "définitivement", "triche");
     }
@@ -106,8 +105,8 @@ class MailServiceTests {
         AccountIdentifier bob = new AccountIdentifier(UUID.randomUUID());
         accounts.register(bob, new Email(bob.id() + "@joutio.test"), null);
         transactions.executeWithoutResult(it -> {
-            accounts.suspend(bob, SuspensionReason.CHEATING, null, null, Account.SYSTEM);
-            accounts.reinstate(bob, ReinstatementReason.MANUAL, null, Account.SYSTEM);
+            accounts.suspend(bob, SuspensionReason.CHEATING, null, null, AccountIdentifier.SYSTEM);
+            accounts.reinstate(bob, ReinstatementReason.MANUAL, null, AccountIdentifier.SYSTEM);
         });
         Awaitility.await().atMost(Duration.ofSeconds(5)).until(() -> jdbc
                 .sql("select count(*) from event_publication where listener_id like '%MailService%' and completion_date is null").query(Long.class).single() == 0);

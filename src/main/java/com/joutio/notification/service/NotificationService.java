@@ -2,6 +2,14 @@ package com.joutio.notification.service;
 
 import com.joutio.identity.event.AccountEvent.AccountDeleted;
 import com.joutio.identity.event.AccountEvent.AccountSuspended;
+import com.joutio.identity.service.AccountService;
+import com.joutio.moderation.event.ContentNoticeReceived;
+import com.joutio.moderation.event.PlayerReportEvent.PlayerReported;
+import com.joutio.player.aggregate.Player;
+import com.joutio.topic.valueobject.TeamRole;
+import com.joutio.topic.valueobject.TopicName;
+import com.joutio.shared.valueobject.Language;
+import java.util.Objects;
 import com.joutio.matchmaking.event.ChallengeEvent.ChallengeAccepted;
 import com.joutio.matchmaking.event.ChallengeEvent.ChallengeCancelled;
 import com.joutio.matchmaking.event.ChallengeEvent.ChallengeDeclined;
@@ -61,6 +69,7 @@ public class NotificationService {
     private final TopicService topics;
     private final ChallengeService challenges;
     private final RoomService rooms;
+    private final AccountService accounts;
     private final Clock clock;
 
     public void read(NotificationIdentifier id, PlayerIdentifier me) {
@@ -188,12 +197,48 @@ public class NotificationService {
         closed(event.room());
     }
 
-    /** Au créateur du sujet, sans jamais le signalant. */
+    /** À qui arbitre la question, sans jamais le signalant. */
     @ApplicationModuleListener
     void on(QuestionReported event) {
-        topics.find(event.topic()).ifPresent(topic -> write(
-                draft(topic.getCreator().getId(), NotificationType.QUESTION_REPORTED, event.report().id(), event.reportedAt()).about(event.topic()),
-                false));
+        arbiters(event.topic()).forEach(arbiter -> write(
+                draft(arbiter, NotificationType.QUESTION_REPORTED, event.report().id(), event.reportedAt()).about(event.topic()), false));
+    }
+
+    @ApplicationModuleListener
+    void on(PlayerReported event) {
+        Instant reportedAt = Objects.requireNonNull(event.lastReportedAt());
+        staff().forEach(member -> write(draft(member, NotificationType.PLAYER_REPORTED, event.report().id(), reportedAt), false));
+    }
+
+    @ApplicationModuleListener
+    void on(ContentNoticeReceived event) {
+        staff().forEach(member -> write(draft(member, NotificationType.CONTENT_NOTICE_RECEIVED, event.notice().id(), event.receivedAt()), false));
+    }
+
+    /**
+     * Qui arbitre les signalements d'un sujet : le staff pour un sujet officiel, sinon son créateur et ses administrateurs.
+     */
+    @Transactional(readOnly = true)
+    public List<PlayerIdentifier> arbiters(TopicIdentifier id) {
+        return topics.find(id).map(topic -> topic.isOfficial() ? staff() : topic.getMembers().stream()
+                .filter(member -> member.getRole() == TeamRole.CREATOR || member.getRole() == TeamRole.ADMIN)
+                .map(member -> member.getPlayer().getId())
+                .toList()).orElseGet(List::of);
+    }
+
+    /** Le nom du sujet, en français s'il en a un. */
+    @Transactional(readOnly = true)
+    public String topicName(TopicIdentifier id) {
+        return topics.find(id)
+                .flatMap(topic -> Optional.ofNullable(topic.getNames().get(Language.FR)).or(() -> topic.getNames().values().stream().findFirst()))
+                .map(TopicName::name)
+                .orElse("");
+    }
+
+    /** Les membres du staff, comme joueurs. */
+    @Transactional(readOnly = true)
+    public List<PlayerIdentifier> staff() {
+        return accounts.staff().stream().map(account -> new PlayerIdentifier(account.id())).toList();
     }
 
     /** Sauf si son créateur l'a voulu. */
@@ -255,7 +300,7 @@ public class NotificationService {
     }
 
     private Notification by(Notification notification, PlayerIdentifier actor) {
-        return notification.by(actor, players.find(actor).map(player -> player.getPseudonym()).orElse(null));
+        return notification.by(actor, players.find(actor).map(Player::getPseudonym).orElse(null));
     }
 
     /** Rien si le défi n'attend plus : son annulation a pu être traitée avant. */

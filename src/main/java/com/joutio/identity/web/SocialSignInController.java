@@ -12,7 +12,6 @@ import com.joutio.identity.valueobject.SocialProvider;
 import com.joutio.shared.exception.Problem;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import java.io.IOException;
@@ -20,6 +19,7 @@ import java.net.URI;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -77,7 +77,7 @@ class SocialSignInController implements AuthenticationSuccessHandler, Authentica
     }
 
     @Override
-    public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response, Authentication authentication) throws IOException {
+    public void onAuthenticationSuccess(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull Authentication authentication) throws IOException {
         boolean tool = ToolSignInController.consumeSocialLogin(request);
         OAuth2AuthenticationToken provided = (OAuth2AuthenticationToken) authentication;
         String email = provided.getPrincipal().getAttribute("email");
@@ -110,7 +110,7 @@ class SocialSignInController implements AuthenticationSuccessHandler, Authentica
     }
 
     @Override
-    public void onAuthenticationFailure(HttpServletRequest request, HttpServletResponse response, AuthenticationException failure) throws IOException {
+    public void onAuthenticationFailure(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, AuthenticationException failure) throws IOException {
         log.warn("Social sign-in failed: {}", failure.getMessage());
         refuse(response, ToolSignInController.consumeSocialLogin(request), "oauth2");
     }

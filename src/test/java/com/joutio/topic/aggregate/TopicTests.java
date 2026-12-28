@@ -1,10 +1,10 @@
 package com.joutio.topic.aggregate;
 
+import com.joutio.identity.identifier.AccountIdentifier;
 import static com.joutio.topic.TopicFixtures.topic;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.joutio.identity.aggregate.Account;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.shared.exception.Problem;
 import com.joutio.shared.valueobject.Language;
@@ -179,7 +179,7 @@ class TopicTests {
     @Test
     void theStaffAndTheSystemAccountIgnoreThePlan() {
         assertThat(publish(topic(), staff(), 5, 40).published()).isTrue();
-        PlayerIdentifier system = new PlayerIdentifier(Account.SYSTEM.id());
+        PlayerIdentifier system = new PlayerIdentifier(AccountIdentifier.SYSTEM.id());
         Topic official = new Topic(new TopicIdentifier(UUID.randomUUID()), system, Map.of(Language.FR, new TopicName("Officiel")),
                 TopicCategory.GENERAL, NOW);
         publish(official, new Requester(system, false, false), 40, 200);

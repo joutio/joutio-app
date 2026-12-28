@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.valueobject.SuspensionReason;
-import com.joutio.identity.aggregate.Account;
 import com.joutio.matchmaking.identifier.RoomIdentifier;
 import com.joutio.matchmaking.service.RoomService;
 import com.joutio.player.identifier.PlayerIdentifier;
@@ -70,7 +69,7 @@ class ShareLinkTests extends PlayersScreenTestSupport {
     @Test
     void aHiddenPlayerGivesTheGenericPage() throws Exception {
         PlayerIdentifier suspended = player(unique("Sam"));
-        accounts.suspend(new AccountIdentifier(suspended.id()), SuspensionReason.SPAM, null, null, Account.SYSTEM);
+        accounts.suspend(new AccountIdentifier(suspended.id()), SuspensionReason.SPAM, null, null, AccountIdentifier.SYSTEM);
         PlayerIdentifier deleted = player(unique("Gone"));
         accounts.delete(new AccountIdentifier(deleted.id()));
 
@@ -84,7 +83,7 @@ class ShareLinkTests extends PlayersScreenTestSupport {
     void anExpiredSuspensionShowsThePlayerAgain() throws Exception {
         String pseudonym = unique("Lea");
         PlayerIdentifier lea = player(pseudonym);
-        accounts.suspend(new AccountIdentifier(lea.id()), SuspensionReason.SPAM, null, null, Account.SYSTEM);
+        accounts.suspend(new AccountIdentifier(lea.id()), SuspensionReason.SPAM, null, null, AccountIdentifier.SYSTEM);
         jdbc.sql("update suspension set until = ? where account_id = ?")
                 .params(Instant.now().minusSeconds(1).atOffset(ZoneOffset.UTC), lea.id()).update();
 
