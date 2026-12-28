@@ -1,3 +1,9 @@
+## [1.7.0](https://github.com/joutio/joutio-app/compare/v1.6.0...v1.7.0) (2026-12-28)
+
+### Features
+
+* **game:** announce each round in its own phase ([45e83e3](https://github.com/joutio/joutio-app/commit/45e83e3e9d1c5d2f4d8f340d486e5f5c07a4d094))
+
 ## [1.6.0](https://github.com/joutio/joutio-app/compare/v1.5.0...v1.6.0) (2026-12-28)
 
 ### Features
