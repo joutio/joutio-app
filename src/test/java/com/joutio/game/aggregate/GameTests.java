@@ -144,7 +144,25 @@ class GameTests {
         assertThat(game.getRounds().getFirst().getStatus()).isEqualTo(RoundStatus.CREATED);
         Instant due = game.getNextStepAt();
         game.advance(due).advance(due);
-        assertThat(game.getRounds().getFirst().getStatus()).isEqualTo(RoundStatus.QUESTION_SHOWN);
+        assertThat(game.getRounds().getFirst().getStatus()).isEqualTo(RoundStatus.ANNOUNCED);
+    }
+
+    @Test
+    void eachRoundIsAnnouncedBeforeItsQuestionAtTheInstantsGivenAhead() {
+        Game game = game(null);
+        Round first = game.getRounds().getFirst();
+        assertThat(Duration.between(now, first.getIntroAt())).isEqualTo(Duration.ofMillis(4150));
+        assertThat(Duration.between(first.getIntroAt(), first.getShownAt())).isEqualTo(Duration.ofMillis(2400));
+        step(game);
+        assertThat(first.getStatus()).isEqualTo(RoundStatus.ANNOUNCED);
+        step(game);
+        assertThat(first.getStatus()).isEqualTo(RoundStatus.QUESTION_SHOWN);
+        reveal(game);
+        game.answer(ADA, 1, Choice.A, 900L, now.plusSeconds(1));
+        game.answer(BOB, 1, Choice.A, 900L, now.plusSeconds(1));
+        Round second = game.getRounds().get(1);
+        assertThat(Duration.between(first.getClosedAt(), second.getIntroAt())).isEqualTo(Duration.ofMillis(2500));
+        assertThat(game.getNextStepAt()).isEqualTo(second.getIntroAt());
     }
 
     @Test

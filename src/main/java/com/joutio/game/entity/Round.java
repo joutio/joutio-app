@@ -35,10 +35,12 @@ import org.springframework.http.HttpStatus;
 public class Round implements Entity<Game, RoundIdentifier> {
 
     public static final int LAST = 7;
+    /** Le temps laissé à la correction avant que la manche suivante ne s'annonce. */
+    private static final Duration CORRECTION = Duration.ofMillis(2500);
+    private static final Duration ANNOUNCEMENT = Duration.ofMillis(2400);
     private static final Duration READING = Duration.ofMillis(2000);
     private static final Duration ANSWERING = Duration.ofMillis(860 + 10_000);
     private static final Duration GRACE = Duration.ofMillis(1000);
-    private static final Duration TRANSITION = Duration.ofMillis(4900);
     private static final long FASTEST_HUMAN_MS = 250;
     private static final long FAST_MS = 3000;
 
@@ -53,12 +55,12 @@ public class Round implements Entity<Game, RoundIdentifier> {
     private final @ElementCollection @BatchSize(size = 350) @MapKeyEnumerated(EnumType.STRING) @MapKeyColumn(name = "seat") Map<Seat, Answer> answers = new EnumMap<>(Seat.class);
     private final @Nullable BotAnswer bot;
     private @Enumerated(EnumType.STRING) RoundStatus status = RoundStatus.CREATED;
+    private @Nullable Instant introAt;
     private @Nullable Instant shownAt;
     private @Nullable Instant revealAt;
     private @Nullable Instant revealedAt;
     private @Nullable Instant answerDeadlineAt;
     private @Nullable Instant closedAt;
-    private @Nullable Instant nextRoundAt;
 
     public Round(int number, Question sheet, @Nullable BotAnswer bot) {
         this.id = new RoundIdentifier(UUID.randomUUID());
@@ -69,6 +71,20 @@ public class Round implements Entity<Game, RoundIdentifier> {
         this.difficulty = sheet.getDifficulty();
         this.wordings = Map.copyOf(sheet.getWordings());
         this.bot = bot;
+    }
+
+    /** Fixe l'heure de l'annonce, et donc celle de la question, pour que les écrans les préparent. */
+    public Instant schedule(Instant at) {
+        introAt = at;
+        shownAt = at.plus(ANNOUNCEMENT);
+        return introAt;
+    }
+
+    /** La manche s'annonce ; rend l'heure de sa question. */
+    public Instant announce(Instant now) {
+        schedule(now);
+        status = RoundStatus.ANNOUNCED;
+        return shownAt;
     }
 
     public Instant start(Instant now) {
@@ -107,15 +123,18 @@ public class Round implements Entity<Game, RoundIdentifier> {
         answers.put(Seat.SECOND, new Answer(bot.botChoice(), points(bot.botChoice(), bot.thinkingMs()), bot.thinkingMs()));
     }
 
-    /** Clôt la manche ; un joueur qui n'a pas répondu marque zéro. Rend l'heure de la manche suivante, rien après la dernière. */
-    public @Nullable Instant close(Instant now) {
+    /** Clôt la manche ; un joueur qui n'a pas répondu marque zéro. */
+    public void close(Instant now) {
         for (Seat seat : Seat.values()) {
             answers.putIfAbsent(seat, new Answer(null, 0, ANSWERING.toMillis()));
         }
         status = RoundStatus.CLOSED;
         closedAt = now;
-        nextRoundAt = number == LAST ? null : now.plus(TRANSITION);
-        return nextRoundAt;
+    }
+
+    /** L'heure à laquelle la manche suivante s'annonce, une fois la correction montrée. */
+    public Instant correctionEnd() {
+        return closedAt.plus(CORRECTION);
     }
 
     /** Ce que vaut une bonne réponse, hors vitesse : dix points, le double à la dernière manche. */
@@ -134,6 +153,11 @@ public class Round implements Entity<Game, RoundIdentifier> {
 
     public boolean complete() {
         return answers.size() == Seat.values().length;
+    }
+
+    /** La question a paru : avant cela, personne ne la connaît. */
+    public boolean shown() {
+        return status != RoundStatus.CREATED && status != RoundStatus.ANNOUNCED;
     }
 
     public boolean bonus() {

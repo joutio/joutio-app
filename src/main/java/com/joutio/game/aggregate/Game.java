@@ -3,6 +3,7 @@ package com.joutio.game.aggregate;
 import com.joutio.game.entity.Round;
 import com.joutio.game.event.GameEvent.GameCancelled;
 import com.joutio.game.event.GameEvent.GameCreated;
+import com.joutio.game.event.GameEvent.RoundAnnounced;
 import com.joutio.game.event.GameEvent.GameEnded;
 import com.joutio.game.event.GameEvent.GameForfeited;
 import com.joutio.game.event.GameEvent.QuestionAnswered;
@@ -62,7 +63,8 @@ import org.springframework.http.HttpStatus;
 @Getter
 public class Game extends AbstractAggregateRoot<Game> implements AggregateRoot<Game, GameIdentifier> {
 
-    private static final Duration INTRO = Duration.ofMillis(6550);
+    /** Le face-à-face et sa sortie, avant l'annonce de la première manche. */
+    private static final Duration VERSUS = Duration.ofMillis(4150);
     /** Au-delà, la manche a été coupée par le serveur : elle est rejouée. */
     private static final Duration INTERRUPTED = Duration.ofSeconds(5);
     /** Au-delà, les joueurs sont partis : la partie est annulée, sans effet sur l'Elo ni l'XP. */
@@ -83,7 +85,6 @@ public class Game extends AbstractAggregateRoot<Game> implements AggregateRoot<G
     private final @Nullable @Enumerated(EnumType.STRING) BotDifficulty bot;
     private final @JoinColumn(name = "game_id", nullable = false) @OrderBy("number") List<Round> rounds;
     private final Instant createdAt;
-    private final Instant firstRoundAt;
     private @Enumerated(EnumType.STRING) GameStatus status = GameStatus.IN_PROGRESS;
     private int currentRound = 1;
     private @Nullable Instant nextStepAt;
@@ -117,9 +118,8 @@ public class Game extends AbstractAggregateRoot<Game> implements AggregateRoot<G
             return new Round(number, sheet, bot == null ? null : bot.draw(sheet.getCorrect(), random));
         }).toList());
         this.createdAt = now;
-        this.firstRoundAt = now.plus(INTRO);
-        this.nextStepAt = firstRoundAt;
-        registerEvent(new GameCreated(id, players(), firstRoundAt));
+        this.nextStepAt = rounds.getFirst().schedule(now.plus(VERSUS));
+        registerEvent(new GameCreated(id, players(), nextStepAt));
     }
 
     public PlayedTopic playedTopic() {
@@ -180,7 +180,8 @@ public class Game extends AbstractAggregateRoot<Game> implements AggregateRoot<G
         }
         Round round = rounds.get(currentRound - 1);
         return switch (round.getStatus()) {
-            case CREATED -> start(round, now);
+            case CREATED -> announce(round, now);
+            case ANNOUNCED -> start(round, now);
             case QUESTION_SHOWN -> reveal(round, now);
             case ANSWERABLE -> {
                 if (late.compareTo(INTERRUPTED) > 0) {
@@ -194,6 +195,12 @@ public class Game extends AbstractAggregateRoot<Game> implements AggregateRoot<G
             }
             case CLOSED -> throw new IllegalStateException("Une manche close n'est jamais la manche en cours");
         };
+    }
+
+    private Game announce(Round round, Instant now) {
+        nextStepAt = round.announce(now);
+        registerEvent(new RoundAnnounced(id, players(), round.getNumber(), nextStepAt));
+        return this;
     }
 
     private Game start(Round round, Instant now) {
@@ -215,11 +222,13 @@ public class Game extends AbstractAggregateRoot<Game> implements AggregateRoot<G
     }
 
     private Game close(Round round, Instant now) {
-        nextStepAt = round.close(now);
-        registerEvent(new RoundClosed(id, players(), round.getNumber(), nextStepAt));
-        if (nextStepAt == null) {
+        round.close(now);
+        if (round.getNumber() == Round.LAST) {
+            registerEvent(new RoundClosed(id, players(), round.getNumber(), null));
             return end(leader(), now);
         }
+        nextStepAt = rounds.get(currentRound).schedule(round.correctionEnd());
+        registerEvent(new RoundClosed(id, players(), round.getNumber(), nextStepAt));
         currentRound++;
         return this;
     }

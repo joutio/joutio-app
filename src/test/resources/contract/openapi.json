@@ -9334,8 +9334,8 @@
           "bonus",
           "closedAt",
           "correctAnswer",
+          "introAt",
           "myAnswer",
-          "nextRoundAt",
           "opponentAnswer",
           "question",
           "revealAt",
@@ -9357,10 +9357,16 @@
             "type": "string",
             "enum": [
               "CREATED",
+              "ANNOUNCED",
               "QUESTION_SHOWN",
               "ANSWERABLE",
               "CLOSED"
             ]
+          },
+          "introAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "shownAt": {
             "type": "string",
@@ -9383,11 +9389,6 @@
             "nullable": true
           },
           "closedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "nextRoundAt": {
             "type": "string",
             "format": "date-time",
             "nullable": true
@@ -9499,7 +9500,6 @@
         "required": [
           "cancelReason",
           "endedAt",
-          "firstRoundAt",
           "forfeiterId",
           "gameId",
           "myScore",
@@ -9525,11 +9525,6 @@
             ]
           },
           "startedAt": {
-            "type": "string",
-            "format": "date-time",
-            "nullable": true
-          },
-          "firstRoundAt": {
             "type": "string",
             "format": "date-time",
             "nullable": true

@@ -18,14 +18,14 @@ import org.jspecify.annotations.Nullable;
  *
  * @param opponentForfeitAt l'adversaire n'a plus de connexion : sans retour avant cet instant, il perd par forfait
  */
-public record DuelState(GameIdentifier gameId, GameStatus status, @Nullable Instant startedAt, @Nullable Instant firstRoundAt, @Nullable Instant endedAt,
+public record DuelState(GameIdentifier gameId, GameStatus status, @Nullable Instant startedAt, @Nullable Instant endedAt,
                         @Nullable PlayerIdentifier winnerId, @Nullable PlayerIdentifier forfeiterId, @Nullable CancelReason cancelReason,
                         int myScore, int opponentScore, List<DuelRound> rounds,
                         @Nullable Instant opponentForfeitAt, long version) {
 
     public static DuelState of(Game game, PlayerIdentifier reader, Language language, @Nullable Instant opponentForfeitAt) {
         Seat me = game.seatOf(reader);
-        return new DuelState(game.getId(), game.getStatus(), game.getCreatedAt(), game.getFirstRoundAt(), game.getEndedAt(),
+        return new DuelState(game.getId(), game.getStatus(), game.getCreatedAt(), game.getEndedAt(),
                 idOf(game.getWinner()), idOf(game.getForfeiter()), game.getCancelReason(), game.score(me), game.score(me.other()),
                 game.getRounds().stream().map(it -> DuelRound.of(it, me, language)).toList(), opponentForfeitAt, game.getVersion());
     }

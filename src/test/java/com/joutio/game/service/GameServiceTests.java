@@ -93,7 +93,7 @@ class GameServiceTests {
         await().atMost(Duration.ofSeconds(10)).until(() -> read(id, it -> it.getRounds().getFirst().getStatus() == RoundStatus.ANSWERABLE));
         read(id, game -> {
             Round round = game.getRounds().getFirst();
-            assertThat(Duration.between(game.getFirstRoundAt(), round.getShownAt())).isLessThan(Duration.ofMillis(150));
+            assertThat(Duration.between(round.getIntroAt().plusMillis(2400), round.getShownAt())).isLessThan(Duration.ofMillis(150));
             assertThat(Duration.between(round.getRevealAt(), round.getRevealedAt())).isLessThan(Duration.ofMillis(150));
             return null;
         });
@@ -139,7 +139,7 @@ class GameServiceTests {
     void aMissedStepIsDoneByTheNextSecond() {
         GameIdentifier id = create();
         jdbc.sql("update game set next_step_at = now() - interval '3 seconds' where id = ?").param(id.id()).update();
-        await().atMost(Duration.ofSeconds(4)).until(() -> read(id, it -> it.getRounds().getFirst().getStatus() == RoundStatus.QUESTION_SHOWN));
+        await().atMost(Duration.ofSeconds(4)).until(() -> read(id, it -> it.getRounds().getFirst().getStatus() == RoundStatus.ANNOUNCED));
     }
 
     @Test
@@ -148,7 +148,7 @@ class GameServiceTests {
         GameIdentifier healthy = create();
         jdbc.sql("update game set current_round = 99 where id = ?").param(broken.id()).update();
         List.of(broken, healthy).forEach(id -> jdbc.sql("update game set next_step_at = now() - interval '3 seconds' where id = ?").param(id.id()).update());
-        await().atMost(Duration.ofSeconds(4)).until(() -> read(healthy, it -> it.getRounds().getFirst().getStatus() == RoundStatus.QUESTION_SHOWN));
+        await().atMost(Duration.ofSeconds(4)).until(() -> read(healthy, it -> it.getRounds().getFirst().getStatus() == RoundStatus.ANNOUNCED));
         jdbc.sql("update game set next_step_at = null where id = ?").param(broken.id()).update();
     }
 

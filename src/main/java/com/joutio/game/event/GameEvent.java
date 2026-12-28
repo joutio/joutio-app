@@ -21,7 +21,10 @@ public sealed interface GameEvent extends DomainEvent {
 
     List<PlayerIdentifier> players();
 
-    record GameCreated(GameIdentifier game, List<PlayerIdentifier> players, Instant firstRoundAt) implements GameEvent {}
+    record GameCreated(GameIdentifier game, List<PlayerIdentifier> players, Instant introAt) implements GameEvent {}
+
+    /** La manche s'annonce ; sa question suit. */
+    record RoundAnnounced(GameIdentifier game, List<PlayerIdentifier> players, int round, Instant shownAt) implements GameEvent {}
 
     /** La question s'affiche. Après une coupure du serveur, la même manche recommence. */
     record RoundStarted(GameIdentifier game, List<PlayerIdentifier> players, int round, Instant revealAt) implements GameEvent {}
@@ -32,7 +35,7 @@ public sealed interface GameEvent extends DomainEvent {
     record QuestionAnswered(GameIdentifier game, List<PlayerIdentifier> players, int round, PlayerIdentifier player, Instant nextStepAt) implements GameEvent {}
 
     /** Tout le monde a répondu, ou le temps est écoulé. */
-    record RoundClosed(GameIdentifier game, List<PlayerIdentifier> players, int round, @Nullable Instant nextRoundAt) implements GameEvent {}
+    record RoundClosed(GameIdentifier game, List<PlayerIdentifier> players, int round, @Nullable Instant nextIntroAt) implements GameEvent {}
 
     record GameForfeited(GameIdentifier game, List<PlayerIdentifier> players, PlayerIdentifier forfeiter) implements GameEvent {}
 

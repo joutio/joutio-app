@@ -3,6 +3,7 @@ package com.joutio.game.service;
 import com.joutio.game.event.GameEvent.GameCreated;
 import com.joutio.game.event.GameEvent.QuestionAnswered;
 import com.joutio.game.event.GameEvent.QuestionRevealed;
+import com.joutio.game.event.GameEvent.RoundAnnounced;
 import com.joutio.game.event.GameEvent.RoundClosed;
 import com.joutio.game.event.GameEvent.RoundStarted;
 import com.joutio.game.identifier.GameIdentifier;
@@ -24,7 +25,12 @@ class GameClockService {
 
     @TransactionalEventListener
     void on(GameCreated event) {
-        advance(event.game(), event.firstRoundAt());
+        advance(event.game(), event.introAt());
+    }
+
+    @TransactionalEventListener
+    void on(RoundAnnounced event) {
+        advance(event.game(), event.shownAt());
     }
 
     @TransactionalEventListener
@@ -44,8 +50,8 @@ class GameClockService {
 
     @TransactionalEventListener
     void on(RoundClosed event) {
-        if (event.nextRoundAt() != null) {
-            advance(event.game(), event.nextRoundAt());
+        if (event.nextIntroAt() != null) {
+            advance(event.game(), event.nextIntroAt());
         }
     }
 

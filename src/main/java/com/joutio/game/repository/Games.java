@@ -41,7 +41,7 @@ public interface Games extends Repository<Game, GameIdentifier>, AssociationReso
     List<Game> findFinishedBetween(Association<Player, PlayerIdentifier> one, Association<Player, PlayerIdentifier> other);
 
     /** Les questions affichées à au moins un de ces joueurs. */
-    @Query("select distinct r.question from Game g join g.rounds r where g.topic = :topic and r.status <> com.joutio.game.valueobject.RoundStatus.CREATED and (g.first in :players or g.second in :players)")
+    @Query("select distinct r.question from Game g join g.rounds r where g.topic = :topic and r.status not in (com.joutio.game.valueobject.RoundStatus.CREATED, com.joutio.game.valueobject.RoundStatus.ANNOUNCED) and (g.first in :players or g.second in :players)")
     List<Association<Question, QuestionIdentifier>> findShownQuestions(Association<Topic, TopicIdentifier> topic, Collection<Association<Player, PlayerIdentifier>> players);
 
     @Query("""
