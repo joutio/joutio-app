@@ -1,3 +1,9 @@
+## [1.15.0](https://github.com/joutio/joutio-app/compare/v1.14.0...v1.15.0) (2026-12-29)
+
+### Features
+
+* **topic:** serve the staff actions on a topic ([d56a5d6](https://github.com/joutio/joutio-app/commit/d56a5d6114e1af821569e3ddef4ebb78654b3a15))
+
 ## [1.14.0](https://github.com/joutio/joutio-app/compare/v1.13.0...v1.14.0) (2026-12-29)
 
 ### Features
