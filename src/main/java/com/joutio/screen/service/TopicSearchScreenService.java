@@ -14,9 +14,7 @@ import com.joutio.topic.valueobject.TopicCategory;
 import com.joutio.topic.valueobject.TopicFilter;
 import com.joutio.topic.valueobject.TopicOrder;
 import com.joutio.topic.valueobject.TopicScope;
-import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import org.springframework.data.domain.PageRequest;
 import org.jmolecules.ddd.annotation.Service;
@@ -38,14 +36,10 @@ public class TopicSearchScreenService {
     public TopicsScreen topics(PlayerIdentifier me, TopicScope scope, String text, Set<TopicCategory> categories, TopicOrder order,
                                int page, int size) {
         Language language = language(me);
-        Map<TopicCategory, Long> counts = topics.categories(new TopicFilter(scope, me, text, Set.of()));
+        TopicFilter filter = new TopicFilter(scope, me, text, categories);
         return new TopicsScreen(
-                Arrays.stream(TopicCategory.values())
-                        .map(category -> new TopicsScreen.Universe(category, counts.getOrDefault(category, 0L)))
-                        .toList(),
-                SearchResponse.of(
-                        topics.catalog(new TopicFilter(scope, me, text, categories), order, PageRequest.of(page, size)),
-                        topic -> TopicItem.of(topic, language)));
+                TopicsScreen.Universe.of(topics.categories(filter)),
+                SearchResponse.of(topics.catalog(filter, order, PageRequest.of(page, size)), topic -> TopicItem.of(topic, language)));
     }
 
     public SearchScreen search(PlayerIdentifier me, String text) {

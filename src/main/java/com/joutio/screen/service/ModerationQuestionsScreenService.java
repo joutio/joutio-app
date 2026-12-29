@@ -69,6 +69,7 @@ public class ModerationQuestionsScreenService {
         Map<PlayerIdentifier, PlayerCard> reporters = cards.of(all.stream().map(it -> it.getReporter().getId()).distinct().toList());
         return new StaffQuestionScreen(
                 TopicItem.of(topic, language),
+                reports.open(topic.getId()).stream().map(it -> it.getQuestion().getId()).toList(),
                 view(question, language),
                 question.getCorrect(),
                 question.getStatus(),

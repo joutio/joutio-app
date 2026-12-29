@@ -140,7 +140,8 @@ class ModerationScreensTests {
         assertThat(read(dossier, "$.reasons[0].reason")).isEqualTo("ANSWERS");
         assertThat(dossier).bodyJson().extractingPath("$.reported").isNull();
         assertThat(dossier).bodyJson().extractingPath("$.history").isNull();
-        assertThat(dossier).bodyJson().extractingPath("$.actions").asArray().contains("EDIT", "ARCHIVE").doesNotContain("REINSTATE");
+        assertThat(dossier).bodyJson().extractingPath("$.actions").asArray().contains("EDIT", "SUSPEND", "ARCHIVE").doesNotContain("REINSTATE");
+        assertThat(read(dossier, "$.queue[0]")).isEqualTo(question);
         assertThat(listed(false)).contains(question);
         assertThat(listed(true)).doesNotContain(question);
 
@@ -150,6 +151,7 @@ class ModerationScreensTests {
         assertThat(listed(false)).doesNotContain(question);
         assertThat(listed(true)).contains(question);
         dossier = admin(HttpMethod.GET, "/api/admin/screens/questions/{q}", null, question);
+        assertThat(read(dossier, "$.queue.length()")).isEqualTo("0");
         assertThat(read(dossier, "$.reports[0].status")).isEqualTo("DISMISSED");
         assertThat(read(dossier, "$.reasons.length()")).isEqualTo("0");
         assertThat(read(dossier, "$.history.closedCount")).isEqualTo("1");
@@ -159,7 +161,7 @@ class ModerationScreensTests {
     void theStaffActionsFollowTheStateOfTheQuestion() throws Exception {
         assertThat(admin(HttpMethod.PUT, "/api/admin/questions/{q}/suspension", "{\"note\":null}", question)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(admin(HttpMethod.GET, "/api/admin/screens/questions/{q}", null, question)).bodyJson()
-                .extractingPath("$.actions").asArray().contains("REINSTATE", "ARCHIVE");
+                .extractingPath("$.actions").asArray().contains("REINSTATE", "ARCHIVE").doesNotContain("SUSPEND");
 
         assertThat(call(ada, HttpMethod.PUT, "/api/questions/{q}/archive", "{\"note\":null}", question)).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(admin(HttpMethod.GET, "/api/admin/screens/questions/{q}", null, question)).bodyJson()

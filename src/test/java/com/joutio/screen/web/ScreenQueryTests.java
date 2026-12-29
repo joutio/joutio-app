@@ -90,7 +90,7 @@ class ScreenQueryTests extends ScreenTestSupport {
     }
 
     @Test
-    void theModerationTopicsHaveAFixedNumberOfQueries() throws Exception {
+    void theTopicsOfTheStaffHaveAFixedNumberOfQueries() throws Exception {
         PlayerIdentifier staff = player();
         accounts.grantStaff(new AccountIdentifier(staff.id()));
         for (int i = 0; i < 21; i++) {

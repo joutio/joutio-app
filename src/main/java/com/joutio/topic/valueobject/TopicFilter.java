@@ -31,11 +31,17 @@ public record TopicFilter(TopicScope scope, PlayerIdentifier reader, String text
         categories = Set.copyOf(categories);
     }
 
-    /** L'ordre est posé ici : le nombre d'abonnés n'est pas un champ du sujet, un {@code Sort} ne sait pas l'écrire. */
     public Specification<Topic> of(TopicOrder order) {
+        return ofAnyStatus(order).and((topic, _, criteria) -> criteria.equal(topic.get("status"), TopicStatus.PUBLISHED));
+    }
+
+    /**
+     * La même recherche, brouillons compris. L'ordre est posé ici : le nombre d'abonnés n'est pas un champ du sujet, un
+     * {@code Sort} ne sait pas l'écrire.
+     */
+    Specification<Topic> ofAnyStatus(TopicOrder order) {
         return (topic, query, criteria) -> {
             List<Predicate> predicates = new ArrayList<>();
-            predicates.add(criteria.equal(topic.get("status"), TopicStatus.PUBLISHED));
             if (!categories.isEmpty()) {
                 predicates.add(topic.get("category").in(categories));
             }
@@ -67,7 +73,8 @@ public record TopicFilter(TopicScope scope, PlayerIdentifier reader, String text
         switch (order) {
             case POPULAR -> orders.add(criteria.desc(followers(topic, query, criteria)));
             case MOST_PLAYED -> orders.add(criteria.desc(topic.get("plays")));
-            case RECENT -> orders.add(criteria.desc(topic.get("freshAt")));
+            // Un sujet jamais publié n'a pas encore de fraîcheur : sa création en tient lieu.
+            case RECENT -> orders.add(criteria.desc(criteria.coalesce(topic.get("freshAt"), topic.get("createdAt"))));
             case NAME -> { }
         }
         orders.add(criteria.asc(criteria.coalesce(french.value().<String>get("name"), english.value().<String>get("name"))));
@@ -75,11 +82,16 @@ public record TopicFilter(TopicScope scope, PlayerIdentifier reader, String text
         return orders;
     }
 
-    static Expression<Long> followers(Root<Topic> topic, CriteriaQuery<?> query, CriteriaBuilder criteria) {
+    private static Expression<Long> followers(Root<Topic> topic, CriteriaQuery<?> query, CriteriaBuilder criteria) {
         Subquery<Long> followers = query.subquery(Long.class);
         Root<TopicFollow> follow = followers.from(TopicFollow.class);
         return followers.select(criteria.count(follow))
                 .where(about(follow, topic));
+    }
+
+    /** Le même filtre, sans son choix d'univers. */
+    public TopicFilter everyCategory() {
+        return new TopicFilter(scope, reader, text, Set.of());
     }
 
     /** Le lien du suivi est converti en identifiant par la base seule : la jointure le compare en `uuid`. */

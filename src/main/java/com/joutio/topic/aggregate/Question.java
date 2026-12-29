@@ -323,6 +323,9 @@ public class Question extends AbstractAggregateRoot<Question> implements Aggrega
             if (status != QuestionStatus.REJECTED) {
                 actions.add(QuestionAction.REJECT);
             }
+            if (status == QuestionStatus.APPROVED && by.staff()) {
+                actions.add(QuestionAction.SUSPEND);
+            }
             if (status == QuestionStatus.SUSPENDED) {
                 actions.add(QuestionAction.REINSTATE);
             }

@@ -16,7 +16,6 @@ import com.joutio.topic.valueobject.CreatorStanding;
 import com.joutio.topic.valueobject.Requester;
 import com.joutio.topic.valueobject.SearchText;
 import com.joutio.topic.valueobject.StaffTopicFilter;
-import com.joutio.topic.valueobject.StaffTopicOrder;
 import com.joutio.topic.valueobject.TitleTier;
 import com.joutio.topic.valueobject.TopicCategory;
 import com.joutio.topic.valueobject.TopicDescription;
@@ -30,7 +29,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.function.BiFunction;
 import java.util.function.Function;
@@ -43,6 +41,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.TransientDataAccessException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.resilience.annotation.Retryable;
@@ -167,15 +166,25 @@ public class TopicService {
 
     /** Une page de tous les sujets, brouillons compris : pour le staff. */
     @Transactional(readOnly = true)
-    public Page<Topic> moderated(StaffTopicFilter filter, StaffTopicOrder order, Pageable page) {
+    public Page<Topic> moderated(StaffTopicFilter filter, TopicOrder order, Pageable page) {
         return topics.findAll(filter.of(order), page);
     }
 
     /** Les univers de ce que le filtre cherche, comptés sans son choix d'univers ; un univers sans sujet est absent. */
     @Transactional(readOnly = true)
     public Map<TopicCategory, Long> categories(TopicFilter filter) {
-        TopicFilter everywhere = new TopicFilter(filter.scope(), filter.reader(), filter.text(), Set.of());
-        List<Categorized> found = topics.findBy(everywhere.of(TopicOrder.NAME), query -> query.as(Categorized.class).project("category").all());
+        return counted(filter.everyCategory().of(TopicOrder.NAME));
+    }
+
+    /** Comme pour un joueur, dans tous les sujets : un brouillon encore sans univers n'est pas compté. */
+    @Transactional(readOnly = true)
+    public Map<TopicCategory, Long> categories(StaffTopicFilter filter) {
+        return counted(filter.everyCategory().of(TopicOrder.NAME)
+                .and((topic, _, criteria) -> criteria.isNotNull(topic.get("category"))));
+    }
+
+    private Map<TopicCategory, Long> counted(Specification<Topic> filter) {
+        List<Categorized> found = topics.findBy(filter, query -> query.as(Categorized.class).project("category").all());
         return found.stream().collect(Collectors.groupingBy(Categorized::getCategory, Collectors.counting()));
     }
 

@@ -18,6 +18,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.joutio.topic.valueobject.ClosureReason;
 import com.joutio.topic.valueobject.CreatorStanding;
 import com.joutio.topic.valueobject.Requester;
+import com.joutio.topic.valueobject.SuspensionReason;
 import com.joutio.topic.valueobject.TeamRole;
 import com.joutio.topic.valueobject.TopicAction;
 import com.joutio.topic.valueobject.TopicName;
@@ -108,6 +109,7 @@ class ActionTests {
             case APPROVE -> () -> question.approve(by, topic, NOW);
             case REJECT -> () -> question.reject(by, topic, "motif", NOW);
             case RESUBMIT -> () -> question.resubmit(by, topic, standing, 0, NOW);
+            case SUSPEND -> () -> question.suspend(by, SuspensionReason.MANUAL, null, NOW);
             case REINSTATE -> () -> question.reinstate(by, topic, NOW);
             case ARCHIVE -> () -> question.archive(by, topic, null, NOW);
             case RESTORE -> () -> question.restore(by, topic, standing, 0, NOW);

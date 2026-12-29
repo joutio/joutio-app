@@ -2,7 +2,6 @@ package com.joutio.screen.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
-import static org.awaitility.Awaitility.await;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.joutio.identity.identifier.AccountIdentifier;
@@ -10,8 +9,6 @@ import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.topic.identifier.TopicIdentifier;
 import java.io.UnsupportedEncodingException;
 import java.time.Instant;
-import java.time.temporal.ChronoUnit;
-import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -22,8 +19,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
 import tools.jackson.databind.JsonNode;
 
-/** Modération › Sujets : le staff trouve tous les sujets, brouillons compris. */
-class ModerationTopicsScreenTests extends ScreenTestSupport {
+/** L'écran Sujets du staff : tous les sujets, brouillons compris. */
+class StaffTopicsScreenTests extends ScreenTestSupport {
 
     PlayerIdentifier staff;
 
@@ -34,37 +31,48 @@ class ModerationTopicsScreenTests extends ScreenTestSupport {
     }
 
     @Test
-    void theStaffSeesEveryTopicTheLatestChangeFirst() throws Exception {
-        PlayerIdentifier ada = player("Ada_" + UUID.randomUUID().toString().substring(0, 6));
-        TopicIdentifier rome = topic("Rome", "HISTORY", "PUBLISHED", ada.id(), 0, Instant.now());
-        TopicIdentifier draft = topic("Brouillon", "HISTORY", "DRAFT", UUID.randomUUID(), 0, Instant.now());
-        updated(rome, 2);
-        updated(draft, 1);
-        question(rome, "APPROVED");
-        question(rome, "APPROVED");
-        question(rome, "PENDING");
+    void withoutADraftTheStaffFindsTheCatalogOfThePlayers() throws Exception {
+        TopicIdentifier rome = topic("Rome");
+        topic("Athènes", "HISTORY", "PUBLISHED", UUID.randomUUID(), 5, Instant.now());
+        topic("Sparte", "HISTORY", "DRAFT", UUID.randomUUID(), 0, Instant.now());
+        topicFollows.follow(player(), rome);
 
-        JsonNode page = topics("");
-
-        assertThat(shown(page)).containsExactly("Brouillon", "Rome");
-        JsonNode first = page.path("content").get(0);
-        assertThat(first.path("status").asString()).isEqualTo("DRAFT");
-        assertThat(first.path("approvedQuestions").asInt()).isZero();
-        assertThat(first.path("creatorPseudonym").isNull()).isTrue();
-        JsonNode second = page.path("content").get(1);
-        assertThat(second.path("topic").path("topicId").asString()).isEqualTo(rome.id().toString());
-        assertThat(second.path("closed").asBoolean()).isFalse();
-        assertThat(second.path("approvedQuestions").asInt()).isEqualTo(2);
-        assertThat(second.path("creatorPseudonym").asString()).startsWith("Ada_");
+        for (String sort : List.of("POPULAR", "MOST_PLAYED", "RECENT")) {
+            JsonNode catalog = screen(player(), "topics?sort=" + sort).path("topics").path("content");
+            assertThat(shown(topics("status=PUBLISHED&sort=" + sort))).as(sort).isEqualTo(names(catalog)).hasSize(2);
+        }
+        assertThat(shown(topics(""))).containsExactly("Rome", "Athènes", "Sparte");
+        JsonNode draft = topics("status=DRAFT").path("content").get(0);
+        assertThat(draft.path("status").asString()).isEqualTo("DRAFT");
+        assertThat(draft.path("closed").asBoolean()).isFalse();
     }
 
     @Test
-    void aTopicOfJoutioNamesNoCreator() throws Exception {
-        PlayerIdentifier joutio = new PlayerIdentifier(AccountIdentifier.SYSTEM.id());
-        await().until(() -> players.find(joutio).isPresent());
-        topic("Rome", "HISTORY", "PUBLISHED", joutio.id(), 0, Instant.now());
+    void theUniversesAreCountedWithEveryFilterButTheirOwn() throws Exception {
+        question(topic("Rome", "HISTORY", "PUBLISHED", UUID.randomUUID(), 0, Instant.now()), "PENDING");
+        question(topic("Atomes", "SCIENCE", "DRAFT", UUID.randomUUID(), 0, Instant.now()), "PENDING");
+        topic("Rugby", "SPORTS", "PUBLISHED", UUID.randomUUID(), 0, Instant.now());
 
-        assertThat(topics("").path("content").get(0).path("creatorPseudonym").isNull()).isTrue();
+        JsonNode screen = read("todo=true&categories=HISTORY");
+
+        assertThat(shown(screen.path("topics"))).containsExactly("Rome");
+        assertThat(screen.path("universes")).hasSize(17);
+        assertThat(TopicsScreenTests.count(screen, "HISTORY")).isEqualTo(1);
+        assertThat(TopicsScreenTests.count(screen, "SCIENCE")).isEqualTo(1);
+        assertThat(TopicsScreenTests.count(screen, "SPORTS")).isZero();
+        assertThat(TopicsScreenTests.count(read("todo=true&status=PUBLISHED"), "SCIENCE")).isZero();
+    }
+
+    @Test
+    void theTopicsOfTheReaderCombineWithTheOtherFilters() throws Exception {
+        TopicIdentifier followed = topic("Suivi");
+        topic("Mon brouillon", "ARTS", "DRAFT", staff.id(), 0, Instant.now());
+        topic("Un autre");
+        topicFollows.follow(staff, followed);
+
+        assertThat(shown(topics("scope=FOLLOWED"))).containsExactly("Suivi");
+        assertThat(shown(topics("scope=MINE"))).containsExactly("Mon brouillon");
+        assertThat(shown(topics("scope=MINE&status=PUBLISHED"))).isEmpty();
     }
 
     @Test
@@ -80,6 +88,9 @@ class ModerationTopicsScreenTests extends ScreenTestSupport {
         assertThat(shown(topics("status=DRAFT"))).containsExactly("Sparte");
         assertThat(shown(topics("closed=true"))).containsExactly("Athènes");
         assertThat(shown(topics("official=true&closed=true"))).isEmpty();
+        question(official, "PENDING");
+        question(closed, "PENDING");
+        assertThat(shown(topics("official=true&todo=true"))).containsExactly("Rome");
         assertThat(shown(topics(""))).hasSize(3);
     }
 
@@ -118,21 +129,20 @@ class ModerationTopicsScreenTests extends ScreenTestSupport {
 
     @Test
     void eachSortPutsItsTopicFirst() throws Exception {
-        TopicIdentifier created = topic("Dernier créé");
+        TopicIdentifier draft = topic("Dernier créé", "HISTORY", "DRAFT", UUID.randomUUID(), 0, Instant.now());
         TopicIdentifier played = topic("Le plus joué", "HISTORY", "PUBLISHED", UUID.randomUUID(), 9, Instant.now());
         TopicIdentifier followed = topic("Le plus suivi");
-        TopicIdentifier updated = topic("Dernier modifié");
-        for (TopicIdentifier topic : List.of(created, played, followed, updated)) {
-            jdbc.sql("update topic set created_at = '2026-01-01T00:00:00Z', updated_at = '2026-01-01T00:00:00Z' where id = ?").param(topic.id()).update();
+        for (TopicIdentifier topic : List.of(played, followed)) {
+            jdbc.sql("update topic set fresh_at = '2026-01-01T00:00:00Z' where id = ?").param(topic.id()).update();
         }
-        jdbc.sql("update topic set created_at = '2026-02-01T00:00:00Z' where id = ?").param(created.id()).update();
-        jdbc.sql("update topic set updated_at = '2026-02-01T00:00:00Z' where id = ?").param(updated.id()).update();
+        jdbc.sql("update topic set fresh_at = null, created_at = '2026-02-01T00:00:00Z' where id = ?").param(draft.id()).update();
+        TopicIdentifier old = topic("Vieux brouillon", "HISTORY", "DRAFT", UUID.randomUUID(), 0, Instant.now());
+        jdbc.sql("update topic set fresh_at = null, created_at = '2025-01-01T00:00:00Z' where id = ?").param(old.id()).update();
         topicFollows.follow(player(), followed);
 
-        assertThat(shown(topics(""))).first().isEqualTo("Dernier modifié");
-        assertThat(shown(topics("sort=POPULAR"))).first().isEqualTo("Le plus suivi");
+        assertThat(shown(topics(""))).first().isEqualTo("Le plus suivi");
         assertThat(shown(topics("sort=MOST_PLAYED"))).first().isEqualTo("Le plus joué");
-        assertThat(shown(topics("sort=RECENT"))).first().isEqualTo("Dernier créé");
+        assertThat(shown(topics("sort=RECENT"))).startsWith("Dernier créé").endsWith("Vieux brouillon");
     }
 
     @Test
@@ -150,10 +160,7 @@ class ModerationTopicsScreenTests extends ScreenTestSupport {
 
     @Test
     void thePagesFollowEachOtherWithoutRepeating() throws Exception {
-        for (String name : List.of("Un", "Deux", "Trois")) {
-            // Modifiés au même instant : l'identifiant départage.
-            jdbc.sql("update topic set updated_at = '2026-01-01T00:00:00Z' where id = ?").param(topic(name).id()).update();
-        }
+        List.of("Un", "Deux", "Trois").forEach(this::topic);
         JsonNode first = topics("size=2");
         JsonNode second = topics("size=2&page=1");
 
@@ -170,17 +177,13 @@ class ModerationTopicsScreenTests extends ScreenTestSupport {
         jdbc.sql("update topic set category = null where id = ?").param(draft.id()).update();
 
         assertThat(shown(topics("status=DRAFT"))).containsExactly("Sujet sans nom");
+        assertThat(read("").path("universes")).allMatch(it -> it.path("count").asInt() == 0);
     }
 
     @Test
     void onlyTheStaffReadsThem() {
         assertThat(read(player(), "")).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(mvc.get().uri("/api/admin/screens/topics")).hasStatus(HttpStatus.UNAUTHORIZED);
-    }
-
-    private void updated(TopicIdentifier topic, int hoursAgo) {
-        jdbc.sql("update topic set updated_at = ? where id = ?")
-                .params(Instant.now().minus(hoursAgo, ChronoUnit.HOURS).atOffset(ZoneOffset.UTC), topic.id()).update();
     }
 
     private void question(TopicIdentifier topic, String status) {
@@ -208,10 +211,14 @@ class ModerationTopicsScreenTests extends ScreenTestSupport {
         return mvc.get().uri("/api/admin/screens/topics?" + query).with(jwt().jwt(it -> it.subject(me.id().toString()))).exchange();
     }
 
-    private JsonNode topics(String query) throws UnsupportedEncodingException {
+    private JsonNode read(String query) throws UnsupportedEncodingException {
         MvcTestResult result = read(staff, query);
         assertThat(result).hasStatusOk();
         return json.readTree(result.getResponse().getContentAsString());
+    }
+
+    private JsonNode topics(String query) throws UnsupportedEncodingException {
+        return read(query).path("topics");
     }
 
     private static List<String> shown(JsonNode page) {

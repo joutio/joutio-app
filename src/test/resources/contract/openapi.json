@@ -6256,9 +6256,9 @@
     "/api/admin/screens/topics": {
       "get": {
         "tags": [
-          "moderation-topics-screen-controller"
+          "staff-topics-screen-controller"
         ],
-        "operationId": "topics_3",
+        "operationId": "staffTopics",
         "parameters": [
           {
             "name": "q",
@@ -6300,6 +6300,20 @@
                 ]
               },
               "default": []
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "ALL",
+              "enum": [
+                "ALL",
+                "FOLLOWED",
+                "MINE"
+              ]
             }
           },
           {
@@ -6346,9 +6360,8 @@
             "required": false,
             "schema": {
               "type": "string",
-              "default": "UPDATED",
+              "default": "POPULAR",
               "enum": [
-                "UPDATED",
                 "POPULAR",
                 "MOST_PLAYED",
                 "RECENT"
@@ -6385,7 +6398,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SearchResponseModerationTopicItem"
+                  "$ref": "#/components/schemas/StaffTopicsScreen"
                 }
               }
             }
@@ -8177,6 +8190,7 @@
                 "APPROVE",
                 "REJECT",
                 "RESUBMIT",
+                "SUSPEND",
                 "REINSTATE",
                 "ARCHIVE",
                 "RESTORE",
@@ -8350,6 +8364,7 @@
                 "APPROVE",
                 "REJECT",
                 "RESUBMIT",
+                "SUSPEND",
                 "REINSTATE",
                 "ARCHIVE",
                 "RESTORE",
@@ -8625,6 +8640,7 @@
                 "APPROVE",
                 "REJECT",
                 "RESUBMIT",
+                "SUSPEND",
                 "REINSTATE",
                 "ARCHIVE",
                 "RESTORE",
@@ -13984,11 +14000,9 @@
           }
         }
       },
-      "ModerationTopicItem": {
+      "StaffTopicItem": {
         "required": [
-          "approvedQuestions",
           "closed",
-          "creatorPseudonym",
           "status",
           "todo",
           "topic"
@@ -14009,21 +14023,31 @@
           "closed": {
             "type": "boolean"
           },
-          "approvedQuestions": {
-            "type": "integer",
-            "format": "int32"
-          },
           "todo": {
             "type": "integer",
             "format": "int32"
-          },
-          "creatorPseudonym": {
-            "type": "string",
-            "nullable": true
           }
         }
       },
-      "SearchResponseModerationTopicItem": {
+      "StaffTopicsScreen": {
+        "required": [
+          "topics",
+          "universes"
+        ],
+        "type": "object",
+        "properties": {
+          "universes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopicsScreenUniverse"
+            }
+          },
+          "topics": {
+            "$ref": "#/components/schemas/SearchResponseStaffTopicItem"
+          }
+        }
+      },
+      "SearchResponseStaffTopicItem": {
         "required": [
           "content",
           "empty",
@@ -14040,100 +14064,7 @@
           "content": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ModerationTopicItem"
-            }
-          },
-          "pageNumber": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "pageSize": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "totalElements": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "totalPages": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "sorts": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SortResponse"
-            }
-          },
-          "first": {
-            "type": "boolean"
-          },
-          "last": {
-            "type": "boolean"
-          },
-          "empty": {
-            "type": "boolean"
-          }
-        }
-      },
-      "StaffQuestionItem": {
-        "required": [
-          "openReports",
-          "questionId",
-          "reports",
-          "status",
-          "text",
-          "topic"
-        ],
-        "type": "object",
-        "properties": {
-          "questionId": {
-            "type": "string"
-          },
-          "text": {
-            "type": "string"
-          },
-          "topic": {
-            "$ref": "#/components/schemas/TopicItem"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "PENDING",
-              "APPROVED",
-              "SUSPENDED",
-              "ARCHIVED",
-              "REJECTED"
-            ]
-          },
-          "openReports": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "reports": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
-      "SearchResponseStaffQuestionItem": {
-        "required": [
-          "content",
-          "empty",
-          "first",
-          "last",
-          "pageNumber",
-          "pageSize",
-          "sorts",
-          "totalElements",
-          "totalPages"
-        ],
-        "type": "object",
-        "properties": {
-          "content": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StaffQuestionItem"
+              "$ref": "#/components/schemas/StaffTopicItem"
             }
           },
           "pageNumber": {
@@ -14236,6 +14167,7 @@
           "correctAnswer",
           "history",
           "question",
+          "queue",
           "reasons",
           "reported",
           "reports",
@@ -14246,6 +14178,12 @@
         "properties": {
           "topic": {
             "$ref": "#/components/schemas/TopicItem"
+          },
+          "queue": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "question": {
             "$ref": "#/components/schemas/WorkshopQuestionView"
@@ -14279,6 +14217,7 @@
                 "APPROVE",
                 "REJECT",
                 "RESUBMIT",
+                "SUSPEND",
                 "REINSTATE",
                 "ARCHIVE",
                 "RESTORE",
@@ -14313,6 +14252,99 @@
                 "$ref": "#/components/schemas/ReportHistoryItem"
               }
             ]
+          }
+        }
+      },
+      "StaffQuestionItem": {
+        "required": [
+          "openReports",
+          "questionId",
+          "reports",
+          "status",
+          "text",
+          "topic"
+        ],
+        "type": "object",
+        "properties": {
+          "questionId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/TopicItem"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "SUSPENDED",
+              "ARCHIVED",
+              "REJECTED"
+            ]
+          },
+          "openReports": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reports": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SearchResponseStaffQuestionItem": {
+        "required": [
+          "content",
+          "empty",
+          "first",
+          "last",
+          "pageNumber",
+          "pageSize",
+          "sorts",
+          "totalElements",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffQuestionItem"
+            }
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sorts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SortResponse"
+            }
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
           }
         }
       }
