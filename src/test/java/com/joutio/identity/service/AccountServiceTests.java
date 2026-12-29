@@ -62,13 +62,15 @@ class AccountServiceTests {
     @Test
     void anOverdueSuspensionIsRecordedAsOver(Scenario scenario) {
         accounts.suspend(ada, SuspensionReason.SPAM, null, ONE_DAY, AccountIdentifier.SYSTEM);
-        scenario.stimulate(() -> aDayPasses("suspension")).andWaitForEventOfType(AccountReinstated.class).matching(it -> it.account().equals(ada)).toArrive();
+        aDayPasses("suspension");
+        scenario.stimulate(this::theNextMinute).andWaitForEventOfType(AccountReinstated.class).matching(it -> it.account().equals(ada)).toArrive();
     }
 
     @Test
     void anOverduePremiumIsRecordedAsOver(Scenario scenario) {
         accounts.grantPremium(ada, PremiumSource.MANUAL, ONE_DAY, AccountIdentifier.SYSTEM);
-        scenario.stimulate(() -> aDayPasses("premium")).andWaitForEventOfType(AccountPremiumExpired.class).matching(it -> it.account().equals(ada)).toArrive();
+        aDayPasses("premium");
+        scenario.stimulate(this::theNextMinute).andWaitForEventOfType(AccountPremiumExpired.class).matching(it -> it.account().equals(ada)).toArrive();
         assertThat(accounts.premium(ada)).isFalse();
     }
 
@@ -134,9 +136,12 @@ class AccountServiceTests {
         return accounts.find(id).orElseThrow().isStaff();
     }
 
-    /** Avance l'échéance plutôt que l'horloge, puis joue la minute suivante. */
+    /** Avance l'échéance plutôt que l'horloge ; hors du stimulus, dont la transaction la cacherait à la tâche qui la lit. */
     private void aDayPasses(String table) {
         jdbc.sql("update " + table + " set until = until - interval '1 day' where account_id = ?").param(ada.id()).update();
+    }
+
+    private void theNextMinute() {
         terms.on(MinuteHasPassed.of(LocalDateTime.now()));
     }
 }
