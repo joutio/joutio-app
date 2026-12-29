@@ -6392,6 +6392,103 @@
           }
         }
       }
+    },
+    "/api/admin/screens/questions": {
+      "get": {
+        "tags": [
+          "moderation-questions-screen-controller"
+        ],
+        "operationId": "staffQuestions",
+        "parameters": [
+          {
+            "name": "closed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "RECENT_REPORT",
+              "enum": [
+                "RECENT_REPORT",
+                "MOST_REPORTS"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponseStaffQuestionItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/screens/questions/{questionId}": {
+      "get": {
+        "tags": [
+          "moderation-questions-screen-controller"
+        ],
+        "operationId": "staffQuestion",
+        "parameters": [
+          {
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffQuestionScreen"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -13976,6 +14073,246 @@
           },
           "empty": {
             "type": "boolean"
+          }
+        }
+      },
+      "StaffQuestionItem": {
+        "required": [
+          "openReports",
+          "questionId",
+          "reports",
+          "status",
+          "text",
+          "topic"
+        ],
+        "type": "object",
+        "properties": {
+          "questionId": {
+            "type": "string"
+          },
+          "text": {
+            "type": "string"
+          },
+          "topic": {
+            "$ref": "#/components/schemas/TopicItem"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "SUSPENDED",
+              "ARCHIVED",
+              "REJECTED"
+            ]
+          },
+          "openReports": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reports": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SearchResponseStaffQuestionItem": {
+        "required": [
+          "content",
+          "empty",
+          "first",
+          "last",
+          "pageNumber",
+          "pageSize",
+          "sorts",
+          "totalElements",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffQuestionItem"
+            }
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sorts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SortResponse"
+            }
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StaffReportItem": {
+        "required": [
+          "comment",
+          "createdAt",
+          "language",
+          "reasons",
+          "reportId",
+          "reporter",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "reportId": {
+            "type": "string"
+          },
+          "reporter": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlayerCard"
+              }
+            ]
+          },
+          "reasons": {
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "QUESTION",
+                "IMAGE",
+                "ANSWERS",
+                "COPYRIGHT"
+              ]
+            }
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true
+          },
+          "language": {
+            "type": "string",
+            "enum": [
+              "fr",
+              "en"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "RESOLVED",
+              "DISMISSED"
+            ]
+          }
+        }
+      },
+      "StaffQuestionScreen": {
+        "required": [
+          "actions",
+          "correctAnswer",
+          "history",
+          "question",
+          "reasons",
+          "reported",
+          "reports",
+          "status",
+          "topic"
+        ],
+        "type": "object",
+        "properties": {
+          "topic": {
+            "$ref": "#/components/schemas/TopicItem"
+          },
+          "question": {
+            "$ref": "#/components/schemas/WorkshopQuestionView"
+          },
+          "correctAnswer": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C",
+              "D"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "SUSPENDED",
+              "ARCHIVED",
+              "REJECTED"
+            ]
+          },
+          "actions": {
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "EDIT",
+                "APPROVE",
+                "REJECT",
+                "RESUBMIT",
+                "REINSTATE",
+                "ARCHIVE",
+                "RESTORE",
+                "DELETE"
+              ]
+            }
+          },
+          "reported": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportedContentItem"
+              }
+            ]
+          },
+          "reports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffReportItem"
+            }
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReasonCountItem"
+            }
+          },
+          "history": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ReportHistoryItem"
+              }
+            ]
           }
         }
       }

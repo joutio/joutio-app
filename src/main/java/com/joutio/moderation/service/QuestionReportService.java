@@ -34,6 +34,7 @@ import com.joutio.moderation.valueobject.ReportOutcome;
 import com.joutio.moderation.valueobject.ReportQueue;
 import com.joutio.moderation.valueobject.ReportSort;
 import com.joutio.moderation.valueobject.ReportStatus;
+import com.joutio.moderation.valueobject.ReportedQuestionFilter;
 import com.joutio.shared.valueobject.Language;
 import com.joutio.topic.aggregate.Question;
 import com.joutio.topic.event.QuestionEvent.QuestionDeleted;
@@ -184,6 +185,12 @@ public class QuestionReportService {
             return predicate;
         };
         return reportedQuestions.findAll(wanted, page).map(QuestionReportService::initialized);
+    }
+
+    /** La file du staff, dans les apps. */
+    @Transactional(readOnly = true)
+    public Page<ReportedQuestion> moderated(ReportedQuestionFilter filter, Pageable page) {
+        return reportedQuestions.findAll(filter.matching(), page).map(QuestionReportService::initialized);
     }
 
     @Transactional(readOnly = true)

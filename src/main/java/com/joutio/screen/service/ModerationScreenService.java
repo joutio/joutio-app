@@ -37,8 +37,6 @@ import com.joutio.screen.view.ReportedContentItem;
 import com.joutio.screen.view.ReportedQuestionItem;
 import com.joutio.screen.view.TopicItem;
 import com.joutio.screen.view.WorkshopQuestionView;
-import java.util.Comparator;
-import java.util.Objects;
 import java.util.Optional;
 
 /** La modération d'un atelier, réservée à qui gère le sujet. L'équipe n'y lit jamais qui a signalé. */
@@ -104,31 +102,13 @@ public class ModerationScreenService {
                 view(question, language),
                 question.getCorrect(),
                 question.getStatus() == QuestionStatus.SUSPENDED,
-                compared.map(it -> asReported(question, it, language)).orElse(null),
+                compared.map(it -> ReportedContentItem.of(question, it)).orElse(null),
                 open.stream()
                         .map(it -> new OpenReportItem(it.getId(), it.getReasons(), it.getComment(), it.getLanguage(), it.getReportedAt()))
                         .toList(),
                 ReasonCountItem.of(open),
-                history(all),
+                ReportHistoryItem.of(all),
                 highlight);
-    }
-
-    /** La question telle que signalée, seulement si elle a changé depuis. */
-    private static @Nullable ReportedContentItem asReported(Question question, QuestionReport report, Language language) {
-        if (!report.played().differsFrom(question.getWordings(), question.getCorrect(), question.getImageUrl())) {
-            return null;
-        }
-        return new ReportedContentItem(
-                new WorkshopQuestionView(question.getId(), report.getPlayedText(), report.getPlayedAnswers(), report.getPlayedImageUrl(), null),
-                report.getPlayedCorrectAnswer());
-    }
-
-    private static @Nullable ReportHistoryItem history(List<QuestionReport> reports) {
-        List<QuestionReport> closed = reports.stream().filter(it -> !it.isOpen()).toList();
-        return closed.stream()
-                .max(Comparator.comparing(it -> Objects.requireNonNull(it.getReviewedAt())))
-                .map(last -> new ReportHistoryItem(closed.size(), last.getStatus(), Objects.requireNonNull(last.getReviewedAt())))
-                .orElse(null);
     }
 
     private Topic managed(PlayerIdentifier me, TopicIdentifier id) {

@@ -1,0 +1,89 @@
+package com.joutio.screen.service;
+
+import com.joutio.moderation.aggregate.ReportedQuestion;
+import com.joutio.moderation.entity.QuestionReport;
+import com.joutio.moderation.service.QuestionReportService;
+import com.joutio.moderation.valueobject.ReportSort;
+import com.joutio.moderation.valueobject.ReportedQuestionFilter;
+import com.joutio.player.aggregate.Player;
+import com.joutio.player.identifier.PlayerIdentifier;
+import com.joutio.player.service.PlayerService;
+import com.joutio.screen.view.PlayerCard;
+import com.joutio.screen.view.ReasonCountItem;
+import com.joutio.screen.view.ReportHistoryItem;
+import com.joutio.screen.view.ReportedContentItem;
+import com.joutio.screen.view.StaffQuestionItem;
+import com.joutio.screen.view.StaffQuestionScreen;
+import com.joutio.screen.view.StaffReportItem;
+import com.joutio.screen.view.TopicItem;
+import com.joutio.screen.view.WorkshopQuestionView;
+import com.joutio.shared.valueobject.Language;
+import com.joutio.shared.valueobject.SearchResponse;
+import com.joutio.topic.aggregate.Question;
+import com.joutio.topic.aggregate.Topic;
+import com.joutio.topic.identifier.QuestionIdentifier;
+import com.joutio.topic.identifier.TopicIdentifier;
+import com.joutio.topic.service.QuestionService;
+import com.joutio.topic.service.TopicService;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Stream;
+import lombok.RequiredArgsConstructor;
+import org.jmolecules.ddd.annotation.Service;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Modération › Questions : les questions signalées de tous les sujets et leur dossier. Le staff seul y lit qui a signalé. */
+@Service
+@Transactional(readOnly = true)
+@RequiredArgsConstructor
+public class ModerationQuestionsScreenService {
+
+    private final TopicService topics;
+    private final QuestionService questions;
+    private final QuestionReportService reports;
+    private final PlayerService players;
+    private final PlayerCardService cards;
+
+    public SearchResponse<StaffQuestionItem> questions(PlayerIdentifier me, boolean closed, ReportSort sort, Pageable page) {
+        Language language = language(me);
+        Map<QuestionIdentifier, Question> existing = questions.byId(reports.reported());
+        Page<ReportedQuestion> found = reports.moderated(new ReportedQuestionFilter(closed, sort, existing.keySet()), page);
+        Map<TopicIdentifier, Topic> owners = topics.byId(found.map(it -> it.getTopic().getId()).stream().distinct().toList());
+        return SearchResponse.of(found, reported -> {
+            Question question = existing.get(reported.getQuestion().getId());
+            return new StaffQuestionItem(question.getId(), view(question, language).text(),
+                    TopicItem.of(owners.get(reported.getTopic().getId()), language), question.getStatus(), reported.open(),
+                    reported.getReports().size());
+        });
+    }
+
+    public StaffQuestionScreen question(PlayerIdentifier me, QuestionIdentifier id) {
+        Question question = questions.find(id).orElseThrow(Question::notFound);
+        Topic topic = topics.find(question.getTopic().getId()).orElseThrow(Question::notFound);
+        Language language = language(me);
+        List<QuestionReport> all = reports.find(id).map(ReportedQuestion::newestFirst).orElse(List.of());
+        List<QuestionReport> open = all.stream().filter(QuestionReport::isOpen).toList();
+        List<QuestionReport> ordered = Stream.concat(open.stream(), all.stream().filter(it -> !it.isOpen())).toList();
+        Map<PlayerIdentifier, PlayerCard> reporters = cards.of(all.stream().map(it -> it.getReporter().getId()).distinct().toList());
+        return new StaffQuestionScreen(
+                TopicItem.of(topic, language),
+                view(question, language),
+                question.getCorrect(),
+                question.getStatus(),
+                question.actionsOf(topics.requester(me), topic, topic.frozen(topics.standing(topic))),
+                ordered.stream().findFirst().map(it -> ReportedContentItem.of(question, it)).orElse(null),
+                ordered.stream().map(it -> StaffReportItem.of(it, reporters.get(it.getReporter().getId()))).toList(),
+                ReasonCountItem.of(open),
+                ReportHistoryItem.of(all));
+    }
+
+    private static WorkshopQuestionView view(Question question, Language language) {
+        return WorkshopQuestionView.of(question.getId(), question.getWordings(), question.getImageUrl(), language);
+    }
+
+    private Language language(PlayerIdentifier me) {
+        return players.find(me).map(Player::getLanguage).orElse(Language.FR);
+    }
+}
