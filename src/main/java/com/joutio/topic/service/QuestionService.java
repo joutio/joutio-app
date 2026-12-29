@@ -23,6 +23,7 @@ import com.joutio.topic.event.TopicEvent.TopicDeleted;
 import com.joutio.topic.identifier.QuestionIdentifier;
 import com.joutio.topic.identifier.TopicIdentifier;
 import com.joutio.topic.repository.Questions;
+import com.joutio.topic.repository.Questions.TopicCount;
 import com.joutio.topic.repository.Topics;
 import com.joutio.topic.valueobject.AnsweredQuestion;
 import com.joutio.topic.valueobject.Choice;
@@ -297,6 +298,13 @@ public class QuestionService {
     @Transactional(readOnly = true)
     public long approvedCount(TopicIdentifier topic) {
         return questions.countByTopicAndStatusIn(Association.forId(topic), EnumSet.of(QuestionStatus.APPROVED));
+    }
+
+    /** Les questions approuvées de ces sujets, comptées en une lecture ; un sujet qui n'en a pas est absent. */
+    @Transactional(readOnly = true)
+    public Map<TopicIdentifier, Long> approvedCounts(Collection<TopicIdentifier> topics) {
+        return questions.countByTopic(topics.stream().map(Association::<Topic, TopicIdentifier>forId).toList(), QuestionStatus.APPROVED).stream()
+                .collect(Collectors.toMap(it -> it.getTopic().getId(), TopicCount::getQuestions));
     }
 
     /** Les questions partent avec leur sujet. */

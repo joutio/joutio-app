@@ -38,6 +38,17 @@ public interface Questions extends Repository<Question, QuestionIdentifier>, Ass
 
     long countByTopicInAndStatus(Collection<Association<Topic, TopicIdentifier>> topics, QuestionStatus status);
 
+    /** Un sujet, et combien de ses questions ont le statut demandé. */
+    interface TopicCount {
+        Association<Topic, TopicIdentifier> getTopic();
+
+        long getQuestions();
+    }
+
+    /** Un sujet sans question de ce statut est absent. */
+    @Query("select q.topic as topic, count(q) as questions from Question q where q.topic in :topics and q.status = :status group by q.topic")
+    List<TopicCount> countByTopic(Collection<Association<Topic, TopicIdentifier>> topics, QuestionStatus status);
+
     @Query("select q.imageUrl from Question q where q.imageUrl in :urls")
     List<String> imagesAmong(Collection<String> urls);
 

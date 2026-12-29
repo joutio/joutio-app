@@ -6252,6 +6252,137 @@
           }
         }
       }
+    },
+    "/api/admin/screens/topics": {
+      "get": {
+        "tags": [
+          "moderation-topics-screen-controller"
+        ],
+        "operationId": "topics_3",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 0,
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
+            "name": "categories",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "ARTS",
+                  "BUSINESS",
+                  "EDUCATION",
+                  "ENTERTAINMENT",
+                  "FOOD_AND_DRINK",
+                  "GAMES",
+                  "GENERAL",
+                  "HISTORY",
+                  "LITERATURE",
+                  "MOVIES",
+                  "MUSIC",
+                  "NATURE",
+                  "SCIENCE",
+                  "SPORTS",
+                  "TELEVISION",
+                  "TECHNOLOGY",
+                  "WORLD"
+                ]
+              },
+              "default": []
+            }
+          },
+          {
+            "name": "official",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "DRAFT",
+                "PUBLISHED",
+                "ARCHIVED"
+              ]
+            }
+          },
+          {
+            "name": "closed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "UPDATED",
+              "enum": [
+                "UPDATED",
+                "POPULAR",
+                "MOST_PLAYED",
+                "RECENT"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponseModerationTopicItem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -9455,7 +9586,8 @@
         "required": [
           "language",
           "player",
-          "premium"
+          "premium",
+          "staff"
         ],
         "type": "object",
         "properties": {
@@ -9481,6 +9613,9 @@
                 "$ref": "#/components/schemas/PremiumItem"
               }
             ]
+          },
+          "staff": {
+            "type": "boolean"
           }
         }
       },
@@ -13705,6 +13840,93 @@
           "received": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "ModerationTopicItem": {
+        "required": [
+          "approvedQuestions",
+          "closed",
+          "creatorPseudonym",
+          "status",
+          "topic"
+        ],
+        "type": "object",
+        "properties": {
+          "topic": {
+            "$ref": "#/components/schemas/TopicItem"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PUBLISHED",
+              "ARCHIVED"
+            ]
+          },
+          "closed": {
+            "type": "boolean"
+          },
+          "approvedQuestions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "creatorPseudonym": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "SearchResponseModerationTopicItem": {
+        "required": [
+          "content",
+          "empty",
+          "first",
+          "last",
+          "pageNumber",
+          "pageSize",
+          "sorts",
+          "totalElements",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModerationTopicItem"
+            }
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sorts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SortResponse"
+            }
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
           }
         }
       }

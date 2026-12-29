@@ -6,10 +6,12 @@ import static org.awaitility.Awaitility.await;
 import com.joutio.game.GameFixtures;
 import com.joutio.game.identifier.GameIdentifier;
 import com.joutio.game.service.GameService;
+import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.player.service.BlockService;
 import com.joutio.topic.identifier.TopicIdentifier;
 import jakarta.persistence.EntityManagerFactory;
+import java.time.Instant;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
@@ -85,5 +87,18 @@ class ScreenQueryTests extends ScreenTestSupport {
         for (String screen : new String[] {"topics?", "topics?scope=FOLLOWED&", "home/followed?"}) {
             assertThat(statements(ada, screen + "size=20")).as(screen).isPositive().isEqualTo(statements(ada, screen + "size=2"));
         }
+    }
+
+    @Test
+    void theModerationTopicsHaveAFixedNumberOfQueries() throws Exception {
+        PlayerIdentifier staff = player();
+        accounts.grantStaff(new AccountIdentifier(staff.id()));
+        for (int i = 0; i < 21; i++) {
+            topic("Sujet " + i, "HISTORY", "PUBLISHED", player().id(), 0, Instant.now());
+        }
+        await().until(() -> jdbc.sql("select count(*) from event_publication where completion_date is null").query(Long.class).single() == 0);
+
+        assertThat(statements(staff, "/api/admin/screens/topics?size=20")).isPositive()
+                .isEqualTo(statements(staff, "/api/admin/screens/topics?size=2"));
     }
 }

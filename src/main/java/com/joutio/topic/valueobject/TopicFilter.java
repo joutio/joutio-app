@@ -75,7 +75,7 @@ public record TopicFilter(TopicScope scope, PlayerIdentifier reader, String text
         return orders;
     }
 
-    private static Expression<Long> followers(Root<Topic> topic, CriteriaQuery<?> query, CriteriaBuilder criteria) {
+    static Expression<Long> followers(Root<Topic> topic, CriteriaQuery<?> query, CriteriaBuilder criteria) {
         Subquery<Long> followers = query.subquery(Long.class);
         Root<TopicFollow> follow = followers.from(TopicFollow.class);
         return followers.select(criteria.count(follow))

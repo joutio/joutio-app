@@ -103,7 +103,7 @@ abstract class ScreenTestSupport {
     }
 
     MvcTestResult get(PlayerIdentifier me, String uri, Object... variables) {
-        return mvc.get().uri("/api/screens/" + uri, variables).with(jwt().jwt(it -> it.subject(me.id().toString()))).exchange();
+        return mvc.get().uri(uri.startsWith("/") ? uri : "/api/screens/" + uri, variables).with(jwt().jwt(it -> it.subject(me.id().toString()))).exchange();
     }
 
     JsonNode screen(PlayerIdentifier me, String uri, Object... variables) throws UnsupportedEncodingException {

@@ -15,6 +15,8 @@ import com.joutio.topic.valueobject.ClosureReason;
 import com.joutio.topic.valueobject.CreatorStanding;
 import com.joutio.topic.valueobject.Requester;
 import com.joutio.topic.valueobject.SearchText;
+import com.joutio.topic.valueobject.StaffTopicFilter;
+import com.joutio.topic.valueobject.StaffTopicOrder;
 import com.joutio.topic.valueobject.TitleTier;
 import com.joutio.topic.valueobject.TopicCategory;
 import com.joutio.topic.valueobject.TopicDescription;
@@ -160,6 +162,12 @@ public class TopicService {
     /** Une page des sujets publiés. */
     @Transactional(readOnly = true)
     public Page<Topic> catalog(TopicFilter filter, TopicOrder order, Pageable page) {
+        return topics.findAll(filter.of(order), page);
+    }
+
+    /** Une page de tous les sujets, brouillons compris : pour le staff. */
+    @Transactional(readOnly = true)
+    public Page<Topic> moderated(StaffTopicFilter filter, StaffTopicOrder order, Pageable page) {
         return topics.findAll(filter.of(order), page);
     }
 

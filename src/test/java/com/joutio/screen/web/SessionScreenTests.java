@@ -27,6 +27,16 @@ class SessionScreenTests extends PlayersScreenTestSupport {
     }
 
     @Test
+    void theSessionSaysWhoIsStaff() throws Exception {
+        PlayerIdentifier me = player();
+        assertThat(screen(me, "session").path("staff").asBoolean(true)).isFalse();
+
+        accounts.grantStaff(new AccountIdentifier(me.id()));
+
+        assertThat(screen(me, "session").path("staff").asBoolean()).isTrue();
+    }
+
+    @Test
     void aNewAccountHasNoPlayerYet() throws Exception {
         PlayerIdentifier me = player();
         // Le profil s'écrit après le compte : entre les deux, il n'existe pas.
