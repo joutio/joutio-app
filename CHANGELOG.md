@@ -1,3 +1,9 @@
+## [1.22.0](https://github.com/joutio/joutio-app/compare/v1.21.0...v1.22.0) (2026-12-29)
+
+### Features
+
+* **moderation:** serve illegal content notices to the apps and decide on them ([ec2873d](https://github.com/joutio/joutio-app/commit/ec2873dce59dea021bef3e312c3475bac549f670))
+
 ## [1.21.0](https://github.com/joutio/joutio-app/compare/v1.20.0...v1.21.0) (2026-12-29)
 
 ### Features
