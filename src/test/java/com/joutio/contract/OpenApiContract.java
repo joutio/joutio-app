@@ -35,10 +35,10 @@ class OpenApiContract {
     /** Les records poussés par STOMP, qu'aucune route ne décrit. */
     static final List<Class<?>> PUSHED = List.of(FeedSignal.class, DuelState.class);
 
-    /** Ce que lisent le web et le mobile. */
+    /** Ce que lisent le web et le mobile, administration comprise. */
     @Bean
     GroupedOpenApi playersApi(ApplicationContext context) {
-        return GroupedOpenApi.builder().group("openapi").pathsToExclude("/api/admin/**", "/api/auth/**", "/sign-in/**", "/sign-in", "/go/**", "/.well-known/**")
+        return GroupedOpenApi.builder().group("openapi").pathsToExclude("/api/auth/**", "/sign-in/**", "/sign-in", "/go/**", "/.well-known/**")
                 .addOpenApiCustomizer(openApi -> describe(openApi, context, PUSHED)).build();
     }
 
