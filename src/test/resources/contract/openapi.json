@@ -7823,7 +7823,11 @@
                 "MANAGE_TEAM",
                 "ADD_MEMBERS",
                 "MODERATE",
-                "LEAVE"
+                "LEAVE",
+                "CLOSE",
+                "REOPEN",
+                "MARK_OFFICIAL",
+                "UNMARK_OFFICIAL"
               ]
             }
           },
@@ -7925,7 +7929,11 @@
                 "MANAGE_TEAM",
                 "ADD_MEMBERS",
                 "MODERATE",
-                "LEAVE"
+                "LEAVE",
+                "CLOSE",
+                "REOPEN",
+                "MARK_OFFICIAL",
+                "UNMARK_OFFICIAL"
               ]
             }
           },
@@ -8112,7 +8120,11 @@
                 "MANAGE_TEAM",
                 "ADD_MEMBERS",
                 "MODERATE",
-                "LEAVE"
+                "LEAVE",
+                "CLOSE",
+                "REOPEN",
+                "MARK_OFFICIAL",
+                "UNMARK_OFFICIAL"
               ]
             }
           },
@@ -9008,7 +9020,11 @@
                 "MANAGE_TEAM",
                 "ADD_MEMBERS",
                 "MODERATE",
-                "LEAVE"
+                "LEAVE",
+                "CLOSE",
+                "REOPEN",
+                "MARK_OFFICIAL",
+                "UNMARK_OFFICIAL"
               ]
             }
           },

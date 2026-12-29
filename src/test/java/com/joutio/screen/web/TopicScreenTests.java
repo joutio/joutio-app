@@ -96,7 +96,8 @@ class TopicScreenTests extends ScreenTestSupport {
 
         assertThat(actions(creator, topic)).containsExactlyInAnyOrder("EDIT", "UNPUBLISH", "ADD_QUESTION", "MANAGE_TEAM", "MODERATE");
         assertThat(actions(writer, topic)).containsExactlyInAnyOrder("ADD_QUESTION", "LEAVE");
-        assertThat(actions(staff, topic)).containsExactlyInAnyOrder("EDIT", "UNPUBLISH", "ADD_QUESTION", "MANAGE_TEAM", "ADD_MEMBERS", "MODERATE");
+        assertThat(actions(staff, topic)).containsExactlyInAnyOrder("EDIT", "UNPUBLISH", "ADD_QUESTION", "MANAGE_TEAM", "ADD_MEMBERS", "MODERATE",
+                "CLOSE", "MARK_OFFICIAL");
         assertThat(screen(staff, "topics/{id}", topic.id()).path("role").isNull()).isTrue();
         assertThat(actions(player(), topic)).isEmpty();
     }

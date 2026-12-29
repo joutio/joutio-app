@@ -394,6 +394,10 @@ public class Topic extends AbstractAggregateRoot<Topic> implements AggregateRoot
         if (member(by.player()).isPresent() && !createdBy(by.player())) {
             actions.add(TopicAction.LEAVE);
         }
+        if (by.staff()) {
+            actions.add(closed ? TopicAction.REOPEN : TopicAction.CLOSE);
+            actions.add(official ? TopicAction.UNMARK_OFFICIAL : TopicAction.MARK_OFFICIAL);
+        }
         return actions;
     }
 

@@ -239,7 +239,8 @@ class WorkshopScreensTests {
         MvcTestResult screen = call(bob, HttpMethod.GET, "/api/screens/workshop/{id}", null, topic);
         assertThat(screen).hasStatusOk().bodyJson().extractingPath("$.role").isNull();
         assertThat(screen).bodyJson().extractingPath("$.actions").asArray()
-                .containsExactlyInAnyOrder("EDIT", "PUBLISH", "DELETE", "ADD_QUESTION", "MANAGE_TEAM", "ADD_MEMBERS", "MODERATE");
+                .containsExactlyInAnyOrder("EDIT", "PUBLISH", "DELETE", "ADD_QUESTION", "MANAGE_TEAM", "ADD_MEMBERS", "MODERATE",
+                        "CLOSE", "UNMARK_OFFICIAL");
 
         done(bob, HttpMethod.PUT, "/api/topics/{id}/names/fr", "{\"name\":\"Système revu\"}", topic);
         assertThat(call(bob, HttpMethod.GET, "/api/screens/workshop/{id}", null, topic)).bodyJson()

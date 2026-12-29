@@ -32,7 +32,7 @@ class ActionTests {
 
     enum Who {CREATOR, FREE_CREATOR, PREMIUM_ADMIN, FREE_ADMIN, WRITER, STRANGER, STAFF}
 
-    enum State {DRAFT, CLOSED, PUBLISHED, FROZEN}
+    enum State {DRAFT, CLOSED, PUBLISHED, OFFICIAL, FROZEN}
 
     final PlayerIdentifier member = new PlayerIdentifier(UUID.randomUUID());
     final PlayerIdentifier writer = new PlayerIdentifier(UUID.randomUUID());
@@ -41,8 +41,11 @@ class ActionTests {
         Topic topic = com.joutio.topic.TopicFixtures.topic();
         topic.addMember(premiumOwner(topic), member, TeamRole.ADMIN, true, NOW);
         topic.addMember(premiumOwner(topic), writer, TeamRole.WRITER, false, NOW);
-        if (state == State.PUBLISHED || state == State.FROZEN) {
+        if (state == State.PUBLISHED || state == State.OFFICIAL || state == State.FROZEN) {
             publish(topic, owner(topic), 0, 7);
+        }
+        if (state == State.OFFICIAL) {
+            topic.markOfficial(staff(), true, NOW);
         }
         if (state == State.CLOSED) {
             topic.close(staff(), new ClosureReason("motif"), NOW);
@@ -137,6 +140,10 @@ class ActionTests {
             case MANAGE_TEAM -> (it, me) -> it.removeMember(me, writer, NOW);
             case ADD_MEMBERS -> (it, me) -> it.addMember(me, new PlayerIdentifier(UUID.randomUUID()), TeamRole.WRITER, false, NOW);
             case LEAVE -> (it, me) -> it.quit(me, NOW);
+            case CLOSE -> (it, me) -> it.close(me, new ClosureReason("motif"), NOW);
+            case REOPEN -> (it, me) -> it.reopen(me, NOW);
+            case MARK_OFFICIAL -> (it, me) -> it.markOfficial(me, true, NOW);
+            case UNMARK_OFFICIAL -> (it, me) -> it.markOfficial(me, false, NOW);
             default -> throw new IllegalStateException();
         };
         Throwable refusal = catchThrowable(() -> attempt.accept(topic, by));
