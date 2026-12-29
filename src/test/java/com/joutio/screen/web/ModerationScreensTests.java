@@ -12,6 +12,7 @@ import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
 import com.joutio.identity.valueobject.Email;
 import com.joutio.identity.valueobject.PremiumSource;
+import com.joutio.identity.valueobject.SuspensionReason;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.player.service.PlayerService;
 import com.joutio.shared.valueobject.Language;
@@ -128,7 +129,7 @@ class ModerationScreensTests {
     }
 
     @Test
-    void theStaffWorksThroughTheReportedQuestionsOfEveryTopic() throws Exception {
+    void theStaffWorksThroughTheReportedQuestionsOfATopic() throws Exception {
         report();
 
         MvcTestResult dossier = admin(HttpMethod.GET, "/api/admin/screens/questions/{q}", null, question);
@@ -142,14 +143,10 @@ class ModerationScreensTests {
         assertThat(dossier).bodyJson().extractingPath("$.history").isNull();
         assertThat(dossier).bodyJson().extractingPath("$.actions").asArray().contains("EDIT", "SUSPEND", "ARCHIVE").doesNotContain("REINSTATE");
         assertThat(read(dossier, "$.queue[0]")).isEqualTo(question);
-        assertThat(listed(false)).contains(question);
-        assertThat(listed(true)).doesNotContain(question);
 
         assertThat(call(ada, HttpMethod.PUT, "/api/questions/{q}/reports/closure", "{\"outcome\":\"DISMISSED\",\"note\":null}", question))
                 .hasStatus(HttpStatus.NO_CONTENT);
 
-        assertThat(listed(false)).doesNotContain(question);
-        assertThat(listed(true)).contains(question);
         dossier = admin(HttpMethod.GET, "/api/admin/screens/questions/{q}", null, question);
         assertThat(read(dossier, "$.queue.length()")).isEqualTo("0");
         assertThat(read(dossier, "$.reports[0].status")).isEqualTo("DISMISSED");
@@ -170,19 +167,8 @@ class ModerationScreensTests {
 
     @Test
     void aPlayerReadsNoStaffQuestion() {
-        assertThat(call(bob, HttpMethod.GET, "/api/admin/screens/questions", null)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(call(bob, HttpMethod.GET, "/api/admin/screens/questions/{q}", null, question)).hasStatus(HttpStatus.FORBIDDEN);
         assertThat(admin(HttpMethod.GET, "/api/admin/screens/questions/{q}", null, UUID.randomUUID())).hasStatus(HttpStatus.NOT_FOUND);
-    }
-
-    /** Les autres classes de test partagent la base : la file ne se lit que par ses identifiants, dans les deux tris. */
-    private List<String> listed(boolean closed) throws UnsupportedEncodingException {
-        List<String> recent = JsonPath.read(admin(HttpMethod.GET, "/api/admin/screens/questions?closed={c}&size=50", null, closed)
-                .getResponse().getContentAsString(), "$.content[*].questionId");
-        List<String> most = JsonPath.read(admin(HttpMethod.GET, "/api/admin/screens/questions?closed={c}&size=50&sort=MOST_REPORTS", null, closed)
-                .getResponse().getContentAsString(), "$.content[*].questionId");
-        assertThat(most).containsExactlyInAnyOrderElementsOf(recent);
-        return recent;
     }
 
     @Test
@@ -224,6 +210,73 @@ class ModerationScreensTests {
     }
 
     @Test
+    void theStaffReadsEveryPlayerAndCombinesTheFilters() throws Exception {
+        assertThat(staffPlayers("size=50")).contains(ada.toString(), bob.toString());
+        assertThat(staffPlayers("q=" + bob)).containsExactly(bob.toString());
+        assertThat(staffPlayers("q=" + bob + "&premium=true")).isEmpty();
+        assertThat(staffPlayers("q=" + ada + "&premium=true")).containsExactly(ada.toString());
+
+        reportPlayer("SPAM");
+
+        assertThat(staffPlayers("q=" + ada + "&reports=OPEN&reasons=SPAM,CHEATING&premium=true")).containsExactly(ada.toString());
+        assertThat(staffPlayers("q=" + ada + "&reasons=CHEATING")).isEmpty();
+        assertThat(staffPlayers("q=" + ada + "&reports=CLOSED")).isEmpty();
+        assertThat(staffPlayers("q=" + bob + "&reports=OPEN")).isEmpty();
+        // Ceux qui n'ont jamais été signalés viennent après.
+        assertThat(staffPlayers("sort=RECENT_REPORT&size=50")).startsWith(ada.toString());
+        assertThat(staffPlayers("sort=MOST_REPORTS&size=50")).contains(ada.toString());
+
+        accounts.suspend(new AccountIdentifier(bob), SuspensionReason.CHEATING, null, null, AccountIdentifier.SYSTEM);
+        assertThat(staffPlayers("q=" + bob + "&status=SUSPENDED")).containsExactly(bob.toString());
+        assertThat(staffPlayers("q=" + bob + "&status=ACTIVE")).isEmpty();
+        assertThat(staffPlayers("q=" + ada + "&status=ACTIVE")).containsExactly(ada.toString());
+
+        accounts.delete(new AccountIdentifier(bob));
+        assertThat(staffPlayers("q=" + bob)).isEmpty();
+    }
+
+    @Test
+    void theFileCountsTheReportsAndTheirPageListsThem() throws Exception {
+        reportPlayer("SPAM");
+
+        MvcTestResult file = admin(HttpMethod.GET, "/api/admin/screens/players/{u}", null, ada);
+        assertThat(file).hasStatusOk();
+        assertThat(read(file, "$.openReports")).isEqualTo("1");
+        assertThat(read(file, "$.closedReports")).isEqualTo("0");
+        assertThat(read(file, "$.openReasons[0].reason")).isEqualTo("SPAM");
+        assertThat(read(file, "$.latestReports[0].reporter.playerId")).isEqualTo(bob.toString());
+        assertThat(read(file, "$.currentPremium.source")).isEqualTo("MANUAL");
+        assertThat(read(file, "$.profile.player.playerId")).isEqualTo(ada.toString());
+
+        assertThat(admin(HttpMethod.PUT, "/api/admin/user-report-threads/{t}/reports/{r}/resolution", "{\"resolution\":\"DISMISSED\"}",
+                read(file, "$.latestReports[0].report.threadId"), read(file, "$.latestReports[0].report.reportId"))).hasStatus(HttpStatus.NO_CONTENT);
+        await().untilAsserted(() -> assertThat(accounts.find(new AccountIdentifier(ada)).orElseThrow().getOpenReports()).isZero());
+
+        MvcTestResult judged = admin(HttpMethod.GET, "/api/admin/screens/players/{u}", null, ada);
+        assertThat(read(judged, "$.latestReports.length()")).isEqualTo("0");
+        assertThat(read(judged, "$.closedReports")).isEqualTo("1");
+        assertThat(staffPlayers("q=" + ada + "&reports=OPEN")).isEmpty();
+        assertThat(staffPlayers("q=" + ada + "&reports=CLOSED&reasons=SPAM")).containsExactly(ada.toString());
+
+        MvcTestResult closed = admin(HttpMethod.GET, "/api/admin/screens/players/{u}/reports?closed=true&reason=SPAM", null, ada);
+        assertThat(read(closed, "$.total")).isEqualTo("1");
+        assertThat(read(closed, "$.reports.content[0].report.status")).isEqualTo("DISMISSED");
+        MvcTestResult other = admin(HttpMethod.GET, "/api/admin/screens/players/{u}/reports?closed=true&reason=CHEATING", null, ada);
+        assertThat(read(other, "$.total")).isEqualTo("1");
+        assertThat(read(other, "$.reasons[0].count")).isEqualTo("1");
+        assertThat(read(other, "$.reports.totalElements")).isEqualTo("0");
+        assertThat(read(admin(HttpMethod.GET, "/api/admin/screens/players/{u}/reports", null, ada), "$.total")).isEqualTo("0");
+    }
+
+    @Test
+    void aPlayerReadsNoStaffPlayer() {
+        for (String path : new String[] {"", "/" + ada, "/" + ada + "/reports"}) {
+            assertThat(call(bob, HttpMethod.GET, "/api/admin/screens/players" + path, null)).hasStatus(HttpStatus.FORBIDDEN);
+        }
+        assertThat(admin(HttpMethod.GET, "/api/admin/screens/players/{u}", null, UUID.randomUUID())).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
     void anyoneSendsANoticeAndTheStaffDecides() throws Exception {
         String notice = "{\"name\":\"Ana\",\"email\":\"ana@example.test\",\"quality\":\"THIRD_PARTY\",\"contentUrl\":\"https://joutio.com/x\","
                 + "\"category\":\"COPYRIGHT\",\"description\":\"Cette image est la mienne, sans droit.\",\"goodFaith\":true}";
@@ -241,6 +294,19 @@ class ModerationScreensTests {
         assertThat(admin(HttpMethod.GET, "/api/admin/content-notices?status=REJECTED", null)).hasStatusOk();
         assertThat(admin(HttpMethod.GET, "/api/admin/content-notices/summary", null)).hasStatusOk();
         assertThat(call(bob, HttpMethod.GET, "/api/admin/content-notices", null)).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    private List<String> staffPlayers(String query) throws UnsupportedEncodingException {
+        MvcTestResult found = admin(HttpMethod.GET, "/api/admin/screens/players?" + query, null);
+        assertThat(found).hasStatusOk();
+        return JsonPath.read(found.getResponse().getContentAsString(), "$.content[*].account.userId");
+    }
+
+    /** Bob signale Ada. */
+    private void reportPlayer(String reason) {
+        assertThat(call(bob, HttpMethod.POST, "/api/players/{p}/reports", "{\"reasons\":[\"" + reason + "\"],\"comment\":null,\"gameId\":null}", ada))
+                .hasStatus(HttpStatus.NO_CONTENT);
+        await().untilAsserted(() -> assertThat(accounts.find(new AccountIdentifier(ada)).orElseThrow().getOpenReports()).isOne());
     }
 
     private void report() {

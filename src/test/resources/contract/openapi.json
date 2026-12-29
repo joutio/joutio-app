@@ -6406,15 +6406,102 @@
         }
       }
     },
-    "/api/admin/screens/questions": {
+    "/api/admin/screens/questions/{questionId}": {
       "get": {
         "tags": [
           "moderation-questions-screen-controller"
         ],
-        "operationId": "staffQuestions",
+        "operationId": "staffQuestion",
         "parameters": [
           {
-            "name": "closed",
+            "name": "questionId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffQuestionScreen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/screens/players": {
+      "get": {
+        "tags": [
+          "moderation-players-screen-controller"
+        ],
+        "operationId": "staffPlayers",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "reports",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ANY",
+                "OPEN",
+                "CLOSED"
+              ]
+            }
+          },
+          {
+            "name": "reasons",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "uniqueItems": true,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "HARASSMENT",
+                  "HATE_SPEECH",
+                  "INAPPROPRIATE_CONTENT",
+                  "CHEATING",
+                  "SPAM",
+                  "OTHER"
+                ]
+              },
+              "default": []
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ACTIVE",
+                "SUSPENDED",
+                "DELETED"
+              ]
+            }
+          },
+          {
+            "name": "premium",
             "in": "query",
             "required": false,
             "schema": {
@@ -6428,8 +6515,9 @@
             "required": false,
             "schema": {
               "type": "string",
-              "default": "RECENT_REPORT",
+              "default": "RECENT",
               "enum": [
+                "RECENT",
                 "RECENT_REPORT",
                 "MOST_REPORTS"
               ]
@@ -6465,7 +6553,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SearchResponseStaffQuestionItem"
+                  "$ref": "#/components/schemas/SearchResponseAdminUserRow"
                 }
               }
             }
@@ -6473,19 +6561,20 @@
         }
       }
     },
-    "/api/admin/screens/questions/{questionId}": {
+    "/api/admin/screens/players/{userId}": {
       "get": {
         "tags": [
-          "moderation-questions-screen-controller"
+          "moderation-players-screen-controller"
         ],
-        "operationId": "staffQuestion",
+        "operationId": "staffPlayer",
         "parameters": [
           {
-            "name": "questionId",
+            "name": "userId",
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -6495,7 +6584,86 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/StaffQuestionScreen"
+                  "$ref": "#/components/schemas/StaffPlayerScreen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/screens/players/{userId}/reports": {
+      "get": {
+        "tags": [
+          "moderation-players-screen-controller"
+        ],
+        "operationId": "staffPlayerReports",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "closed",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "reason",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "HARASSMENT",
+                "HATE_SPEECH",
+                "INAPPROPRIATE_CONTENT",
+                "CHEATING",
+                "SPAM",
+                "OTHER"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffPlayerReportsScreen"
                 }
               }
             }
@@ -10553,6 +10721,7 @@
       "PlayerScreen": {
         "required": [
           "bannerUrl",
+          "bio",
           "blocked",
           "country",
           "equippedTitle",
@@ -10587,6 +10756,10 @@
             "nullable": true
           },
           "country": {
+            "type": "string",
+            "nullable": true
+          },
+          "bio": {
             "type": "string",
             "nullable": true
           },
@@ -14255,47 +14428,30 @@
           }
         }
       },
-      "StaffQuestionItem": {
+      "StaffPlayerReportsScreen": {
         "required": [
-          "openReports",
-          "questionId",
+          "reasons",
           "reports",
-          "status",
-          "text",
-          "topic"
+          "total"
         ],
         "type": "object",
         "properties": {
-          "questionId": {
-            "type": "string"
-          },
-          "text": {
-            "type": "string"
-          },
-          "topic": {
-            "$ref": "#/components/schemas/TopicItem"
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "PENDING",
-              "APPROVED",
-              "SUSPENDED",
-              "ARCHIVED",
-              "REJECTED"
-            ]
-          },
-          "openReports": {
+          "total": {
             "type": "integer",
             "format": "int32"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerReasonCount"
+            }
           },
           "reports": {
-            "type": "integer",
-            "format": "int32"
+            "$ref": "#/components/schemas/SearchResponseAdminUserReportItem"
           }
         }
       },
-      "SearchResponseStaffQuestionItem": {
+      "SearchResponseAdminUserReportItem": {
         "required": [
           "content",
           "empty",
@@ -14312,7 +14468,7 @@
           "content": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/StaffQuestionItem"
+              "$ref": "#/components/schemas/AdminUserReportItem"
             }
           },
           "pageNumber": {
@@ -14345,6 +14501,106 @@
           },
           "empty": {
             "type": "boolean"
+          }
+        }
+      },
+      "PlayerReasonCount": {
+        "required": [
+          "count",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "enum": [
+              "HARASSMENT",
+              "HATE_SPEECH",
+              "INAPPROPRIATE_CONTENT",
+              "CHEATING",
+              "SPAM",
+              "OTHER"
+            ]
+          },
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StaffPlayerScreen": {
+        "required": [
+          "account",
+          "closedReports",
+          "currentPremium",
+          "currentSuspension",
+          "latestReports",
+          "openReasons",
+          "openReports",
+          "premiums",
+          "profile",
+          "suspensions"
+        ],
+        "type": "object",
+        "properties": {
+          "account": {
+            "$ref": "#/components/schemas/AdminUser"
+          },
+          "currentSuspension": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserSuspension"
+              }
+            ]
+          },
+          "currentPremium": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserPremium"
+              }
+            ]
+          },
+          "profile": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AdminProfileItem"
+              }
+            ]
+          },
+          "suspensions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserSuspension"
+            }
+          },
+          "premiums": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserPremium"
+            }
+          },
+          "openReports": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "closedReports": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "openReasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlayerReasonCount"
+            }
+          },
+          "latestReports": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminUserReportItem"
+            }
           }
         }
       }

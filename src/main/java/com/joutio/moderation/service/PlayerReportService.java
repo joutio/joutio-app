@@ -8,6 +8,7 @@ import org.springframework.dao.TransientDataAccessException;
 import org.springframework.resilience.annotation.Retryable;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
@@ -24,15 +25,20 @@ import com.joutio.identity.event.AccountEvent.AccountDeleted;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
 import com.joutio.moderation.aggregate.ReportedPlayer;
+import com.joutio.moderation.entity.PlayerReport;
 import com.joutio.moderation.identifier.PlayerReportIdentifier;
 import com.joutio.moderation.identifier.ReportedPlayerIdentifier;
 import com.joutio.moderation.repository.ReportedPlayers;
+import com.joutio.moderation.valueobject.PlayerReasonCount;
 import com.joutio.moderation.valueobject.PlayerReportReason;
 import com.joutio.moderation.valueobject.ReportOutcome;
 import com.joutio.moderation.valueobject.ReportStatus;
 import com.joutio.player.service.PlayerService;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.hibernate.Hibernate;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 
 @Service
 @Transactional
@@ -73,6 +79,38 @@ public class PlayerReportService {
         return reported;
     }
 
+    /** Le fil de ses signalements, que désigne une décision du staff. */
+    @Transactional(readOnly = true)
+    public Optional<ReportedPlayerIdentifier> thread(PlayerIdentifier player) {
+        return reportedPlayers.findByPlayer(Association.forId(player)).map(ReportedPlayer::getId);
+    }
+
+    /** Les signalements qui le visent, ouverts ou clos, les plus récents d'abord ; {@code reason} ne garde que ceux qui citent ce motif. */
+    @Transactional(readOnly = true)
+    public Page<PlayerReport> reports(PlayerIdentifier player, boolean closed, @Nullable PlayerReportReason reason, Pageable page) {
+        return reportedPlayers.findReports(Association.forId(player), statuses(closed),
+                reason == null ? EnumSet.allOf(PlayerReportReason.class) : EnumSet.of(reason), page);
+    }
+
+    @Transactional(readOnly = true)
+    public int count(PlayerIdentifier player, boolean closed) {
+        return reportedPlayers.countReports(Association.forId(player), statuses(closed));
+    }
+
+    /** Les motifs de ses signalements, ouverts ou clos, du plus cité au moins cité. */
+    @Transactional(readOnly = true)
+    public List<PlayerReasonCount> reasons(PlayerIdentifier player, boolean closed) {
+        return reportedPlayers.countReasons(Association.forId(player), statuses(closed));
+    }
+
+    /** Les joueurs signalés pour un de ces motifs ; {@code openOnly} ne regarde que les signalements ouverts. */
+    @Transactional(readOnly = true)
+    public Set<PlayerIdentifier> reportedFor(Set<PlayerReportReason> reasons, boolean openOnly) {
+        return reportedPlayers.findReportedFor(reasons, openOnly ? statuses(false) : EnumSet.allOf(ReportStatus.class)).stream()
+                .map(it -> it.getPlayer().getId())
+                .collect(Collectors.toSet());
+    }
+
     @Transactional(readOnly = true)
     public long openReports() {
         return reportedPlayers.countReports(ReportStatus.OPEN);
@@ -110,6 +148,10 @@ public class PlayerReportService {
         if (!game.players().contains(reporter) || !game.players().contains(target)) {
             throw notAllowed("The reported player was not the opponent in this game");
         }
+    }
+
+    private static Set<ReportStatus> statuses(boolean closed) {
+        return closed ? EnumSet.complementOf(EnumSet.of(ReportStatus.OPEN)) : EnumSet.of(ReportStatus.OPEN);
     }
 
     private static Problem notAllowed(String detail) {

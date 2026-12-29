@@ -13,5 +13,5 @@ import org.jspecify.annotations.Nullable;
  * @param headToHead le bilan du lecteur contre lui
  */
 public record PlayerScreen(PlayerCard player, @Nullable String bannerUrl, @Nullable EquippedTitleItem equippedTitle, @Nullable Integer rating,
-                           @Nullable String country, PlayerRowItem.Presence presence, @Nullable Instant lastSeenAt, boolean following,
+                           @Nullable String country, @Nullable String bio, PlayerRowItem.Presence presence, @Nullable Instant lastSeenAt, boolean following,
                            boolean blocked, HeadToHead headToHead, List<MatchItem> recentGames) {}

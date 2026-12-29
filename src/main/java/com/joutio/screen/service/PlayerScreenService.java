@@ -60,6 +60,7 @@ public class PlayerScreenService {
                 named.equipped(worn),
                 duels.getRatedGames() > 0 ? duels.getRating() : null,
                 player.getCountry() == null ? null : player.getCountry().country(),
+                player.getBio() == null ? null : player.getBio().bio(),
                 rows.presence(id),
                 visits.lastSeenAt(id).orElse(null),
                 follows.follows(me, id),

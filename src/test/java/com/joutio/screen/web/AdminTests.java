@@ -7,6 +7,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.valueobject.AccountStatus;
 import com.joutio.identity.valueobject.AccountFilter;
+import com.joutio.identity.valueobject.AccountReports;
 import com.joutio.moderation.service.PlayerReportService;
 import com.joutio.moderation.valueobject.PlayerReportReason;
 import com.joutio.player.identifier.PlayerIdentifier;
@@ -123,7 +124,7 @@ class AdminTests extends ScreenTestSupport {
         assertThat(found("q=" + never.id() + "&reportedOnly=true")).isEmpty();
         assertThat(found("q=" + once.id() + "&reportedOnly=true")).containsExactly(once.id().toString());
         List<AccountIdentifier> ids = List.of(new AccountIdentifier(once.id()), new AccountIdentifier(often.id()));
-        AccountFilter both = new AccountFilter(unique("nobody"), Set.copyOf(ids), null, true);
+        AccountFilter both = new AccountFilter(unique("nobody"), Set.copyOf(ids), null, Set.of(), AccountReports.ANY, false);
         assertThat(sorted(both, "openReports")).containsExactly(often.id(), once.id());
         assertThat(sorted(both, "lastReportedAt")).containsExactly(once.id(), often.id());
     }

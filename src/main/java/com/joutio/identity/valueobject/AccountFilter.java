@@ -20,17 +20,23 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.domain.Specification;
 
 /**
- * Les comptes cherchés dans la console. Le texte désigne une adresse qui le contient, un des comptes {@code named} (ceux dont le
- * pseudonyme le contient, que l'appelant a cherchés) ou un identifiant exact.
+ * Les comptes cherchés par le staff ; les critères se cumulent. Le texte désigne une adresse qui le contient, un des comptes
+ * {@code named} (ceux dont le pseudonyme le contient, que l'appelant a cherchés) ou un identifiant exact.
+ *
+ * @param among    les seuls comptes admis, tous s'il est absent
+ * @param statuses les statuts admis, tous s'il est vide
+ * @param premium  seulement les comptes qui ont un droit Premium en cours, même suspendus
  */
-public record AccountFilter(@Nullable String text, Set<AccountIdentifier> named, @Nullable AccountStatus status, boolean reportedOnly)
-        implements ValueObject {
+public record AccountFilter(@Nullable String text, Set<AccountIdentifier> named, @Nullable Set<AccountIdentifier> among,
+                            Set<AccountStatus> statuses, @Nullable AccountReports reports, boolean premium) implements ValueObject {
 
     private static final Pattern IDENTIFIER = Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
 
     public AccountFilter {
         text = text == null || text.isBlank() ? null : text.strip();
         named = Set.copyOf(named);
+        among = among == null ? null : Set.copyOf(among);
+        statuses = Set.copyOf(statuses);
     }
 
     /** Un statut se juge à l'instant {@code now}. */
@@ -40,19 +46,31 @@ public record AccountFilter(@Nullable String text, Set<AccountIdentifier> named,
             if (text != null) {
                 predicates.add(matches(account, criteria, text));
             }
-            if (status != null) {
-                Predicate deleted = criteria.isNotNull(account.get("deletedAt"));
-                Predicate suspended = criteria.exists(suspensions(account, query, criteria, now));
-                predicates.add(switch (status) {
-                    case DELETED -> deleted;
-                    case SUSPENDED -> criteria.and(deleted.not(), suspended);
-                    case ACTIVE -> criteria.and(deleted.not(), suspended.not());
+            if (among != null) {
+                predicates.add(account.get("id").in(among));
+            }
+            if (!statuses.isEmpty()) {
+                predicates.add(criteria.or(statuses.stream().map(status -> is(status, account, query, criteria, now)).toList()));
+            }
+            if (reports != null) {
+                predicates.add(switch (reports) {
+                    case ANY -> criteria.greaterThan(account.get("totalReports"), 0);
+                    case OPEN -> criteria.greaterThan(account.get("openReports"), 0);
+                    case CLOSED -> criteria.and(criteria.greaterThan(account.get("totalReports"), 0), criteria.equal(account.get("openReports"), 0));
                 });
             }
-            if (reportedOnly) {
-                predicates.add(criteria.greaterThan(account.get("totalReports"), 0));
+            if (premium) {
+                predicates.add(criteria.exists(premiums(account, query, criteria, now)));
             }
             return criteria.and(predicates);
+        };
+    }
+
+    private static Predicate is(AccountStatus status, Root<Account> account, CriteriaQuery<?> query, CriteriaBuilder criteria, Instant now) {
+        return switch (status) {
+            case DELETED -> criteria.isNotNull(account.get("deletedAt"));
+            case SUSPENDED -> criteria.and(criteria.isNull(account.get("deletedAt")), criteria.exists(suspensions(account, query, criteria, now)));
+            case ACTIVE -> criteria.and(criteria.isNull(account.get("deletedAt")), criteria.exists(suspensions(account, query, criteria, now)).not());
         };
     }
 
@@ -77,5 +95,15 @@ public record AccountFilter(@Nullable String text, Set<AccountIdentifier> named,
         return found.select(criteria.literal(1)).where(
                 criteria.isNull(suspension.get("reinstatedAt")),
                 criteria.or(criteria.isNull(suspension.get("until")), criteria.greaterThan(suspension.<Instant>get("until"), now)));
+    }
+
+    /** Ses droits Premium en cours. */
+    private static Subquery<Integer> premiums(Root<Account> account, CriteriaQuery<?> query, CriteriaBuilder criteria, Instant now) {
+        Subquery<Integer> found = query.subquery(Integer.class);
+        Join<Object, Object> premium = found.correlate(account).join("premiums");
+        return found.select(criteria.literal(1)).where(
+                criteria.isNull(premium.get("revokedAt")),
+                criteria.isNull(premium.get("expiredAt")),
+                criteria.or(criteria.isNull(premium.get("until")), criteria.greaterThan(premium.<Instant>get("until"), now)));
     }
 }

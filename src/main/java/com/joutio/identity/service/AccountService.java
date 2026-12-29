@@ -144,7 +144,7 @@ public class AccountService {
         return accounts.findById(id);
     }
 
-    /** Le catalogue des comptes de la console, supprimés compris. */
+    /** Les comptes que ce filtre retient. */
     @Transactional(readOnly = true)
     public Page<Account> search(AccountFilter filter, Pageable page) {
         return accounts.findAll(filter.of(clock.instant()), page);

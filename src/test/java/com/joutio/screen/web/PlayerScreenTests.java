@@ -5,6 +5,7 @@ import static org.awaitility.Awaitility.await;
 
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.player.service.BlockService;
+import com.joutio.player.valueobject.Bio;
 import com.joutio.progression.service.LockerService;
 import com.joutio.progression.valueobject.WornTitle;
 import com.joutio.shared.valueobject.Language;
@@ -30,6 +31,7 @@ class PlayerScreenTests extends PlayersScreenTestSupport {
         String pseudonym = unique("Bob");
         PlayerIdentifier bob = player(pseudonym);
         TopicIdentifier rome = topic("Rome");
+        players.updateBio(bob, new Bio("Incollable sur Rome."));
         follows.follow(ada, bob);
         wonBy(ada, bob, rome);
         wonBy(bob, ada, rome);
@@ -42,6 +44,7 @@ class PlayerScreenTests extends PlayersScreenTestSupport {
         JsonNode sheet = screen(ada, "players/{id}", bob.id());
 
         assertThat(sheet.path("player").path("pseudonym").asString()).isEqualTo(pseudonym);
+        assertThat(sheet.path("bio").asString()).isEqualTo("Incollable sur Rome.");
         assertThat(sheet.path("following").asBoolean()).isTrue();
         assertThat(sheet.path("blocked").asBoolean()).isFalse();
         assertThat(sheet.path("presence").asString()).isEqualTo("OFFLINE");
