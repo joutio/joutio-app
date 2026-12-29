@@ -2964,7 +2964,21 @@
             "in": "path",
             "required": true,
             "schema": {
-              "type": "string"
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "RECENT",
+              "enum": [
+                "RECENT",
+                "OLDEST"
+              ]
             }
           },
           {
@@ -2974,7 +2988,8 @@
             "schema": {
               "minimum": 0,
               "type": "integer",
-              "format": "int32"
+              "format": "int32",
+              "default": 0
             }
           },
           {
@@ -2985,7 +3000,8 @@
               "maximum": 50,
               "minimum": 1,
               "type": "integer",
-              "format": "int32"
+              "format": "int32",
+              "default": 20
             }
           }
         ],
@@ -3444,9 +3460,23 @@
             "required": false,
             "schema": {
               "type": "string",
+              "default": "FOLLOWING",
               "enum": [
                 "FOLLOWING",
                 "FOLLOWERS"
+              ]
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "RECENT",
+              "enum": [
+                "RECENT",
+                "OLDEST"
               ]
             }
           },
@@ -3457,7 +3487,8 @@
             "schema": {
               "minimum": 0,
               "type": "integer",
-              "format": "int32"
+              "format": "int32",
+              "default": 0
             }
           },
           {
@@ -3468,7 +3499,8 @@
               "maximum": 50,
               "minimum": 1,
               "type": "integer",
-              "format": "int32"
+              "format": "int32",
+              "default": 20
             }
           }
         ],

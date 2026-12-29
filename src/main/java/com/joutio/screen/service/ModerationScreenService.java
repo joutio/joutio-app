@@ -29,6 +29,7 @@ import com.joutio.topic.valueobject.QuestionStatus;
 import com.joutio.topic.valueobject.Requester;
 import com.joutio.screen.view.ModerationQuestionItem;
 import com.joutio.screen.view.ModerationScreen;
+import com.joutio.screen.view.ModerationSort;
 import com.joutio.screen.view.OpenReportItem;
 import com.joutio.screen.view.QuestionReportsScreen;
 import com.joutio.screen.view.ReasonCountItem;
@@ -53,17 +54,19 @@ public class ModerationScreenService {
     private final QuestionReportService reports;
     private final PlayerService players;
 
-    public ModerationScreen moderation(PlayerIdentifier me, TopicIdentifier id, int page, int size) {
+    public ModerationScreen moderation(PlayerIdentifier me, TopicIdentifier id, ModerationSort sort, int page, int size) {
         Topic topic = managed(me, id);
         Requester by = topics.requester(me);
         boolean frozen = topic.frozen(topics.standing(topic));
         Language language = language(me);
+        boolean recent = sort == ModerationSort.RECENT;
         QuestionFilter pending = new QuestionFilter(id, null, null, QuestionStatus.PENDING, null, null, null);
         SearchResponse<ModerationQuestionItem> waiting = SearchResponse.of(
-                questions.workshop(me, pending, PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "createdAt"))),
+                questions.workshop(me, pending, PageRequest.of(page, size, Sort.by(recent ? Sort.Direction.DESC : Sort.Direction.ASC, "createdAt"))),
                 question -> new ModerationQuestionItem(view(question, language), question.getCorrect(),
                         question.getCreator().pointsTo(me), question.actionsOf(by, topic, frozen)));
-        List<ReportedQuestionItem> reported = reports.open(id).stream()
+        List<ReportedQuestion> open = reports.open(id);
+        List<ReportedQuestionItem> reported = (recent ? open : open.reversed()).stream()
                 .limit(REPORTED)
                 .flatMap(it -> questions.find(it.getQuestion().getId()).stream()
                         .map(question -> new ReportedQuestionItem(question.getId(), view(question, language).text(),

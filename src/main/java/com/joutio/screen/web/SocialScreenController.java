@@ -3,6 +3,7 @@ package com.joutio.screen.web;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.screen.service.SocialScreenService;
 import com.joutio.screen.view.SocialScreen;
+import com.joutio.screen.view.SocialSort;
 import com.joutio.screen.view.SocialTab;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -22,8 +23,9 @@ class SocialScreenController {
     @GetMapping("/api/screens/social")
     SocialScreen social(@RequestAttribute PlayerIdentifier me,
                         @RequestParam(defaultValue = "FOLLOWING") SocialTab tab,
+                        @RequestParam(defaultValue = "RECENT") SocialSort sort,
                         @RequestParam(defaultValue = "0") @Min(0) int page,
                         @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
-        return social.of(me, tab, page, size);
+        return social.of(me, tab, sort, page, size);
     }
 }

@@ -45,6 +45,19 @@ class SocialScreenTests extends PlayersScreenTestSupport {
     }
 
     @Test
+    void theOldestFollowsComeFirstOnDemand() throws Exception {
+        PlayerIdentifier ada = player();
+        PlayerIdentifier first = player();
+        follows.follow(ada, first);
+        follows.follow(ada, player());
+
+        JsonNode social = screen(ada, "social?sort=OLDEST&size=1");
+
+        assertThat(social.path("players").path("content").path(0).path("player").path("playerId").asString())
+                .isEqualTo(first.id().toString());
+    }
+
+    @Test
     void aFollowedPlayerWithoutProfileIsLeftOut() throws Exception {
         PlayerIdentifier ada = player();
         PlayerIdentifier gone = player();

@@ -111,6 +111,37 @@ class ModerationScreensTests {
     }
 
     @Test
+    void bothQueuesFollowTheRequestedOrder() throws Exception {
+        String first = question;
+        report();
+        question = questions.byId(questions.identifiers(QuestionStatus.APPROVED)).values().stream()
+                .filter(it -> it.getTopic().pointsTo(new TopicIdentifier(UUID.fromString(topic))))
+                .map(it -> it.getId().id().toString())
+                .filter(it -> !it.equals(first))
+                .findFirst().orElseThrow();
+        report();
+        call(ada, HttpMethod.POST, "/api/topics/{id}/members", "{\"playerId\":\"" + bob + "\",\"role\":\"WRITER\"}", topic);
+        String older = propose("Première ?");
+        String newer = propose("Seconde ?");
+
+        assertThat(queue("", "$.pending.content[*].question.questionId")).containsExactly(newer, older);
+        assertThat(queue("", "$.reported[*].questionId")).containsExactly(question, first);
+        assertThat(queue("?sort=OLDEST", "$.pending.content[*].question.questionId")).containsExactly(older, newer);
+        assertThat(queue("?sort=OLDEST", "$.reported[*].questionId")).containsExactly(first, question);
+    }
+
+    private String propose(String text) throws UnsupportedEncodingException {
+        return read(call(bob, HttpMethod.POST, "/api/topics/{id}/questions", "{\"contents\":{\"fr\":{\"text\":\"" + text
+                + "\",\"answers\":{\"A\":\"Un\",\"B\":\"Deux\",\"C\":\"Trois\",\"D\":\"Quatre\"},\"imageAlt\":null}},\"correctAnswer\":\"A\",\"imageUrl\":null}", topic), "$.questionId");
+    }
+
+    private List<String> queue(String query, String path) throws UnsupportedEncodingException {
+        MvcTestResult screen = call(ada, HttpMethod.GET, "/api/screens/workshop/{t}/moderation" + query, null, topic);
+        assertThat(screen).hasStatusOk();
+        return JsonPath.read(screen.getResponse().getContentAsString(), path);
+    }
+
+    @Test
     void theWorkshopCountsWhatWaitsUntilTheManagerCloses() throws Exception {
         report();
         await().untilAsserted(() -> assertThat(read(call(ada, HttpMethod.GET, "/api/screens/workshop", null), "$.todo[0].todo"))
