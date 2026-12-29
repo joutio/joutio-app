@@ -1,3 +1,9 @@
+## [1.19.0](https://github.com/joutio/joutio-app/compare/v1.18.0...v1.19.0) (2026-12-29)
+
+### Features
+
+* **moderation:** close every open report of a player at once ([205a47c](https://github.com/joutio/joutio-app/commit/205a47cc6ebe44c658834e1a8cbf84fc12b78a68))
+
 ## [1.18.0](https://github.com/joutio/joutio-app/compare/v1.17.0...v1.18.0) (2026-12-29)
 
 ### Features
