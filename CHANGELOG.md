@@ -1,3 +1,9 @@
+## [1.18.0](https://github.com/joutio/joutio-app/compare/v1.17.0...v1.18.0) (2026-12-29)
+
+### Features
+
+* **screen:** serve every player, their file and their reports to the staff ([3be85bd](https://github.com/joutio/joutio-app/commit/3be85bd1a754d587d4c6a07bf91ff9db64c4cbd9))
+
 ## [1.17.0](https://github.com/joutio/joutio-app/compare/v1.16.0...v1.17.0) (2026-12-29)
 
 ### Features
