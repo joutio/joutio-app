@@ -1,3 +1,9 @@
+## [1.11.0](https://github.com/joutio/joutio-app/compare/v1.10.0...v1.11.0) (2026-12-29)
+
+### Features
+
+* **contract:** publish the administration in the client contract ([7b6b291](https://github.com/joutio/joutio-app/commit/7b6b291ce2f71d699ab3112bab391e404a6ec443))
+
 ## [1.10.0](https://github.com/joutio/joutio-app/compare/v1.9.0...v1.10.0) (2026-12-29)
 
 ### Features
