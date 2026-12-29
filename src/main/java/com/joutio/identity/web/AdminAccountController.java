@@ -54,6 +54,14 @@ class AdminAccountController {
         accounts.grantPremium(userId, PremiumSource.MANUAL, days == null ? null : new ModerationTerm(Duration.ofDays(days)), me);
     }
 
+    @PutMapping("/premium/revocation")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void withdrawPremium(@RequestAttribute("me") AccountIdentifier me, @PathVariable AccountIdentifier userId,
+                         @Valid @RequestBody RevokePremiumRequest request) {
+        accounts.revokePremium(userId, note(request.note()), me);
+    }
+
+    /** Pour la console seulement, sans note. */
     @DeleteMapping("/premium")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void revokePremium(@RequestAttribute("me") AccountIdentifier me, @PathVariable AccountIdentifier userId) {
@@ -69,4 +77,6 @@ class AdminAccountController {
     record ReinstateUserRequest(@Nullable @Size(max = 500) String note) {}
 
     record GrantPremiumRequest(@Nullable Integer durationDays) {}
+
+    record RevokePremiumRequest(@Nullable @Size(max = 500) String note) {}
 }

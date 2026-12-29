@@ -58,7 +58,7 @@ public class AdminUserScreenService {
                 .map(it -> new AccountIdentifier(it.id()))
                 .collect(Collectors.toSet());
         Page<Account> found = accounts.search(new AccountFilter(text, named, null,
-                        status == null ? Set.of() : Set.of(status), reportedOnly ? AccountReports.ANY : null, false),
+                        status == null ? Set.of() : Set.of(status), reportedOnly ? AccountReports.ANY : null, false, false),
                 PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt")));
         Map<PlayerIdentifier, PlayerCard> shown = cards.of(found.stream().map(it -> new PlayerIdentifier(it.getId().id())).toList());
         Instant now = clock.instant();

@@ -67,11 +67,11 @@ public class ModerationPlayersScreenService {
 
     /** Tout se cumule. Un motif se cherche parmi les signalements que {@code state} retient. Un compte supprimé n'y est pas. */
     public SearchResponse<AdminUserRow> players(@Nullable String text, @Nullable AccountReports state, Set<PlayerReportReason> reasons,
-                                                @Nullable AccountStatus status, boolean premium, StaffPlayerSort sort, int page, int size) {
+                                                @Nullable AccountStatus status, boolean premium, boolean staff, StaffPlayerSort sort, int page, int size) {
         Set<AccountIdentifier> named = text == null || text.isBlank() ? Set.of() : accounts(players.named(text, PSEUDONYM_MATCHES));
         Set<AccountIdentifier> among = reasons.isEmpty() ? null : accounts(reports.reportedFor(reasons, state == AccountReports.OPEN));
         Set<AccountStatus> statuses = status == null ? Set.of(AccountStatus.ACTIVE, AccountStatus.SUSPENDED) : Set.of(status);
-        Page<Account> found = accounts.search(new AccountFilter(text, named, among, statuses, state, premium), PageRequest.of(page, size, order(sort)));
+        Page<Account> found = accounts.search(new AccountFilter(text, named, among, statuses, state, premium, staff), PageRequest.of(page, size, order(sort)));
         Map<PlayerIdentifier, PlayerCard> shown = cards.of(found.map(it -> new PlayerIdentifier(it.getId().id())).toList());
         Instant now = clock.instant();
         return SearchResponse.of(found, account ->
@@ -96,13 +96,18 @@ public class ModerationPlayersScreenService {
                 actions(account, latest.getTotalElements() > 0, now));
     }
 
-    /** Le compte système et un compte supprimé ne se suspendent pas. */
+    /** Le compte système et un compte supprimé ne se suspendent pas et ne reçoivent pas Premium. */
     private static Set<StaffPlayerAction> actions(Account account, boolean open, Instant now) {
         Set<StaffPlayerAction> actions = EnumSet.noneOf(StaffPlayerAction.class);
         if (account.status(now) == AccountStatus.SUSPENDED) {
             actions.add(StaffPlayerAction.REINSTATE);
         } else if (account.status(now) == AccountStatus.ACTIVE && !account.getId().equals(AccountIdentifier.SYSTEM)) {
             actions.add(StaffPlayerAction.SUSPEND);
+        }
+        if (account.getPremiums().stream().anyMatch(it -> it.active(now))) {
+            actions.add(StaffPlayerAction.REVOKE_PREMIUM);
+        } else if (account.status(now) != AccountStatus.DELETED && !account.getId().equals(AccountIdentifier.SYSTEM)) {
+            actions.add(StaffPlayerAction.GRANT_PREMIUM);
         }
         if (open) {
             actions.add(StaffPlayerAction.CLOSE_REPORTS);

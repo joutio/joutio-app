@@ -6510,6 +6510,15 @@
             }
           },
           {
+            "name": "staff",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -6693,6 +6702,40 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/CloseOpenUserReportsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/admin/users/{userId}/premium/revocation": {
+      "put": {
+        "tags": [
+          "admin-account-controller"
+        ],
+        "operationId": "withdrawPremium",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokePremiumRequest"
               }
             }
           },
@@ -13062,6 +13105,7 @@
           "lastReportedAt",
           "openReports",
           "protectedAccount",
+          "staff",
           "status",
           "suspendedUntil",
           "totalReports",
@@ -13070,7 +13114,8 @@
         "type": "object",
         "properties": {
           "userId": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid"
           },
           "email": {
             "type": "string"
@@ -13093,6 +13138,9 @@
             "format": "date-time"
           },
           "protectedAccount": {
+            "type": "boolean"
+          },
+          "staff": {
             "type": "boolean"
           },
           "openReports": {
@@ -14645,7 +14693,9 @@
               "enum": [
                 "SUSPEND",
                 "REINSTATE",
-                "CLOSE_REPORTS"
+                "CLOSE_REPORTS",
+                "GRANT_PREMIUM",
+                "REVOKE_PREMIUM"
               ]
             }
           }
@@ -14665,6 +14715,20 @@
               "DISMISSED"
             ]
           },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "RevokePremiumRequest": {
+        "required": [
+          "note"
+        ],
+        "type": "object",
+        "properties": {
           "note": {
             "maxLength": 500,
             "minLength": 0,

@@ -26,9 +26,10 @@ import org.springframework.data.jpa.domain.Specification;
  * @param among    les seuls comptes admis, tous s'il est absent
  * @param statuses les statuts admis, tous s'il est vide
  * @param premium  seulement les comptes qui ont un droit Premium en cours, même suspendus
+ * @param staff    seulement les comptes du staff
  */
 public record AccountFilter(@Nullable String text, Set<AccountIdentifier> named, @Nullable Set<AccountIdentifier> among,
-                            Set<AccountStatus> statuses, @Nullable AccountReports reports, boolean premium) implements ValueObject {
+                            Set<AccountStatus> statuses, @Nullable AccountReports reports, boolean premium, boolean staff) implements ValueObject {
 
     private static final Pattern IDENTIFIER = Pattern.compile("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}");
 
@@ -61,6 +62,9 @@ public record AccountFilter(@Nullable String text, Set<AccountIdentifier> named,
             }
             if (premium) {
                 predicates.add(criteria.exists(premiums(account, query, criteria, now)));
+            }
+            if (staff) {
+                predicates.add(criteria.isTrue(account.get("staff")));
             }
             return criteria.and(predicates);
         };

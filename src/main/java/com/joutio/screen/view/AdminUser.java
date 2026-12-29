@@ -10,7 +10,7 @@ import org.jspecify.annotations.Nullable;
 
 /** Un compte dans la console, avec les compteurs des signalements qui le visent. */
 public record AdminUser(PlayerIdentifier userId, String email, AccountStatus status, @Nullable Instant suspendedUntil,
-                        Instant createdAt, boolean protectedAccount, int openReports, int totalReports, @Nullable Instant lastReportedAt) {
+                        Instant createdAt, boolean protectedAccount, boolean staff, int openReports, int totalReports, @Nullable Instant lastReportedAt) {
 
     /** Un compte supprimé n'a plus d'adresse : la console en lit une qui ne désigne personne. */
     public static AdminUser of(Account account, Instant now) {
@@ -20,6 +20,7 @@ public record AdminUser(PlayerIdentifier userId, String email, AccountStatus sta
                 account.suspension(now).map(Suspension::getUntil).orElse(null),
                 account.getCreatedAt(),
                 account.getId().equals(AccountIdentifier.SYSTEM),
+                account.isStaff(),
                 account.getOpenReports(),
                 account.getTotalReports(),
                 account.getLastReportedAt());

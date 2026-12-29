@@ -124,7 +124,7 @@ class AdminTests extends ScreenTestSupport {
         assertThat(found("q=" + never.id() + "&reportedOnly=true")).isEmpty();
         assertThat(found("q=" + once.id() + "&reportedOnly=true")).containsExactly(once.id().toString());
         List<AccountIdentifier> ids = List.of(new AccountIdentifier(once.id()), new AccountIdentifier(often.id()));
-        AccountFilter both = new AccountFilter(unique("nobody"), Set.copyOf(ids), null, Set.of(), AccountReports.ANY, false);
+        AccountFilter both = new AccountFilter(unique("nobody"), Set.copyOf(ids), null, Set.of(), AccountReports.ANY, false, false);
         assertThat(sorted(both, "openReports")).containsExactly(often.id(), once.id());
         assertThat(sorted(both, "lastReportedAt")).containsExactly(once.id(), often.id());
     }

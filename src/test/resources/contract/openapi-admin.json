@@ -2081,6 +2081,40 @@
           }
         }
       }
+    },
+    "/api/admin/users/{userId}/premium/revocation": {
+      "put": {
+        "tags": [
+          "admin-account-controller"
+        ],
+        "operationId": "withdrawPremium",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokePremiumRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2652,6 +2686,7 @@
           "lastReportedAt",
           "openReports",
           "protectedAccount",
+          "staff",
           "status",
           "suspendedUntil",
           "totalReports",
@@ -2660,7 +2695,8 @@
         "type": "object",
         "properties": {
           "userId": {
-            "type": "string"
+            "type": "string",
+            "format": "uuid"
           },
           "email": {
             "type": "string"
@@ -2683,6 +2719,9 @@
             "format": "date-time"
           },
           "protectedAccount": {
+            "type": "boolean"
+          },
+          "staff": {
             "type": "boolean"
           },
           "openReports": {
@@ -4044,6 +4083,20 @@
               "DISMISSED"
             ]
           },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "RevokePremiumRequest": {
+        "required": [
+          "note"
+        ],
+        "type": "object",
+        "properties": {
           "note": {
             "maxLength": 500,
             "minLength": 0,

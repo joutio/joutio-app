@@ -37,10 +37,11 @@ class ModerationPlayersScreenController {
                                               @RequestParam(defaultValue = "") Set<PlayerReportReason> reasons,
                                               @RequestParam(required = false) @Nullable AccountStatus status,
                                               @RequestParam(defaultValue = "false") boolean premium,
+                                              @RequestParam(defaultValue = "false") boolean staff,
                                               @RequestParam(defaultValue = "RECENT") StaffPlayerSort sort,
                                               @RequestParam(defaultValue = "0") @Min(0) int page,
                                               @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
-        return screens.players(q, reports, reasons, status, premium, sort, page, size);
+        return screens.players(q, reports, reasons, status, premium, staff, sort, page, size);
     }
 
     @GetMapping("/{userId}")
