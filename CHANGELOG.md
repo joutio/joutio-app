@@ -1,3 +1,9 @@
+## [1.21.0](https://github.com/joutio/joutio-app/compare/v1.20.0...v1.21.0) (2026-12-29)
+
+### Features
+
+* **screens:** sort the social and moderation lists by date ([9e1fe52](https://github.com/joutio/joutio-app/commit/9e1fe5234175414c0820036771f8d0141885c544))
+
 ## [1.20.0](https://github.com/joutio/joutio-app/compare/v1.19.0...v1.20.0) (2026-12-29)
 
 ### Features
