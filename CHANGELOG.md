@@ -1,3 +1,9 @@
+## [1.16.0](https://github.com/joutio/joutio-app/compare/v1.15.0...v1.16.0) (2026-12-29)
+
+### Features
+
+* **screen:** serve the reported questions of every topic to the staff ([60b0e58](https://github.com/joutio/joutio-app/commit/60b0e58b471e5a4733bba4f6814e84903725e60d))
+
 ## [1.15.0](https://github.com/joutio/joutio-app/compare/v1.14.0...v1.15.0) (2026-12-29)
 
 ### Features
