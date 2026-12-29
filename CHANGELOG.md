@@ -1,3 +1,9 @@
+## [1.12.0](https://github.com/joutio/joutio-app/compare/v1.11.0...v1.12.0) (2026-12-29)
+
+### Features
+
+* **screen:** tell the connected staff when something to moderate changes ([06fac8f](https://github.com/joutio/joutio-app/commit/06fac8fef5fd494af87df0bb309b439bdf59d23d))
+
 ## [1.11.0](https://github.com/joutio/joutio-app/compare/v1.10.0...v1.11.0) (2026-12-29)
 
 ### Features
