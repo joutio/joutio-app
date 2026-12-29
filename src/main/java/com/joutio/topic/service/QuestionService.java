@@ -303,7 +303,17 @@ public class QuestionService {
     /** Les questions approuvées de ces sujets, comptées en une lecture ; un sujet qui n'en a pas est absent. */
     @Transactional(readOnly = true)
     public Map<TopicIdentifier, Long> approvedCounts(Collection<TopicIdentifier> topics) {
-        return questions.countByTopic(topics.stream().map(Association::<Topic, TopicIdentifier>forId).toList(), QuestionStatus.APPROVED).stream()
+        return counts(topics, QuestionStatus.APPROVED);
+    }
+
+    /** Les questions de ces sujets qui attendent une validation, comptées en une lecture ; un sujet qui n'en a pas est absent. */
+    @Transactional(readOnly = true)
+    public Map<TopicIdentifier, Long> pendingCounts(Collection<TopicIdentifier> topics) {
+        return counts(topics, QuestionStatus.PENDING);
+    }
+
+    private Map<TopicIdentifier, Long> counts(Collection<TopicIdentifier> topics, QuestionStatus status) {
+        return questions.countByTopic(topics.stream().map(Association::<Topic, TopicIdentifier>forId).toList(), status).stream()
                 .collect(Collectors.toMap(it -> it.getTopic().getId(), TopicCount::getQuestions));
     }
 

@@ -26,6 +26,7 @@ import com.joutio.identity.event.AccountEvent.AccountDeleted;
 import com.joutio.moderation.aggregate.ReportedQuestion;
 import com.joutio.moderation.identifier.QuestionReportIdentifier;
 import com.joutio.moderation.repository.ReportedQuestions;
+import com.joutio.moderation.repository.ReportedQuestions.TopicCount;
 import com.joutio.moderation.valueobject.PlayedQuestion;
 import com.joutio.moderation.valueobject.QuestionReportReasons;
 import com.joutio.moderation.valueobject.ReportComment;
@@ -133,6 +134,13 @@ public class QuestionReportService {
         return reportedQuestions.findByTopicIn(topics.stream().map(Association::<Topic, TopicIdentifier>forId).toList()).stream()
                 .filter(it -> it.open() > 0)
                 .count();
+    }
+
+    /** Les sujets qui ont des questions signalées à traiter, et combien, comptées en une lecture. */
+    @Transactional(readOnly = true)
+    public Map<TopicIdentifier, Long> openCounts() {
+        return reportedQuestions.countByTopic(ReportStatus.OPEN).stream()
+                .collect(Collectors.toMap(it -> it.getTopic().getId(), TopicCount::getQuestions));
     }
 
     /** Toutes les questions déjà signalées. */

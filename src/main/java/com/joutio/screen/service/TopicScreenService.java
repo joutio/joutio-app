@@ -78,6 +78,7 @@ public class TopicScreenService {
                 Math.toIntExact(questions.approvedCount(id)),
                 follows.follows(me, id),
                 topic.member(me).map(TopicMember::getRole).orElse(null),
+                topic.actionsOf(topics.requester(me), topic.frozen(topics.standing(topic))),
                 MasteryItem.of(mine == null ? 0 : mine.getXp()),
                 games.answered(me, id),
                 top,

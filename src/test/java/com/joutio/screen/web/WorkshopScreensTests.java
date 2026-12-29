@@ -232,6 +232,22 @@ class WorkshopScreensTests {
     }
 
     @Test
+    void theStaffManagesASystemTopic() throws Exception {
+        String topic = named(AccountIdentifier.SYSTEM.id(), "Système");
+        accounts.grantStaff(new AccountIdentifier(bob));
+
+        MvcTestResult screen = call(bob, HttpMethod.GET, "/api/screens/workshop/{id}", null, topic);
+        assertThat(screen).hasStatusOk().bodyJson().extractingPath("$.role").isNull();
+        assertThat(screen).bodyJson().extractingPath("$.actions").asArray()
+                .containsExactlyInAnyOrder("EDIT", "PUBLISH", "DELETE", "ADD_QUESTION", "MANAGE_TEAM", "ADD_MEMBERS", "MODERATE");
+
+        done(bob, HttpMethod.PUT, "/api/topics/{id}/names/fr", "{\"name\":\"Système revu\"}", topic);
+        assertThat(call(bob, HttpMethod.GET, "/api/screens/workshop/{id}", null, topic)).bodyJson()
+                .extractingPath("$.names.fr").isEqualTo("Système revu");
+        assertThat(call(ada, HttpMethod.GET, "/api/screens/workshop/{id}", null, topic)).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    @Test
     void theConsoleListsTheTopicsAndClosesThem() throws Exception {
         String topic = named(ada, "Console");
         accounts.grantStaff(new AccountIdentifier(bob));

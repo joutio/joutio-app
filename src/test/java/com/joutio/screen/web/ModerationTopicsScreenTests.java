@@ -1,6 +1,7 @@
 package com.joutio.screen.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 import static org.awaitility.Awaitility.await;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
@@ -12,7 +13,9 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
@@ -78,6 +81,29 @@ class ModerationTopicsScreenTests extends ScreenTestSupport {
         assertThat(shown(topics("closed=true"))).containsExactly("Athènes");
         assertThat(shown(topics("official=true&closed=true"))).isEmpty();
         assertThat(shown(topics(""))).hasSize(3);
+    }
+
+    @Test
+    void theTopicsToModerateSayHowManyQuestionsAwait() throws Exception {
+        TopicIdentifier pending = topic("À valider");
+        question(pending, "PENDING");
+        question(pending, "PENDING");
+        TopicIdentifier reported = topic("Signalé", "SCIENCE", "PUBLISHED", UUID.randomUUID(), 0, Instant.now());
+        reportedQuestion(reported, "OPEN", "OPEN");
+        TopicIdentifier both = topic("Les deux");
+        question(both, "PENDING");
+        reportedQuestion(both, "OPEN");
+        TopicIdentifier handled = topic("Traité");
+        question(handled, "APPROVED");
+        question(handled, "REJECTED");
+        reportedQuestion(handled, "RESOLVED");
+
+        JsonNode toModerate = topics("todo=true");
+
+        assertThat(shown(toModerate)).containsExactlyInAnyOrder("À valider", "Signalé", "Les deux");
+        assertThat(todos(toModerate)).containsOnly(entry("À valider", 2), entry("Signalé", 1), entry("Les deux", 2));
+        assertThat(todos(topics(""))).hasSize(4).containsEntry("Traité", 0).containsEntry("Les deux", 2);
+        assertThat(shown(topics("todo=true&categories=SCIENCE"))).containsExactly("Signalé");
     }
 
     @Test
@@ -160,6 +186,22 @@ class ModerationTopicsScreenTests extends ScreenTestSupport {
     private void question(TopicIdentifier topic, String status) {
         jdbc.sql("insert into question (id, topic, creator, correct, status, answers, correct_answers, open_reports, search_text, translated, created_at, updated_at, updated_by, version) values (?, ?, ?, 'A', ?, 0, 0, 0, 'q', false, now(), now(), ?, 0)")
                 .params(UUID.randomUUID(), topic.id(), topic.id(), status, topic.id()).update();
+    }
+
+    /** Une question signalée, un signalement par état donné. */
+    private void reportedQuestion(TopicIdentifier topic, String... statuses) {
+        UUID reported = UUID.randomUUID();
+        jdbc.sql("insert into reported_question (id, question, topic, revision, version) values (?, ?, ?, 1, 0)")
+                .params(reported, UUID.randomUUID(), topic.id()).update();
+        for (String status : statuses) {
+            jdbc.sql("insert into question_report (id, reported_question, reporter, game, language, played_text, played_correct_answer, status, reported_at) values (?, ?, ?, ?, 'FR', 'q', 'A', ?, now())")
+                    .params(UUID.randomUUID(), reported, UUID.randomUUID(), UUID.randomUUID(), status).update();
+        }
+    }
+
+    private static Map<String, Integer> todos(JsonNode page) {
+        return page.path("content").valueStream()
+                .collect(Collectors.toMap(it -> it.path("topic").path("name").asString(), it -> it.path("todo").asInt()));
     }
 
     private MvcTestResult read(PlayerIdentifier me, String query) {

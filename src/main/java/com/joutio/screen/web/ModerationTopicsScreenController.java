@@ -34,9 +34,10 @@ class ModerationTopicsScreenController {
                                                @RequestParam(required = false) Boolean official,
                                                @RequestParam(required = false) TopicStatus status,
                                                @RequestParam(required = false) Boolean closed,
+                                               @RequestParam(defaultValue = "false") boolean todo,
                                                @RequestParam(defaultValue = "UPDATED") StaffTopicOrder sort,
                                                @RequestParam(defaultValue = "0") @Min(0) int page,
                                                @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
-        return screens.topics(me, new StaffTopicFilter(q, Set.copyOf(categories), official, status, closed), sort, PageRequest.of(page, size));
+        return screens.topics(me, new StaffTopicFilter(q, Set.copyOf(categories), official, status, closed, null), todo, sort, PageRequest.of(page, size));
     }
 }

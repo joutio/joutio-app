@@ -6332,6 +6332,15 @@
             }
           },
           {
+            "name": "todo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -8897,6 +8906,7 @@
       },
       "TopicScreen": {
         "required": [
+          "actions",
           "bannerUrl",
           "category",
           "closed",
@@ -8983,6 +8993,24 @@
               "ADMIN",
               "WRITER"
             ]
+          },
+          "actions": {
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "EDIT",
+                "PUBLISH",
+                "UNPUBLISH",
+                "DELETE",
+                "ADD_QUESTION",
+                "MANAGE_TEAM",
+                "ADD_MEMBERS",
+                "MODERATE",
+                "LEAVE"
+              ]
+            }
           },
           "mastery": {
             "$ref": "#/components/schemas/MasteryItem"
@@ -13849,6 +13877,7 @@
           "closed",
           "creatorPseudonym",
           "status",
+          "todo",
           "topic"
         ],
         "type": "object",
@@ -13868,6 +13897,10 @@
             "type": "boolean"
           },
           "approvedQuestions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "todo": {
             "type": "integer",
             "format": "int32"
           },

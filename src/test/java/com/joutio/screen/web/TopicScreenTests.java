@@ -12,6 +12,7 @@ import com.joutio.game.valueobject.Opponents;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.topic.identifier.TopicIdentifier;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -39,8 +40,7 @@ class TopicScreenTests extends ScreenTestSupport {
         PlayerIdentifier ada = player();
         PlayerIdentifier bob = player();
         TopicIdentifier topic = topic("Histoire", "HISTORY", "PUBLISHED", ada.id(), 0, Instant.now());
-        jdbc.sql("insert into topic_member (id, topic, player, role, added_at) values (?, ?, ?, 'CREATOR', now())")
-                .params(UUID.randomUUID(), topic.id(), ada.id()).update();
+        member(topic, ada, "CREATOR");
         jdbc.sql("insert into topic_titles (topic_id, language, tier, title) values (?, 'FR', 'BRONZE', 'Scribe')").param(topic.id()).update();
         topicFollows.follow(ada, topic);
         topicXp(bob, topic, 900);
@@ -82,6 +82,32 @@ class TopicScreenTests extends ScreenTestSupport {
         assertThat(sheet.path("titles").path(1).path("xpThreshold").asInt()).isEqualTo(500);
         assertThat(sheet.path("titles").path(1).path("unlockedAt").isNull()).isTrue();
         assertThat(sheet.path("titles").path(1).path("worn").asBoolean()).isFalse();
+    }
+
+    @Test
+    void theSheetSaysWhatItsReaderCanDoInTheWorkshop() throws Exception {
+        PlayerIdentifier creator = player();
+        PlayerIdentifier writer = player();
+        PlayerIdentifier staff = player();
+        accounts.grantStaff(new AccountIdentifier(staff.id()));
+        TopicIdentifier topic = topic("Histoire", "HISTORY", "PUBLISHED", creator.id(), 0, Instant.now());
+        member(topic, creator, "CREATOR");
+        member(topic, writer, "WRITER");
+
+        assertThat(actions(creator, topic)).containsExactlyInAnyOrder("EDIT", "UNPUBLISH", "ADD_QUESTION", "MANAGE_TEAM", "MODERATE");
+        assertThat(actions(writer, topic)).containsExactlyInAnyOrder("ADD_QUESTION", "LEAVE");
+        assertThat(actions(staff, topic)).containsExactlyInAnyOrder("EDIT", "UNPUBLISH", "ADD_QUESTION", "MANAGE_TEAM", "ADD_MEMBERS", "MODERATE");
+        assertThat(screen(staff, "topics/{id}", topic.id()).path("role").isNull()).isTrue();
+        assertThat(actions(player(), topic)).isEmpty();
+    }
+
+    void member(TopicIdentifier topic, PlayerIdentifier player, String role) {
+        jdbc.sql("insert into topic_member (id, topic, player, role, added_at) values (?, ?, ?, ?, now())")
+                .params(UUID.randomUUID(), topic.id(), player.id(), role).update();
+    }
+
+    List<String> actions(PlayerIdentifier me, TopicIdentifier topic) throws Exception {
+        return screen(me, "topics/{id}", topic.id()).path("actions").valueStream().map(JsonNode::asString).toList();
     }
 
     @Test

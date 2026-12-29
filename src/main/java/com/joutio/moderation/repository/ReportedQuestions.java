@@ -43,6 +43,17 @@ public interface ReportedQuestions extends Repository<ReportedQuestion, Reported
     @Query("select q from ReportedQuestion q where q.reports is not empty")
     List<ReportedQuestion> findAllReported();
 
+    /** Un sujet, et combien de ses questions ont un signalement dans l'état demandé. */
+    interface TopicCount {
+        Association<Topic, TopicIdentifier> getTopic();
+
+        long getQuestions();
+    }
+
+    /** Un sujet sans signalement dans cet état est absent. */
+    @Query("select q.topic as topic, count(distinct q.id) as questions from ReportedQuestion q join q.reports r where r.status = :status group by q.topic")
+    List<TopicCount> countByTopic(ReportStatus status);
+
     @Query("select count(r) from ReportedQuestion q join q.reports r where r.status = :status")
     long countReports(ReportStatus status);
 
