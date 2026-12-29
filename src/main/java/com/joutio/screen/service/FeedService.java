@@ -15,6 +15,7 @@ import com.joutio.identity.event.AccountEvent.AccountSuspended;
 import com.joutio.identity.event.AccountEvent.AccountTermsAccepted;
 import com.joutio.identity.event.AccountEvent.SocialProviderLinked;
 import com.joutio.identity.event.AccountEvent;
+import com.joutio.identity.service.AccountService;
 import com.joutio.matchmaking.event.ChallengeEvent;
 import com.joutio.matchmaking.event.MatchmakingEvent;
 import com.joutio.matchmaking.event.RoomEvent;
@@ -38,6 +39,7 @@ import com.joutio.progression.event.PlayerProgressEvent.RewardUnlocked;
 import com.joutio.screen.view.FeedSignal.Type;
 import com.joutio.screen.view.FeedSignal;
 import com.joutio.topic.event.QuestionEvent;
+import com.joutio.topic.event.QuestionEvent.QuestionDifficultyUpdated;
 import com.joutio.topic.event.TopicEvent.TopicMemberRemoved;
 import com.joutio.topic.event.TopicEvent;
 import com.joutio.topic.event.TopicFollowEvent;
@@ -45,6 +47,10 @@ import com.joutio.topic.service.TopicService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import com.joutio.moderation.event.ContentNoticeReceived;
+import com.joutio.moderation.event.PlayerReportEvent;
+import com.joutio.moderation.event.PlayerReportEvent.PlayerReportReviewed;
+import com.joutio.moderation.event.PlayerReportEvent.PlayerReported;
 import com.joutio.moderation.event.QuestionReportEvent;
 import com.joutio.moderation.event.QuestionReportEvent.QuestionReportDismissed;
 import com.joutio.moderation.event.QuestionReportEvent.QuestionReportResolved;
@@ -65,6 +71,7 @@ class FeedService {
 
     private final SimpMessagingTemplate messages;
     private final TopicService topics;
+    private final AccountService accounts;
     private final NotificationsScreenService notifications;
 
     @TransactionalEventListener
@@ -97,11 +104,13 @@ class FeedService {
     @TransactionalEventListener({AccountPremiumGranted.class, AccountPremiumRevoked.class, AccountPremiumExpired.class})
     void onPremium(AccountEvent event) {
         signal(player(event), Type.ACCOUNT, Type.PROFILE, Type.LOCKER);
+        signalStaff();
     }
 
     @TransactionalEventListener({AccountSuspended.class, AccountReinstated.class})
     void onSuspension(AccountEvent event) {
         signal(player(event), Type.ACCOUNT, Type.PROFILE);
+        signalStaff();
     }
 
     @TransactionalEventListener
@@ -115,16 +124,32 @@ class FeedService {
         if (event instanceof TopicMemberRemoved removed) {
             signal(removed.member(), Type.WORKSHOP, event.topic().id());
         }
+        signalStaff();
     }
 
     @TransactionalEventListener
     void on(QuestionEvent event) {
         topics.team(event.topic()).forEach(player -> signal(player, Type.WORKSHOP, event.topic().id()));
+        // Une difficulté se corrige au fil des parties : rien à modérer.
+        if (!(event instanceof QuestionDifficultyUpdated)) {
+            signalStaff();
+        }
     }
 
     @TransactionalEventListener({QuestionReported.class, QuestionReportResolved.class, QuestionReportDismissed.class})
     void on(QuestionReportEvent event) {
         topics.team(event.topic()).forEach(player -> signal(player, Type.WORKSHOP, event.topic().id()));
+        signalStaff();
+    }
+
+    @TransactionalEventListener({PlayerReported.class, PlayerReportReviewed.class})
+    void on(PlayerReportEvent event) {
+        signalStaff();
+    }
+
+    @TransactionalEventListener
+    void on(ContentNoticeReceived event) {
+        signalStaff();
     }
 
     @TransactionalEventListener({GameCreated.class, GameEnded.class, GameCancelled.class})
@@ -188,6 +213,11 @@ class FeedService {
 
     private static PlayerIdentifier player(AccountEvent event) {
         return new PlayerIdentifier(event.account().id());
+    }
+
+    /** Quelque chose a changé dans ce que le staff administre. */
+    private void signalStaff() {
+        accounts.staff().forEach(account -> signal(new PlayerIdentifier(account.id()), Type.MODERATION));
     }
 
     /** Un signal qui porte sur le joueur lui-même. */

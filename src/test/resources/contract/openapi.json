@@ -12039,7 +12039,8 @@
               "FOLLOWED_TOPICS",
               "GAMES",
               "GAME_REWARD",
-              "WORKSHOP"
+              "WORKSHOP",
+              "MODERATION"
             ]
           },
           "ids": {

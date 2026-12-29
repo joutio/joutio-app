@@ -21,6 +21,11 @@ import com.joutio.identity.valueobject.PremiumSource;
 import com.joutio.identity.valueobject.SuspensionReason;
 import com.joutio.identity.valueobject.TermsVersion;
 import com.joutio.matchmaking.identifier.RoomIdentifier;
+import com.joutio.moderation.service.ContentNoticeService;
+import com.joutio.moderation.service.PlayerReportService;
+import com.joutio.moderation.valueobject.NoticeCategory;
+import com.joutio.moderation.valueobject.NotifierQuality;
+import com.joutio.moderation.valueobject.PlayerReportReason;
 import com.joutio.notification.service.NotificationPreferencesService;
 import com.joutio.notification.valueobject.NotificationCategory;
 import com.joutio.matchmaking.service.RoomService;
@@ -36,6 +41,7 @@ import com.joutio.player.valueobject.Pseudonym;
 import com.joutio.topic.identifier.TopicIdentifier;
 import com.joutio.topic.service.TopicFollowService;
 import com.joutio.topic.service.TopicService;
+import com.joutio.topic.event.QuestionEvent.QuestionDifficultyUpdated;
 import com.joutio.topic.identifier.QuestionIdentifier;
 import com.joutio.topic.service.QuestionService;
 import com.joutio.topic.valueobject.Choice;
@@ -55,6 +61,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
@@ -66,6 +73,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.messaging.converter.JacksonJsonMessageConverter;
@@ -110,6 +118,9 @@ class RealTimeTests {
     @Autowired SimpUserRegistry connections;
     @Autowired JdbcClient jdbc;
     @Autowired TransactionTemplate transactions;
+    @Autowired ApplicationEventPublisher events;
+    @Autowired PlayerReportService playerReports;
+    @Autowired ContentNoticeService notices;
 
     final PlayerIdentifier ada = new PlayerIdentifier(UUID.randomUUID());
     final PlayerIdentifier bob = new PlayerIdentifier(UUID.randomUUID());
@@ -283,6 +294,79 @@ class RealTimeTests {
         workshopQuestions.delete(question, ada);
         assertThat(feed.poll(3, TimeUnit.SECONDS)).containsEntry("type", "WORKSHOP");
         device.disconnect();
+    }
+
+    @Test
+    void theStaffIsToldOfAModerationChange() throws Exception {
+        accounts.grantStaff(new AccountIdentifier(bob.id()));
+        AccountIdentifier account = new AccountIdentifier(ada.id());
+        StompSession device = connect(bob);
+        var feed = listen(device, bob, "feed");
+
+        TopicIdentifier topic = draft(workshop, ada, "Histoire");
+        assertTheStaffIsTold(feed);
+        QuestionIdentifier question = question(topic);
+        assertTheStaffIsTold(feed);
+        workshopQuestions.approve(question, ada);
+        assertTheStaffIsTold(feed);
+        playerReports.report(bob, ada, Set.of(PlayerReportReason.SPAM), null, null);
+        assertTheStaffIsTold(feed);
+        notices.receive("Ana", "ana@example.test", NotifierQuality.THIRD_PARTY, "https://joutio.com/x", NoticeCategory.COPYRIGHT, "Copie", null,
+                true, false, "203.0.113.7", null);
+        assertTheStaffIsTold(feed);
+        accounts.grantPremium(account, PremiumSource.MANUAL, null, AccountIdentifier.SYSTEM);
+        assertTheStaffIsTold(feed);
+        accounts.suspend(account, SuspensionReason.SPAM, null, null, AccountIdentifier.SYSTEM);
+        assertTheStaffIsTold(feed);
+        device.disconnect();
+    }
+
+    @Test
+    void aPlayerIsNotToldOfModeration() throws Exception {
+        StompSession device = connect(bob);
+        var feed = listen(device, bob, "feed");
+        question(draft(workshop, ada, "Histoire"));
+        accounts.suspend(new AccountIdentifier(ada.id()), SuspensionReason.SPAM, null, null, AccountIdentifier.SYSTEM);
+        assertThat(feed.poll(700, TimeUnit.MILLISECONDS)).isNull();
+        device.disconnect();
+    }
+
+    @Test
+    void aCorrectedDifficultyDoesNotCallTheStaff() throws Exception {
+        accounts.grantStaff(new AccountIdentifier(bob.id()));
+        TopicIdentifier topic = draft(workshop, ada, "Histoire");
+        QuestionIdentifier question = question(topic);
+        StompSession adasDevice = connect(ada);
+        StompSession bobsDevice = connect(bob);
+        var team = listen(adasDevice, ada, "feed");
+        var staff = listen(bobsDevice, bob, "feed");
+        drain(team);
+        drain(staff);
+
+        transactions.executeWithoutResult(status -> events.publishEvent(new QuestionDifficultyUpdated(question, topic)));
+        assertThat(team.poll(3, TimeUnit.SECONDS)).containsEntry("type", "WORKSHOP");
+        assertThat(staff.poll(700, TimeUnit.MILLISECONDS)).isNull();
+        List.of(adasDevice, bobsDevice).forEach(StompSession::disconnect);
+    }
+
+    QuestionIdentifier question(TopicIdentifier topic) {
+        return workshopQuestions.create(topic, ada, Map.of(Language.FR, new Wording("?", "a", "b", "c", "d", null)), Choice.A, null);
+    }
+
+    /** Le staff reçoit aussi ses propres signaux ; ceux d'un changement sont tous lus avant le suivant. */
+    void assertTheStaffIsTold(BlockingQueue<Map<String, Object>> feed) throws InterruptedException {
+        List<Map<String, Object>> received = new ArrayList<>();
+        await().atMost(Duration.ofSeconds(3)).until(() -> {
+            feed.drainTo(received);
+            return received.stream().anyMatch(it -> it.get("type").equals("MODERATION") && it.get("ids").equals(List.of()));
+        });
+        drain(feed);
+    }
+
+    /** Vide la file jusqu'au calme. */
+    void drain(BlockingQueue<Map<String, Object>> feed) throws InterruptedException {
+        while (feed.poll(400, TimeUnit.MILLISECONDS) != null) {
+        }
     }
 
     @Test
