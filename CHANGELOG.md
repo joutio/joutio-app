@@ -1,3 +1,9 @@
+## [1.23.0](https://github.com/joutio/joutio-app/compare/v1.22.0...v1.23.0) (2026-12-29)
+
+### Features
+
+* **moderation:** count what waits and open a file from its report ([087342f](https://github.com/joutio/joutio-app/commit/087342fef389db9d7d16597f703f17118599cbfc))
+
 ## [1.22.0](https://github.com/joutio/joutio-app/compare/v1.21.0...v1.22.0) (2026-12-29)
 
 ### Features
