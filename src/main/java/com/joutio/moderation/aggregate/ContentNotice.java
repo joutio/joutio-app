@@ -1,7 +1,9 @@
 package com.joutio.moderation.aggregate;
 
+import com.joutio.moderation.event.ContentNoticeDecided;
 import com.joutio.moderation.event.ContentNoticeReceived;
 import com.joutio.moderation.identifier.ContentNoticeIdentifier;
+import com.joutio.moderation.valueobject.ContentAddress;
 import com.joutio.moderation.valueobject.NoticeCategory;
 import com.joutio.moderation.valueobject.NoticeDecision;
 import com.joutio.moderation.valueobject.NoticeStatus;
@@ -9,6 +11,8 @@ import com.joutio.moderation.valueobject.NotifierQuality;
 import com.joutio.player.aggregate.Player;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.shared.exception.Problem;
+import com.joutio.topic.aggregate.Topic;
+import com.joutio.topic.identifier.TopicIdentifier;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Version;
@@ -34,6 +38,8 @@ public class ContentNotice extends AbstractAggregateRoot<ContentNotice> implemen
     private final String notifierEmail;
     private final @Enumerated(EnumType.STRING) NotifierQuality notifierQuality;
     private final String contentUrl;
+    /** Le sujet visé ; absent pour toute autre adresse. */
+    private final @Nullable Association<Topic, TopicIdentifier> topic;
     private final @Enumerated(EnumType.STRING) NoticeCategory category;
     private final String description;
     private final @Nullable String rightsEvidence;
@@ -58,6 +64,7 @@ public class ContentNotice extends AbstractAggregateRoot<ContentNotice> implemen
         this.notifierEmail = required(notifierEmail);
         this.notifierQuality = quality;
         this.contentUrl = required(contentUrl);
+        this.topic = new ContentAddress(this.contentUrl).topic().<Association<Topic, TopicIdentifier>>map(Association::forId).orElse(null);
         this.category = category;
         this.description = required(description);
         this.rightsEvidence = rightsEvidence == null || rightsEvidence.isBlank() ? null : rightsEvidence.strip();
@@ -74,6 +81,7 @@ public class ContentNotice extends AbstractAggregateRoot<ContentNotice> implemen
         this.decidedBy = Association.forId(by);
         this.decidedAt = now;
         this.status = decision == NoticeDecision.REJECTED ? NoticeStatus.REJECTED : NoticeStatus.ACTIONED;
+        registerEvent(new ContentNoticeDecided(id, decision, now));
         return this;
     }
 

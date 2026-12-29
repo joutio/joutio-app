@@ -37,11 +37,12 @@ class StaffTopicsScreenController {
                                   @RequestParam(required = false) TopicStatus status,
                                   @RequestParam(required = false) Boolean closed,
                                   @RequestParam(defaultValue = "false") boolean todo,
+                                  @RequestParam(defaultValue = "false") boolean reported,
                                   @RequestParam(defaultValue = "POPULAR") TopicsScreenController.Order sort,
                                   @RequestParam(defaultValue = "0") @Min(0) int page,
                                   @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
         TopicFilter search = new TopicFilter(scope, me, q, Set.copyOf(categories));
-        return screens.topics(me, new StaffTopicFilter(search, official, status, closed, null), todo, TopicOrder.valueOf(sort.name()),
+        return screens.topics(me, new StaffTopicFilter(search, official, status, closed, null, null), todo, reported, TopicOrder.valueOf(sort.name()),
                 PageRequest.of(page, size));
     }
 }

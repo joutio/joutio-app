@@ -1,5 +1,6 @@
 package com.joutio.screen.service;
 
+import com.joutio.moderation.service.ContentNoticeService;
 import com.joutio.moderation.service.QuestionReportService;
 import com.joutio.player.aggregate.Player;
 import com.joutio.player.identifier.PlayerIdentifier;
@@ -32,17 +33,21 @@ public class StaffTopicsScreenService {
     private final TopicService topics;
     private final QuestionService questions;
     private final QuestionReportService reports;
+    private final ContentNoticeService notices;
     private final PlayerService players;
 
-    public StaffTopicsScreen topics(PlayerIdentifier me, StaffTopicFilter filter, boolean todo, TopicOrder order, Pageable page) {
+    public StaffTopicsScreen topics(PlayerIdentifier me, StaffTopicFilter filter, boolean todo, boolean reported, TopicOrder order, Pageable page) {
         Language language = players.find(me).map(Player::getLanguage).orElse(Language.FR);
-        Map<TopicIdentifier, Long> reported = reports.openCounts();
-        StaffTopicFilter wanted = todo ? filter.toModerate(reported.keySet()) : filter;
+        Map<TopicIdentifier, Long> questioned = reports.openCounts();
+        Map<TopicIdentifier, Long> noticed = notices.receivedByTopic();
+        StaffTopicFilter waiting = todo ? filter.toModerate(questioned.keySet()) : filter;
+        StaffTopicFilter wanted = reported ? waiting.among(noticed.keySet()) : waiting;
         Page<Topic> found = topics.moderated(wanted, order, page);
         Map<TopicIdentifier, Long> pending = questions.pendingCounts(found.map(Topic::getId).getContent());
         return new StaffTopicsScreen(
                 TopicsScreen.Universe.of(topics.categories(wanted)),
                 SearchResponse.of(found, topic -> new StaffTopicItem(TopicItem.of(topic, language), topic.getStatus(), topic.isClosed(),
-                        Math.toIntExact(pending.getOrDefault(topic.getId(), 0L) + reported.getOrDefault(topic.getId(), 0L)))));
+                        Math.toIntExact(pending.getOrDefault(topic.getId(), 0L) + questioned.getOrDefault(topic.getId(), 0L)),
+                        Math.toIntExact(noticed.getOrDefault(topic.getId(), 0L)))));
     }
 }

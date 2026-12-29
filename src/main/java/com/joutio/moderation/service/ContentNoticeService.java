@@ -25,7 +25,13 @@ import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
+import com.joutio.topic.identifier.TopicIdentifier;
+import com.joutio.moderation.repository.ContentNotices.NoticedTopic;
+import org.jmolecules.ddd.types.Association;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 
@@ -67,6 +73,32 @@ public class ContentNoticeService {
     public List<ContentNotice> search(@Nullable NoticeStatus status, int page, int size) {
         PageRequest wanted = PageRequest.of(Math.max(0, page), Math.clamp(size, 1, MAX_PAGE_SIZE), Sort.by(Sort.Direction.DESC, "receivedAt"));
         return status == null ? notices.findAllBy(wanted) : notices.findByStatus(status, wanted);
+    }
+
+    @Transactional(readOnly = true)
+    public ContentNotice notice(ContentNoticeIdentifier id) {
+        return notices.findById(id).orElseThrow(ContentNotice::notFound);
+    }
+
+    /** Une page des notifications décidées, ou de celles qui attendent, d'un seul sujet s'il est donné ; par date de décision ou de réception. */
+    @Transactional(readOnly = true)
+    public Page<ContentNotice> page(@Nullable TopicIdentifier topic, boolean decided, Sort.Direction direction, int page, int size) {
+        Set<NoticeStatus> statuses = decided ? Set.of(NoticeStatus.ACTIONED, NoticeStatus.REJECTED) : Set.of(NoticeStatus.RECEIVED);
+        PageRequest wanted = PageRequest.of(page, size, Sort.by(direction, decided ? "decidedAt" : "receivedAt").and(Sort.by("id.id")));
+        return topic == null ? notices.findByStatusIn(statuses, wanted) : notices.findByStatusInAndTopic(statuses, Association.forId(topic), wanted);
+    }
+
+    /** Les notifications d'un sujet qui attendent une décision. */
+    @Transactional(readOnly = true)
+    public long received(TopicIdentifier topic) {
+        return notices.countByStatusAndTopic(NoticeStatus.RECEIVED, Association.forId(topic));
+    }
+
+    /** Les sujets dont une notification attend une décision, et combien, comptées en une lecture. */
+    @Transactional(readOnly = true)
+    public Map<TopicIdentifier, Long> receivedByTopic() {
+        return notices.countByTopic(NoticeStatus.RECEIVED).stream()
+                .collect(Collectors.toMap(it -> it.getTopic().getId(), NoticedTopic::getNotices));
     }
 
     /** Les notifications qui attendent une décision. */

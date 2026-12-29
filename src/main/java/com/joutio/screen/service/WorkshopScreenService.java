@@ -41,6 +41,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import com.joutio.moderation.service.ContentNoticeService;
 import com.joutio.moderation.service.QuestionReportService;
 import org.springframework.data.domain.Pageable;
 import org.jmolecules.ddd.annotation.Service;
@@ -63,6 +64,7 @@ public class WorkshopScreenService {
     private final PresenceService presence;
     private final GameService games;
     private final QuestionReportService reports;
+    private final ContentNoticeService notices;
 
     /** Les choses à faire : les sujets que le joueur modère et qui attendent. Ses sujets : gérés d'abord, puis rédigés. */
     public WorkshopScreen mine(PlayerIdentifier me, int page, int size) {
@@ -120,6 +122,7 @@ public class WorkshopScreenService {
                 new PlayableItem((int) questions.playable(id), Topic.PLAYABLE),
                 new QuestionCountItem(questions.counted(id), standing.plan().getMaxQuestionsPerTopic()),
                 todo(topic, me),
+                by.staff() ? notices.received(id) : null,
                 members(topic),
                 tiers(),
                 ownQuestions(topic, me));

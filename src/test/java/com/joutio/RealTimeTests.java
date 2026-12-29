@@ -23,7 +23,9 @@ import com.joutio.identity.valueobject.TermsVersion;
 import com.joutio.matchmaking.identifier.RoomIdentifier;
 import com.joutio.moderation.service.ContentNoticeService;
 import com.joutio.moderation.service.PlayerReportService;
+import com.joutio.moderation.identifier.ContentNoticeIdentifier;
 import com.joutio.moderation.valueobject.NoticeCategory;
+import com.joutio.moderation.valueobject.NoticeDecision;
 import com.joutio.moderation.valueobject.NotifierQuality;
 import com.joutio.moderation.valueobject.PlayerReportReason;
 import com.joutio.notification.service.NotificationPreferencesService;
@@ -311,8 +313,10 @@ class RealTimeTests {
         assertTheStaffIsTold(feed);
         playerReports.report(bob, ada, Set.of(PlayerReportReason.SPAM), null, null);
         assertTheStaffIsTold(feed);
-        notices.receive("Ana", "ana@example.test", NotifierQuality.THIRD_PARTY, "https://joutio.com/x", NoticeCategory.COPYRIGHT, "Copie", null,
-                true, false, "203.0.113.7", null);
+        ContentNoticeIdentifier notice = notices.receive("Ana", "ana@example.test", NotifierQuality.THIRD_PARTY, "https://joutio.com/x",
+                NoticeCategory.COPYRIGHT, "Copie", null, true, false, "203.0.113.7", null);
+        assertTheStaffIsTold(feed);
+        notices.decide(notice, NoticeDecision.REJECTED, "Rien d'illicite", bob);
         assertTheStaffIsTold(feed);
         accounts.grantPremium(account, PremiumSource.MANUAL, null, AccountIdentifier.SYSTEM);
         assertTheStaffIsTold(feed);

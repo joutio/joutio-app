@@ -47,6 +47,7 @@ import com.joutio.topic.service.TopicService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import com.joutio.moderation.event.ContentNoticeDecided;
 import com.joutio.moderation.event.ContentNoticeReceived;
 import com.joutio.moderation.event.PlayerReportEvent;
 import com.joutio.moderation.event.PlayerReportEvent.PlayerReportReviewed;
@@ -147,8 +148,8 @@ class FeedService {
         signalStaff();
     }
 
-    @TransactionalEventListener
-    void on(ContentNoticeReceived event) {
+    @TransactionalEventListener({ContentNoticeReceived.class, ContentNoticeDecided.class})
+    void onContentNotice() {
         signalStaff();
     }
 

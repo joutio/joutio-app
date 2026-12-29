@@ -6422,6 +6422,15 @@
               "format": "int32",
               "default": 20
             }
+          },
+          {
+            "name": "reported",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -6776,6 +6785,113 @@
         "responses": {
           "204": {
             "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/admin/screens/content-notices": {
+      "get": {
+        "tags": [
+          "content-notices-screen-controller"
+        ],
+        "operationId": "contentNotices",
+        "parameters": [
+          {
+            "name": "topicId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "decided",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "RECENT",
+              "enum": [
+                "RECENT",
+                "OLDEST"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentNoticesScreen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/screens/content-notices/{noticeId}": {
+      "get": {
+        "tags": [
+          "content-notices-screen-controller"
+        ],
+        "operationId": "contentNotice",
+        "parameters": [
+          {
+            "name": "noticeId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentNoticeScreen"
+                }
+              }
+            }
           }
         }
       }
@@ -8039,6 +8155,7 @@
           "moderationTodo",
           "names",
           "official",
+          "openNotices",
           "ownQuestions",
           "pictogramUrl",
           "playable",
@@ -8230,6 +8347,11 @@
           "moderationTodo": {
             "type": "integer",
             "format": "int32"
+          },
+          "openNotices": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
           },
           "members": {
             "type": "array",
@@ -14290,6 +14412,7 @@
       "StaffTopicItem": {
         "required": [
           "closed",
+          "notices",
           "status",
           "todo",
           "topic"
@@ -14311,6 +14434,10 @@
             "type": "boolean"
           },
           "todo": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "notices": {
             "type": "integer",
             "format": "int32"
           }
@@ -14766,6 +14893,253 @@
             "minLength": 0,
             "type": "string",
             "nullable": true
+          }
+        }
+      },
+      "ContentNoticeItem": {
+        "required": [
+          "category",
+          "contentUrl",
+          "decidedAt",
+          "decision",
+          "noticeId",
+          "notifierName",
+          "receivedAt",
+          "topic"
+        ],
+        "type": "object",
+        "properties": {
+          "noticeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "COPYRIGHT",
+              "IMAGE_RIGHTS",
+              "IMPERSONATION",
+              "OTHER_ILLEGAL"
+            ]
+          },
+          "topic": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TopicItem"
+              }
+            ]
+          },
+          "contentUrl": {
+            "type": "string"
+          },
+          "notifierName": {
+            "type": "string"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decision": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "IMAGE_REMOVED",
+              "QUESTION_REMOVED",
+              "TOPIC_CLOSED",
+              "REJECTED"
+            ]
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "ContentNoticesScreen": {
+        "required": [
+          "notices",
+          "topic",
+          "waiting"
+        ],
+        "type": "object",
+        "properties": {
+          "topic": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TopicItem"
+              }
+            ]
+          },
+          "waiting": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "notices": {
+            "$ref": "#/components/schemas/SearchResponseContentNoticeItem"
+          }
+        }
+      },
+      "SearchResponseContentNoticeItem": {
+        "required": [
+          "content",
+          "empty",
+          "first",
+          "last",
+          "pageNumber",
+          "pageSize",
+          "sorts",
+          "totalElements",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContentNoticeItem"
+            }
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sorts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SortResponse"
+            }
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ContentNoticeScreen": {
+        "required": [
+          "actions",
+          "category",
+          "contentUrl",
+          "decidedAt",
+          "decision",
+          "decisionReason",
+          "description",
+          "noticeId",
+          "notifierEmail",
+          "notifierName",
+          "notifierQuality",
+          "receivedAt",
+          "reporter",
+          "rightsEvidence",
+          "topic"
+        ],
+        "type": "object",
+        "properties": {
+          "noticeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "category": {
+            "type": "string",
+            "enum": [
+              "COPYRIGHT",
+              "IMAGE_RIGHTS",
+              "IMPERSONATION",
+              "OTHER_ILLEGAL"
+            ]
+          },
+          "topic": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TopicItem"
+              }
+            ]
+          },
+          "contentUrl": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "rightsEvidence": {
+            "type": "string",
+            "nullable": true
+          },
+          "notifierName": {
+            "type": "string"
+          },
+          "notifierEmail": {
+            "type": "string"
+          },
+          "notifierQuality": {
+            "type": "string",
+            "enum": [
+              "RIGHTS_HOLDER",
+              "REPRESENTATIVE",
+              "THIRD_PARTY"
+            ]
+          },
+          "reporter": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlayerCard"
+              }
+            ]
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decision": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "IMAGE_REMOVED",
+              "QUESTION_REMOVED",
+              "TOPIC_CLOSED",
+              "REJECTED"
+            ]
+          },
+          "decisionReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "decidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "actions": {
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "DECIDE"
+              ]
+            }
           }
         }
       }

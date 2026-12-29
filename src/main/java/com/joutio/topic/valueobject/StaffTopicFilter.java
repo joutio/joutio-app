@@ -19,23 +19,29 @@ import org.springframework.data.jpa.domain.Specification;
 /**
  * La recherche d'un joueur, étendue pour le staff à tous les sujets, brouillons compris ; un critère absent ne filtre rien. Un
  * sujet est à traiter s'il a une question à valider ou s'il est parmi {@code reported}, les sujets que {@code moderation} sait
- * signalés.
+ * signalés. {@code among} : les seuls sujets où chercher.
  */
 public record StaffTopicFilter(TopicFilter search, @Nullable Boolean official, @Nullable TopicStatus status, @Nullable Boolean closed,
-                               @Nullable Set<TopicIdentifier> reported) implements ValueObject {
+                               @Nullable Set<TopicIdentifier> reported, @Nullable Set<TopicIdentifier> among) implements ValueObject {
 
     public StaffTopicFilter {
         reported = reported == null ? null : Set.copyOf(reported);
+        among = among == null ? null : Set.copyOf(among);
     }
 
     /** Le même filtre, sur les sujets à traiter seulement. */
     public StaffTopicFilter toModerate(Set<TopicIdentifier> reported) {
-        return new StaffTopicFilter(search, official, status, closed, reported);
+        return new StaffTopicFilter(search, official, status, closed, reported, among);
+    }
+
+    /** Le même filtre, parmi ces sujets seulement. */
+    public StaffTopicFilter among(Set<TopicIdentifier> among) {
+        return new StaffTopicFilter(search, official, status, closed, reported, among);
     }
 
     /** Le même filtre, sans son choix d'univers. */
     public StaffTopicFilter everyCategory() {
-        return new StaffTopicFilter(search.everyCategory(), official, status, closed, reported);
+        return new StaffTopicFilter(search.everyCategory(), official, status, closed, reported, among);
     }
 
     public Specification<Topic> of(TopicOrder order) {
@@ -52,6 +58,9 @@ public record StaffTopicFilter(TopicFilter search, @Nullable Boolean official, @
             }
             if (reported != null) {
                 predicates.add(criteria.or(pending(topic, query, criteria), topic.get("id").in(reported)));
+            }
+            if (among != null) {
+                predicates.add(topic.get("id").in(among));
             }
             return criteria.and(predicates);
         });
