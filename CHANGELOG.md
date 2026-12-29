@@ -1,3 +1,9 @@
+## [1.14.0](https://github.com/joutio/joutio-app/compare/v1.13.0...v1.14.0) (2026-12-29)
+
+### Features
+
+* **moderation:** let the staff manage any topic and find the ones to handle ([e6d18ad](https://github.com/joutio/joutio-app/commit/e6d18addaad0452f851cb6d4d65a5e35fefaf50a))
+
 ## [1.13.0](https://github.com/joutio/joutio-app/compare/v1.12.0...v1.13.0) (2026-12-29)
 
 ### Features
