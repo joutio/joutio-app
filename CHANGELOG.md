@@ -1,3 +1,9 @@
+## [1.13.0](https://github.com/joutio/joutio-app/compare/v1.12.0...v1.13.0) (2026-12-29)
+
+### Features
+
+* **screen:** list every topic for the staff, drafts included ([eb0d141](https://github.com/joutio/joutio-app/commit/eb0d141ac040569841d0ba947069cb4993d20107))
+
 ## [1.12.0](https://github.com/joutio/joutio-app/compare/v1.11.0...v1.12.0) (2026-12-29)
 
 ### Features
