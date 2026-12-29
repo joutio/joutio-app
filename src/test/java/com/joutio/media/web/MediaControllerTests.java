@@ -108,6 +108,21 @@ class MediaControllerTests {
     }
 
     @Test
+    void aShownImageIsDeletedOnlyWithForce() throws Exception {
+        await().until(() -> players.find(new PlayerIdentifier(ada)).isPresent());
+        accounts.grantStaff(new AccountIdentifier(ada));
+        String url = upload(Images.png(7, 7, Color.RED), "true").getResponse().getHeader(HttpHeaders.LOCATION);
+        send(HttpMethod.PUT, "/api/me/profile/banner", "{\"bannerUrl\":\"" + url + "\"}");
+        String key = url.substring(MinioTestcontainersConfiguration.BASE_URL.length());
+        var staff = jwt().jwt(it -> it.subject(ada.toString())).authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
+
+        assertThat(mvc.delete().uri("/api/admin/media/objects?key={key}", key).with(staff).exchange()).hasStatus(HttpStatus.CONFLICT)
+                .bodyJson().extractingPath("$.type").isEqualTo("urn:joutio:bff:media:referenced");
+        assertThat(mvc.delete().uri("/api/admin/media/objects?key={key}&force=true", key).with(staff).exchange()).hasStatusOk();
+        assertThat(MinioTestcontainersConfiguration.holds(s3, key)).isFalse();
+    }
+
+    @Test
     void theStaffReadsAndDeletes() {
         upload(Images.png(9, 9, Color.BLUE), "true");
         accounts.grantStaff(new AccountIdentifier(ada));

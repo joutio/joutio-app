@@ -2,6 +2,7 @@ package com.joutio.media.service;
 
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.media.aggregate.MediaAsset;
+import com.joutio.media.event.MediaEvent.MediaObjectDeleted;
 import com.joutio.media.spi.ImageUsage;
 import com.joutio.media.valueobject.AdminMediaAsset;
 import com.joutio.media.valueobject.AdminMediaDeleteResult;
@@ -34,6 +35,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.ddd.annotation.Service;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 
 /**
@@ -56,6 +58,7 @@ public class MediaInventoryService {
     private final StorageService storage;
     private final List<ImageUsage> usages;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
     /** La recherche filtre la page lue. */
     public AdminMediaObjects objects(@Nullable MediaOrigin origin, @Nullable String search, @Nullable String cursor, int size) {
@@ -148,6 +151,8 @@ public class MediaInventoryService {
             storage.delete(key);
         }
         media.discard(rows);
+        // Hors transaction : le stockage ne se valide pas, l'écouteur part aussitôt.
+        events.publishEvent(new MediaObjectDeleted(key));
         log.info("Media object {} deleted by the staff: {} row(s), force={}", key, rows.size(), force);
         return new AdminMediaDeleteResult(exists ? 1 : 0, rows.size());
     }

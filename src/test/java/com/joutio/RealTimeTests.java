@@ -21,6 +21,10 @@ import com.joutio.identity.valueobject.PremiumSource;
 import com.joutio.identity.valueobject.SuspensionReason;
 import com.joutio.identity.valueobject.TermsVersion;
 import com.joutio.matchmaking.identifier.RoomIdentifier;
+import com.joutio.media.MinioTestcontainersConfiguration;
+import com.joutio.media.service.MediaInventoryService;
+import software.amazon.awssdk.core.sync.RequestBody;
+import software.amazon.awssdk.services.s3.S3Client;
 import com.joutio.moderation.service.ContentNoticeService;
 import com.joutio.moderation.service.PlayerReportService;
 import com.joutio.moderation.identifier.ContentNoticeIdentifier;
@@ -95,7 +99,7 @@ import org.springframework.web.socket.client.standard.StandardWebSocketClient;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
 
 /** Le temps réel vu d'un client STOMP, comme le web et le mobile. */
-@Import(TestcontainersConfiguration.class)
+@Import({TestcontainersConfiguration.class, MinioTestcontainersConfiguration.class})
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "joutio.presence.grace=1s")
 class RealTimeTests {
 
@@ -123,6 +127,8 @@ class RealTimeTests {
     @Autowired ApplicationEventPublisher events;
     @Autowired PlayerReportService playerReports;
     @Autowired ContentNoticeService notices;
+    @Autowired MediaInventoryService media;
+    @Autowired S3Client s3;
 
     final PlayerIdentifier ada = new PlayerIdentifier(UUID.randomUUID());
     final PlayerIdentifier bob = new PlayerIdentifier(UUID.randomUUID());
@@ -351,6 +357,21 @@ class RealTimeTests {
         assertThat(team.poll(3, TimeUnit.SECONDS)).containsEntry("type", "WORKSHOP");
         assertThat(staff.poll(700, TimeUnit.MILLISECONDS)).isNull();
         List.of(adasDevice, bobsDevice).forEach(StompSession::disconnect);
+    }
+
+    @Test
+    void theStaffIsToldThatAnImageWasDeleted() throws Exception {
+        accounts.grantStaff(new AccountIdentifier(bob.id()));
+        MinioTestcontainersConfiguration.emptyBucket(s3);
+        s3.putObject(put -> put.bucket(MinioTestcontainersConfiguration.BUCKET).key("uploads/gone.jpg"), RequestBody.fromString("abc"));
+        StompSession device = connect(bob);
+        var staff = listen(device, bob, "feed");
+        drain(staff);
+
+        media.deleteObject("uploads/gone.jpg", false);
+
+        assertTheStaffIsTold(staff);
+        device.disconnect();
     }
 
     QuestionIdentifier question(TopicIdentifier topic) {

@@ -17,6 +17,7 @@ import com.joutio.identity.event.AccountEvent.SocialProviderLinked;
 import com.joutio.identity.event.AccountEvent;
 import com.joutio.identity.service.AccountService;
 import com.joutio.matchmaking.event.ChallengeEvent;
+import com.joutio.media.event.MediaEvent.MediaObjectDeleted;
 import com.joutio.matchmaking.event.MatchmakingEvent;
 import com.joutio.matchmaking.event.RoomEvent;
 import com.joutio.notification.event.NotificationEvent;
@@ -203,6 +204,11 @@ class FeedService {
     @TransactionalEventListener
     void on(NotificationPreferencesEvent event) {
         signal(event.player(), Type.SETTINGS);
+    }
+
+    @TransactionalEventListener(fallbackExecution = true)
+    void on(MediaObjectDeleted event) {
+        signalStaff();
     }
 
     /** Le toast : la ligne composée, relue après validation. */
