@@ -1,3 +1,9 @@
+## [1.10.0](https://github.com/joutio/joutio-app/compare/v1.9.0...v1.10.0) (2026-12-29)
+
+### Features
+
+* **identity:** make the staff follow the administrator addresses at startup ([5393f9f](https://github.com/joutio/joutio-app/commit/5393f9f23a9bbfbb4b0088e4cb6f51bcfea264c3))
+
 ## [1.9.0](https://github.com/joutio/joutio-app/compare/v1.8.0...v1.9.0) (2026-12-28)
 
 ### Features
