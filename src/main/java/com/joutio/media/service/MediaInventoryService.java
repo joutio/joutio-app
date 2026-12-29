@@ -12,6 +12,7 @@ import com.joutio.media.valueobject.AdminMediaPurge;
 import com.joutio.media.valueobject.AdminMediaStats;
 import com.joutio.media.valueobject.AdminMediaUsage;
 import com.joutio.media.valueobject.AdminMediaUsagePage;
+import com.joutio.media.valueobject.MediaInventory;
 import com.joutio.media.valueobject.MediaOrigin;
 import com.joutio.media.valueobject.StoredObject;
 import com.joutio.media.valueobject.StoredPage;
@@ -28,6 +29,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.ddd.annotation.Service;
@@ -61,11 +63,23 @@ public class MediaInventoryService {
         String needle = search == null ? "" : search.strip().toLowerCase(Locale.ROOT);
         List<StoredObject> found = page.objects().stream().filter(object -> object.key().toLowerCase(Locale.ROOT).contains(needle)).toList();
         Map<String, List<MediaAsset>> rows = media.stored(keys(found)).stream().collect(Collectors.groupingBy(MediaAsset::getObjectKey));
-        Map<String, Long> references = references(found);
-        List<AdminMediaObject> objects = found.stream()
-                .map(object -> described(object, rows.getOrDefault(object.key(), List.of()), references.getOrDefault(storage.urlOf(object.key()), 0L)))
-                .toList();
-        return new AdminMediaObjects(objects, page.nextCursor());
+        return new AdminMediaObjects(described(found, rows), page.nextCursor());
+    }
+
+    /** Tout le stockage, pour l'écran qui cherche, filtre et trie. */
+    public MediaInventory inventory() {
+        Map<String, List<MediaAsset>> rows = media.all().stream().collect(Collectors.groupingBy(MediaAsset::getObjectKey));
+        Scan scan = scan();
+        return new MediaInventory(described(scan.objects(), rows), scan.truncated());
+    }
+
+    public AdminMediaObject object(String key) {
+        StoredObject stored = storage.list(key, null, 1).objects().stream()
+                .filter(object -> object.key().equals(key))
+                .findFirst()
+                .orElseThrow(() -> new Problem(HttpStatus.NOT_FOUND, "urn:joutio:bff:media:objectNotFound",
+                        "No stored object matches this key", Map.of("objectKey", key)));
+        return described(List.of(stored), Map.of(key, media.stored(List.of(key)))).getFirst();
     }
 
     public AdminMediaStats stats() {
@@ -197,8 +211,18 @@ public class MediaInventoryService {
             return Map.of();
         }
         List<String> urls = objects.stream().map(object -> storage.urlOf(object.key())).toList();
-        return usages.stream().flatMap(usage -> usage.used(urls).stream())
+        // Par lots : une requête n'accepte qu'un nombre borné de paramètres.
+        return IntStream.iterate(0, start -> start < urls.size(), start -> start + SCAN_PAGE_SIZE)
+                .mapToObj(start -> urls.subList(start, Math.min(start + SCAN_PAGE_SIZE, urls.size())))
+                .flatMap(batch -> usages.stream().flatMap(usage -> usage.used(batch).stream()))
                 .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+    }
+
+    private List<AdminMediaObject> described(List<StoredObject> objects, Map<String, List<MediaAsset>> rows) {
+        Map<String, Long> references = references(objects);
+        return objects.stream()
+                .map(object -> described(object, rows.getOrDefault(object.key(), List.of()), references.getOrDefault(storage.urlOf(object.key()), 0L)))
+                .toList();
     }
 
     private AdminMediaObject described(StoredObject object, List<MediaAsset> rows, long references) {

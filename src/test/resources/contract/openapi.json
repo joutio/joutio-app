@@ -6946,6 +6946,139 @@
           }
         }
       }
+    },
+    "/api/admin/screens/media/objects": {
+      "get": {
+        "tags": [
+          "staff-media-screen-controller"
+        ],
+        "operationId": "staffMedia",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 0,
+              "type": "string"
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "UPLOAD",
+                "SEED"
+              ]
+            }
+          },
+          {
+            "name": "usage",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SHOWN",
+                "UNUSED"
+              ]
+            }
+          },
+          {
+            "name": "deletedUploader",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RECENT",
+                "OLDEST",
+                "HEAVIEST",
+                "LIGHTEST"
+              ],
+              "default": "RECENT"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          },
+          {
+            "name": "size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maximum": 50,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32",
+              "default": 20
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffMediaScreen"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/screens/media/object": {
+      "get": {
+        "tags": [
+          "staff-media-screen-controller"
+        ],
+        "operationId": "staffMediaObject",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffMediaItem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -15208,6 +15341,141 @@
           "notices": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "SearchResponseStaffMediaItem": {
+        "required": [
+          "content",
+          "empty",
+          "first",
+          "last",
+          "pageNumber",
+          "pageSize",
+          "sorts",
+          "totalElements",
+          "totalPages"
+        ],
+        "type": "object",
+        "properties": {
+          "content": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffMediaItem"
+            }
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalElements": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "sorts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SortResponse"
+            }
+          },
+          "first": {
+            "type": "boolean"
+          },
+          "last": {
+            "type": "boolean"
+          },
+          "empty": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StaffMediaItem": {
+        "required": [
+          "key",
+          "lastModified",
+          "origin",
+          "shown",
+          "sizeBytes",
+          "uploaders",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "origin": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "UPLOAD",
+              "SEED"
+            ]
+          },
+          "url": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "lastModified": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "shown": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "uploaders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StaffMediaUploader"
+            }
+          }
+        }
+      },
+      "StaffMediaScreen": {
+        "required": [
+          "media",
+          "truncated"
+        ],
+        "type": "object",
+        "properties": {
+          "media": {
+            "$ref": "#/components/schemas/SearchResponseStaffMediaItem"
+          },
+          "truncated": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StaffMediaUploader": {
+        "required": [
+          "player",
+          "playerId"
+        ],
+        "type": "object",
+        "properties": {
+          "playerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "player": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlayerCard"
+              }
+            ]
           }
         }
       }
