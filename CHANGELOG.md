@@ -1,3 +1,9 @@
+## [1.25.0](https://github.com/joutio/joutio-app/compare/v1.24.0...v1.25.0) (2026-12-29)
+
+### Features
+
+* **moderation:** tell the staff when a stored image is deleted ([f168a58](https://github.com/joutio/joutio-app/commit/f168a587c83207c1c97f70d09f0684ebd75d1df6))
+
 ## [1.24.0](https://github.com/joutio/joutio-app/compare/v1.23.0...v1.24.0) (2026-12-29)
 
 ### Features
