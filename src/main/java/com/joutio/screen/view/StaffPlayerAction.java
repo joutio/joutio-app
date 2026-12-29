@@ -1,0 +1,4 @@
+package com.joutio.screen.view;
+
+/** Ce que le staff peut décider sur un joueur, selon l'état de son compte et de ses signalements. */
+public enum StaffPlayerAction {SUSPEND, REINSTATE, CLOSE_REPORTS}

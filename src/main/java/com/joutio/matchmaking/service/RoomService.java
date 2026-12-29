@@ -3,6 +3,7 @@ package com.joutio.matchmaking.service;
 import com.joutio.game.valueobject.BotDifficulty;
 import com.joutio.game.valueobject.PlayedTopic;
 import com.joutio.identity.event.AccountEvent.AccountDeleted;
+import com.joutio.identity.event.AccountEvent.AccountSuspended;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
 import com.joutio.matchmaking.aggregate.Room;
@@ -139,6 +140,11 @@ public class RoomService {
     @ApplicationModuleListener
     void on(PlayerBlocked event) {
         waiting(event.blocker()).stream().filter(it -> it.players().contains(event.blocked())).forEach(it -> rooms.save(it.cancel(clock.instant())));
+    }
+
+    @ApplicationModuleListener
+    void on(AccountSuspended event) {
+        waiting(new PlayerIdentifier(event.account().id())).forEach(it -> rooms.save(it.cancel(clock.instant())));
     }
 
     @ApplicationModuleListener

@@ -42,8 +42,16 @@ class PlayerReportController {
         reports.resolve(threadId, reportId, request.resolution(), request.note(), me);
     }
 
+    @PutMapping("/api/admin/users/{userId}/reports/closure")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void close(@RequestAttribute PlayerIdentifier me, @PathVariable PlayerIdentifier userId, @Valid @RequestBody CloseOpenUserReportsRequest request) {
+        reports.close(userId, request.outcome(), request.note(), me);
+    }
+
     record ReportPlayerRequest(@NotEmpty Set<PlayerReportReason> reasons, @Nullable @Size(max = 500) String comment,
                                @Nullable GameIdentifier gameId) {}
 
     record ResolveUserReportRequest(@NotNull ReportOutcome resolution, @Nullable @Size(max = 500) String note) {}
+
+    record CloseOpenUserReportsRequest(@NotNull ReportOutcome outcome, @Nullable @Size(max = 500) String note) {}
 }

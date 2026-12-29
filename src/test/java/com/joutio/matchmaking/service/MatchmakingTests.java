@@ -10,6 +10,8 @@ import com.joutio.TestcontainersConfiguration;
 import com.joutio.game.identifier.GameIdentifier;
 import com.joutio.game.service.GameService;
 import com.joutio.identity.event.AccountEvent.AccountDeleted;
+import com.joutio.identity.event.AccountEvent.AccountSuspended;
+import com.joutio.identity.identifier.SuspensionIdentifier;
 import com.joutio.identity.valueobject.PremiumSource;
 import com.joutio.identity.valueobject.SuspensionReason;
 import com.joutio.matchmaking.identifier.ChallengeIdentifier;
@@ -268,6 +270,17 @@ class MatchmakingTests {
         assertThat(List.of(invited, shared)).extracting(it -> room(it).getStatus()).containsOnly(RoomStatus.CANCELLED);
         assertThat(status(challenge)).isEqualTo("CANCELLED");
         assertThat(matchmakings.find(search).orElseThrow().getStatus()).isEqualTo(MatchmakingStatus.CANCELLED);
+    }
+
+    @Test
+    void aSuspendedAccountLosesItsChallengesAndRooms() {
+        RoomIdentifier invited = accepted();
+        RoomIdentifier shared = rooms.share(ada, topic);
+        var received = challenges.issue(bob, ada, topic, null);
+        publish(new AccountSuspended(new AccountIdentifier(ada.id()), new SuspensionIdentifier(UUID.randomUUID()), Instant.now()));
+        awaitReactions();
+        assertThat(List.of(invited, shared)).extracting(it -> room(it).getStatus()).containsOnly(RoomStatus.CANCELLED);
+        assertThat(status(received)).isEqualTo("CANCELLED");
     }
 
     @Test

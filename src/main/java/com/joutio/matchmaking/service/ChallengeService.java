@@ -12,6 +12,7 @@ import com.joutio.matchmaking.valueobject.ChallengeStatus;
 import com.joutio.matchmaking.valueobject.RoomOrigin;
 import com.joutio.player.event.BlockEvent.PlayerBlocked;
 import com.joutio.identity.event.AccountEvent.AccountDeleted;
+import com.joutio.identity.event.AccountEvent.AccountSuspended;
 import com.joutio.player.aggregate.Player;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.player.service.BlockService;
@@ -155,6 +156,11 @@ public class ChallengeService {
         pending(event.blocker()).stream()
                 .filter(it -> it.getIssuer().pointsTo(event.blocked()) || it.getOpponent().pointsTo(event.blocked()))
                 .forEach(it -> challenges.save(it.cancel(clock.instant())));
+    }
+
+    @ApplicationModuleListener
+    void on(AccountSuspended event) {
+        pending(new PlayerIdentifier(event.account().id())).forEach(it -> challenges.save(it.cancel(clock.instant())));
     }
 
     @ApplicationModuleListener

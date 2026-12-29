@@ -19,6 +19,7 @@ import com.joutio.screen.view.AdminUser;
 import com.joutio.screen.view.AdminUserReportItem;
 import com.joutio.screen.view.AdminUserRow;
 import com.joutio.screen.view.PlayerCard;
+import com.joutio.screen.view.StaffPlayerAction;
 import com.joutio.screen.view.StaffPlayerReportsScreen;
 import com.joutio.screen.view.StaffPlayerScreen;
 import com.joutio.screen.view.StaffPlayerSort;
@@ -31,6 +32,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Comparator;
+import java.util.EnumSet;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -90,7 +92,22 @@ public class ModerationPlayersScreenService {
                 (int) latest.getTotalElements(),
                 reports.count(id, true),
                 reports.reasons(id, false),
-                items(id, latest).getContent());
+                items(id, latest).getContent(),
+                actions(account, latest.getTotalElements() > 0, now));
+    }
+
+    /** Le compte système et un compte supprimé ne se suspendent pas. */
+    private static Set<StaffPlayerAction> actions(Account account, boolean open, Instant now) {
+        Set<StaffPlayerAction> actions = EnumSet.noneOf(StaffPlayerAction.class);
+        if (account.status(now) == AccountStatus.SUSPENDED) {
+            actions.add(StaffPlayerAction.REINSTATE);
+        } else if (account.status(now) == AccountStatus.ACTIVE && !account.getId().equals(AccountIdentifier.SYSTEM)) {
+            actions.add(StaffPlayerAction.SUSPEND);
+        }
+        if (open) {
+            actions.add(StaffPlayerAction.CLOSE_REPORTS);
+        }
+        return actions;
     }
 
     public StaffPlayerReportsScreen reports(PlayerIdentifier id, boolean closed, @Nullable PlayerReportReason reason, Pageable page) {

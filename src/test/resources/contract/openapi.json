@@ -6670,6 +6670,40 @@
           }
         }
       }
+    },
+    "/api/admin/users/{userId}/reports/closure": {
+      "put": {
+        "tags": [
+          "player-report-controller"
+        ],
+        "operationId": "close_1",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CloseOpenUserReportsRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -14531,6 +14565,7 @@
       "StaffPlayerScreen": {
         "required": [
           "account",
+          "actions",
           "closedReports",
           "currentPremium",
           "currentSuspension",
@@ -14601,6 +14636,40 @@
             "items": {
               "$ref": "#/components/schemas/AdminUserReportItem"
             }
+          },
+          "actions": {
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "SUSPEND",
+                "REINSTATE",
+                "CLOSE_REPORTS"
+              ]
+            }
+          }
+        }
+      },
+      "CloseOpenUserReportsRequest": {
+        "required": [
+          "note",
+          "outcome"
+        ],
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "RESOLVED",
+              "DISMISSED"
+            ]
+          },
+          "note": {
+            "maxLength": 500,
+            "minLength": 0,
+            "type": "string",
+            "nullable": true
           }
         }
       }

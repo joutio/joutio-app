@@ -66,6 +66,14 @@ public class ReportedPlayer extends AbstractAggregateRoot<ReportedPlayer> implem
         return this;
     }
 
+    /** Tous les signalements ouverts d'un coup ; sans effet s'il n'y en a pas. */
+    public ReportedPlayer close(ReportOutcome outcome, PlayerIdentifier by, @Nullable String note, Instant now) {
+        for (PlayerReport report : reports.stream().filter(PlayerReport::isOpen).toList()) {
+            resolve(report.getId(), outcome, by, note, now);
+        }
+        return this;
+    }
+
     /** Le compte du signaleur est supprimé : ses signalements sont effacés. */
     public ReportedPlayer erase(PlayerIdentifier reporter) {
         if (reports.removeIf(it -> it.getReporter().pointsTo(reporter))) {

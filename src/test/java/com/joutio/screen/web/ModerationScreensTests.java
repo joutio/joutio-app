@@ -269,6 +269,40 @@ class ModerationScreensTests {
     }
 
     @Test
+    void theStaffClosesEveryOpenReportAtOnceAndReadsWhatItCanDo() throws Exception {
+        UUID carol = UUID.randomUUID();
+        accounts.register(new AccountIdentifier(carol), new Email(carol + "@joutio.test"), null);
+        for (UUID reporter : new UUID[] {ada, carol}) {
+            assertThat(call(reporter, HttpMethod.POST, "/api/players/{p}/reports", "{\"reasons\":[\"CHEATING\"],\"comment\":null,\"gameId\":null}", bob))
+                    .hasStatus(HttpStatus.NO_CONTENT);
+        }
+        assertThat(actions(bob)).containsExactly("SUSPEND", "CLOSE_REPORTS");
+
+        String closure = "/api/admin/users/{u}/reports/closure";
+        String body = "{\"outcome\":\"RESOLVED\",\"note\":\"Vu\"}";
+        assertThat(call(carol, HttpMethod.PUT, closure, body, bob)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(admin(HttpMethod.PUT, closure, body, UUID.randomUUID())).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(admin(HttpMethod.PUT, closure, body, carol)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(admin(HttpMethod.PUT, closure, body, bob)).hasStatus(HttpStatus.NO_CONTENT);
+
+        MvcTestResult closed = admin(HttpMethod.GET, "/api/admin/screens/players/{u}/reports?closed=true", null, bob);
+        assertThat(read(closed, "$.total")).isEqualTo("2");
+        assertThat(read(closed, "$.reports.content[0].report.status")).isEqualTo("RESOLVED");
+        assertThat(read(closed, "$.reports.content[1].report.resolutionNote")).isEqualTo("Vu");
+        assertThat(actions(bob)).containsExactly("SUSPEND");
+
+        accounts.suspend(new AccountIdentifier(bob), SuspensionReason.CHEATING, null, null, AccountIdentifier.SYSTEM);
+        assertThat(actions(bob)).containsExactly("REINSTATE");
+        assertThat(actions(AccountIdentifier.SYSTEM.id())).isEmpty();
+    }
+
+    private List<String> actions(UUID player) throws UnsupportedEncodingException {
+        MvcTestResult file = admin(HttpMethod.GET, "/api/admin/screens/players/{u}", null, player);
+        assertThat(file).hasStatusOk();
+        return JsonPath.read(file.getResponse().getContentAsString(), "$.actions");
+    }
+
+    @Test
     void aPlayerReadsNoStaffPlayer() {
         for (String path : new String[] {"", "/" + ada, "/" + ada + "/reports"}) {
             assertThat(call(bob, HttpMethod.GET, "/api/admin/screens/players" + path, null)).hasStatus(HttpStatus.FORBIDDEN);

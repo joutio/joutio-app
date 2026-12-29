@@ -71,6 +71,12 @@ public class PlayerReportService {
         reportedPlayers.save(reported.resolve(report, outcome, by, note, clock.instant()));
     }
 
+    /** La même décision du staff sur tous les signalements ouverts d'un joueur ; rien s'il n'y en a pas. */
+    public void close(PlayerIdentifier player, ReportOutcome outcome, @Nullable String note, PlayerIdentifier by) {
+        account(player);
+        reportedPlayers.findByPlayer(Association.forId(player)).ifPresent(it -> reportedPlayers.save(it.close(outcome, by, note, clock.instant())));
+    }
+
     /** Les signalements qui visent ce joueur. */
     @Transactional(readOnly = true)
     public Optional<ReportedPlayer> find(PlayerIdentifier player) {
@@ -128,15 +134,17 @@ public class PlayerReportService {
         if (target.equals(reporter)) {
             throw notAllowed("A player cannot report themselves");
         }
-        AccountIdentifier account = new AccountIdentifier(target.id());
-        if (account.equals(AccountIdentifier.SYSTEM)) {
+        if (AccountIdentifier.SYSTEM.id().equals(target.id())) {
             throw new Problem(HttpStatus.FORBIDDEN, "urn:joutio:bff:user:protectedAccount", "The system account cannot be moderated");
         }
-        Account found = accounts.findAny(account)
-                .orElseThrow(() -> new Problem(HttpStatus.NOT_FOUND, "urn:joutio:user:notFound", "This account does not exist"));
-        if (found.getDeletedAt() != null) {
+        if (account(target).getDeletedAt() != null) {
             throw new Problem(HttpStatus.BAD_REQUEST, "urn:joutio:bff:userReport:targetDeleted", "The user has deleted their account");
         }
+    }
+
+    private Account account(PlayerIdentifier player) {
+        return accounts.findAny(new AccountIdentifier(player.id()))
+                .orElseThrow(() -> new Problem(HttpStatus.NOT_FOUND, "urn:joutio:user:notFound", "This account does not exist"));
     }
 
     private void requireOpponents(GameIdentifier id, PlayerIdentifier reporter, PlayerIdentifier target) {
