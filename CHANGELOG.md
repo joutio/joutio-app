@@ -1,3 +1,9 @@
+## [1.17.0](https://github.com/joutio/joutio-app/compare/v1.16.0...v1.17.0) (2026-12-29)
+
+### Features
+
+* **screen:** serve the Topics tab of the staff and let it suspend a question ([2f26298](https://github.com/joutio/joutio-app/commit/2f26298dfe1531a6f994690c2cb0b3539eb9f115))
+
 ## [1.16.0](https://github.com/joutio/joutio-app/compare/v1.15.0...v1.16.0) (2026-12-29)
 
 ### Features
