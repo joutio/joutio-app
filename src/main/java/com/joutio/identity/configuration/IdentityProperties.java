@@ -1,5 +1,6 @@
 package com.joutio.identity.configuration;
 
+import com.joutio.identity.valueobject.Email;
 import java.util.List;
 import java.util.Set;
 import org.jspecify.annotations.Nullable;
@@ -9,13 +10,13 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 /**
  * @param allowedOrigins les sites dont un navigateur peut appeler l'API
  * @param webUrl         l'app web, où renvoyer un visiteur à connecter
- * @param adminEmails    les adresses dont le compte naît staff
+ * @param adminEmails    les adresses des comptes staff : la liste fait foi, relue à chaque démarrage
  * @param termsVersion   la version des conditions en vigueur
  * @param social         les adresses de Google et Facebook qui vérifient les jetons de l'app mobile
  * @param jwk            le jeu de clés qui signe les jetons ; absent, une clé est tirée à chaque démarrage
  */
 @ConfigurationProperties("joutio.identity")
-public record IdentityProperties(List<String> allowedOrigins, String webUrl, @DefaultValue Set<String> adminEmails, String termsVersion,
+public record IdentityProperties(List<String> allowedOrigins, String webUrl, @DefaultValue Set<Email> adminEmails, String termsVersion,
                                  @Nullable String jwk, @DefaultValue Codes codes, @DefaultValue Social social) {
 
     /**

@@ -60,6 +60,22 @@ class AdminTests extends ScreenTestSupport {
     }
 
     @Test
+    void aPromotedPlayerEntersWithTheSameToken() {
+        PlayerIdentifier promoted = player();
+        var token = jwt().jwt(it -> it.subject(promoted.id().toString())).authorities(new SimpleGrantedAuthority("ROLE_USER"));
+        assertThat(mvc.get().uri("/api/admin/users").with(token)).hasStatus(HttpStatus.FORBIDDEN);
+
+        accounts.grantStaff(new AccountIdentifier(promoted.id()));
+
+        assertThat(mvc.get().uri("/api/admin/users").with(token)).hasStatusOk();
+    }
+
+    @Test
+    void aVisitorDoesNotReadTheAdministration() {
+        assertThat(mvc.get().uri("/api/admin/users")).hasStatus(HttpStatus.UNAUTHORIZED);
+    }
+
+    @Test
     void anAccountIsFoundByEmailPseudonymOrIdentifier() throws Exception {
         String pseudonym = unique("Zelie");
         PlayerIdentifier zelie = player(pseudonym);

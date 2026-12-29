@@ -65,10 +65,10 @@ public class AccountService {
         return id;
     }
 
-    /** Une adresse d'administrateur naît staff ; ensuite, la liste ne change plus rien à son compte. */
+    /** Le compte d'une adresse d'administrateur naît staff ; ensuite, la liste est relue à chaque démarrage. */
     public void register(AccountIdentifier id, Email email, @Nullable SocialProvider provider) {
         Account account = new Account(id, email, provider, clock.instant());
-        accounts.save(identity.adminEmails().contains(email.email()) ? account.grantStaff() : account);
+        accounts.save(identity.adminEmails().contains(email) ? account.grantStaff() : account);
     }
 
     public void link(AccountIdentifier id, SocialProvider provider) {
@@ -192,12 +192,27 @@ public class AccountService {
         return accounts.findWithOverduePremium(clock.instant());
     }
 
-    /** Le compte du système existe dès le démarrage : il joue les entraînements et signe les décisions automatiques. */
+    /**
+     * Le compte du système existe dès le démarrage : il joue les entraînements et signe les décisions automatiques. Le staff est
+     * alors exactement celui de la liste des administrateurs, le compte du système en plus.
+     */
     @DomainEventHandler
     void on(ApplicationStartedEvent started) {
         if (accounts.findById(AccountIdentifier.SYSTEM).isEmpty()) {
             register(AccountIdentifier.SYSTEM, new Email("system@joutio.com"), null);
         }
+        followAdminEmails();
+    }
+
+    private void followAdminEmails() {
+        accounts.findByStaffIsTrueAndDeletedAtIsNull().stream()
+                .filter(account -> !account.getId().equals(AccountIdentifier.SYSTEM))
+                .filter(account -> !identity.adminEmails().contains(account.getEmail()))
+                .forEach(account -> revokeStaff(account.getId()));
+        identity.adminEmails().stream()
+                .flatMap(email -> accounts.findByEmail(email).stream())
+                .filter(account -> !account.isStaff())
+                .forEach(account -> grantStaff(account.getId()));
     }
 
     private void change(AccountIdentifier id, UnaryOperator<Account> change) {

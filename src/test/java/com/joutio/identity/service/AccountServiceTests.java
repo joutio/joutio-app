@@ -3,6 +3,7 @@ package com.joutio.identity.service;
 import com.joutio.identity.aggregate.Account;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
 
 import com.joutio.TestcontainersConfiguration;
 import com.joutio.identity.event.AccountEvent.AccountPremiumExpired;
@@ -18,6 +19,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.context.event.ApplicationStartedEvent;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -28,7 +30,7 @@ import org.springframework.test.context.TestPropertySource;
 
 @Import(TestcontainersConfiguration.class)
 @ApplicationModuleTest
-@TestPropertySource(properties = "joutio.identity.admin-emails=boss@joutio.test")
+@TestPropertySource(properties = "joutio.identity.admin-emails=boss@joutio.test,lead@joutio.test,Chief@Joutio.test")
 class AccountServiceTests {
 
     @Autowired AccountService accounts;
@@ -81,9 +83,55 @@ class AccountServiceTests {
     }
 
     @Test
+    void aListedAccountBecomesStaffAtStartup() {
+        AccountIdentifier lead = accounts.enter(new Email("lead@joutio.test"), null);
+        accounts.revokeStaff(lead);
+
+        restart();
+
+        assertThat(staff(lead)).isTrue();
+        assertThat(staff(ada)).isFalse();
+    }
+
+    @Test
+    void anUnlistedAccountLosesStaffAtStartup() {
+        accounts.grantStaff(ada);
+
+        restart();
+
+        assertThat(staff(ada)).isFalse();
+    }
+
+    @Test
+    void theSystemAccountStaysStaffAtStartup() {
+        restart();
+
+        assertThat(staff(AccountIdentifier.SYSTEM)).isTrue();
+    }
+
+    @Test
+    void theListIgnoresCase() {
+        AccountIdentifier chief = accounts.enter(new Email("chief@joutio.test"), null);
+        assertThat(staff(chief)).isTrue();
+
+        restart();
+
+        assertThat(staff(chief)).isTrue();
+    }
+
+    @Test
     void aDeletedAccountIsNoLongerFound() {
         accounts.delete(ada);
         assertThat(accounts.find(ada)).isEmpty();
+    }
+
+    /** Ce que fait un redémarrage, sans relancer l'application. */
+    private void restart() {
+        accounts.on(mock(ApplicationStartedEvent.class));
+    }
+
+    private boolean staff(AccountIdentifier id) {
+        return accounts.find(id).orElseThrow().isStaff();
     }
 
     /** Avance l'échéance plutôt que l'horloge, puis joue la minute suivante. */

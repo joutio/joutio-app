@@ -51,7 +51,7 @@ public class AccountFilter extends OncePerRequestFilter {
             refuse(response, detail);
             return;
         }
-        // Le rôle du jeton date de son émission : un retrait du staff vaut tout de suite.
+        // Seul juge de l'administration. Le rôle du jeton date de son émission : ici, un ajout ou un retrait vaut tout de suite.
         if (ADMINISTRATION.matches(request) && accounts.find(account).filter(Account::isStaff).isEmpty()) {
             response.setStatus(HttpStatus.FORBIDDEN.value());
             return;
