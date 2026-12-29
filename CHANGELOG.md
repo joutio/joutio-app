@@ -1,3 +1,9 @@
+## [1.24.0](https://github.com/joutio/joutio-app/compare/v1.23.0...v1.24.0) (2026-12-29)
+
+### Features
+
+* **moderation:** browse, filter and sort the stored media ([2caadc4](https://github.com/joutio/joutio-app/commit/2caadc44c10757ac391c1cde63d1c680a067adee))
+
 ## [1.23.0](https://github.com/joutio/joutio-app/compare/v1.22.0...v1.23.0) (2026-12-29)
 
 ### Features
