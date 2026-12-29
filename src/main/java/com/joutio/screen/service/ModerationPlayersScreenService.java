@@ -8,7 +8,9 @@ import com.joutio.identity.service.AccountService;
 import com.joutio.identity.valueobject.AccountFilter;
 import com.joutio.identity.valueobject.AccountReports;
 import com.joutio.identity.valueobject.AccountStatus;
+import com.joutio.moderation.aggregate.ReportedPlayer;
 import com.joutio.moderation.entity.PlayerReport;
+import com.joutio.moderation.identifier.PlayerReportIdentifier;
 import com.joutio.moderation.identifier.ReportedPlayerIdentifier;
 import com.joutio.moderation.service.PlayerReportService;
 import com.joutio.moderation.valueobject.PlayerReportReason;
@@ -76,6 +78,11 @@ public class ModerationPlayersScreenService {
         Instant now = clock.instant();
         return SearchResponse.of(found, account ->
                 new AdminUserRow(AdminUser.of(account, now), shown.get(new PlayerIdentifier(account.getId().id()))));
+    }
+
+    /** Un signalement effacé, avec son auteur ou sa cible, n'existe plus. */
+    public StaffPlayerScreen reported(PlayerReportIdentifier report) {
+        return player(reports.target(report).orElseThrow(ReportedPlayer::reportNotFound));
     }
 
     public StaffPlayerScreen player(PlayerIdentifier id) {

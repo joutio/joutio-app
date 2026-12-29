@@ -2,6 +2,7 @@ package com.joutio.moderation.repository;
 
 import com.joutio.moderation.aggregate.ReportedPlayer;
 import com.joutio.moderation.entity.PlayerReport;
+import com.joutio.moderation.identifier.PlayerReportIdentifier;
 import com.joutio.moderation.identifier.ReportedPlayerIdentifier;
 import com.joutio.moderation.valueobject.PlayerReasonCount;
 import com.joutio.moderation.valueobject.PlayerReportReason;
@@ -30,8 +31,14 @@ public interface ReportedPlayers extends Repository<ReportedPlayer, ReportedPlay
     @Query("select distinct p from ReportedPlayer p join p.reports r where r.reporter = :reporter")
     List<ReportedPlayer> findByReporter(Association<Player, PlayerIdentifier> reporter);
 
+    @Query("select p from ReportedPlayer p join p.reports r where r.id = :report")
+    Optional<ReportedPlayer> findByReport(PlayerReportIdentifier report);
+
     @Query("select count(r) from ReportedPlayer p join p.reports r where r.status = :status")
     long countReports(ReportStatus status);
+
+    @Query("select count(distinct p.id) from ReportedPlayer p join p.reports r where r.status = :status")
+    long countPlayers(ReportStatus status);
 
     @Query("select count(r) from ReportedPlayer p join p.reports r where p.player = :player and r.status in :statuses")
     int countReports(Association<Player, PlayerIdentifier> player, Collection<ReportStatus> statuses);

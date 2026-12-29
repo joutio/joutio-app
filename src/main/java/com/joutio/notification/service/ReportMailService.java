@@ -52,7 +52,7 @@ class ReportMailService {
         String pseudonym = players.find(event.player()).map(it -> it.getPseudonym().pseudonym()).orElse("");
         send(notifications.staff(), "Un joueur a été signalé", """
                 <h2>Joueur signalé</h2>
-                <p>Le joueur <strong>%s</strong> a été signalé. Ouvre la console pour l'arbitrer.</p>
+                <p>Le joueur <strong>%s</strong> a été signalé. Ouvre Modération dans Joutio pour l'arbitrer.</p>
                 """.formatted(HtmlUtils.htmlEscape(pseudonym)));
     }
 
@@ -62,7 +62,7 @@ class ReportMailService {
                 <h2>Contenu signalé</h2>
                 <p><strong>Motif :</strong> %s</p>
                 <p><strong>Adresse :</strong> %s</p>
-                <p>Ouvre la console pour rendre ta décision.</p>
+                <p>Ouvre Modération dans Joutio pour rendre ta décision.</p>
                 """.formatted(switch (event.category()) {
             case COPYRIGHT -> "droit d'auteur";
             case IMAGE_RIGHTS -> "droit à l'image";

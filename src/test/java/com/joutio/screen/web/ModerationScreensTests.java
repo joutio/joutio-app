@@ -37,6 +37,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.assertj.MvcTestResult;
@@ -52,6 +53,7 @@ class ModerationScreensTests {
     @Autowired PlayerService players;
     @Autowired GameService games;
     @Autowired QuestionService questions;
+    @Autowired JdbcClient jdbc;
 
     final UUID ada = UUID.randomUUID();
     final UUID bob = UUID.randomUUID();
@@ -360,6 +362,59 @@ class ModerationScreensTests {
             assertThat(call(bob, HttpMethod.GET, "/api/admin/screens/players" + path, null)).hasStatus(HttpStatus.FORBIDDEN);
         }
         assertThat(admin(HttpMethod.GET, "/api/admin/screens/players/{u}", null, UUID.randomUUID())).hasStatus(HttpStatus.NOT_FOUND);
+    }
+
+    @Test
+    void aReportOpensTheFileOfItsTargetUntilItIsErased() throws Exception {
+        reportPlayer("SPAM");
+        String report = read(admin(HttpMethod.GET, "/api/admin/screens/players/{u}", null, ada), "$.latestReports[0].report.reportId");
+        String path = "/api/admin/screens/user-reports/{r}";
+
+        MvcTestResult file = admin(HttpMethod.GET, path, null, report);
+        assertThat(file).hasStatusOk();
+        assertThat(read(file, "$.account.userId")).isEqualTo(ada.toString());
+        assertThat(call(bob, HttpMethod.GET, path, null, report)).hasStatus(HttpStatus.FORBIDDEN);
+
+        accounts.delete(new AccountIdentifier(bob));
+        await().untilAsserted(() -> assertThat(admin(HttpMethod.GET, path, null, report)).hasStatus(HttpStatus.NOT_FOUND)
+                .bodyJson().extractingPath("$.type").isEqualTo("urn:joutio:user:reportNotFound"));
+    }
+
+    @Test
+    void theEntryCountsThePlayersAndTheNoticesThatWait() throws Exception {
+        jdbc.sql("delete from content_notice").update();
+        jdbc.sql("update player_report set status = 'DISMISSED' where status = 'OPEN'").update();
+        assertThat(waiting()).containsExactly("0", "0");
+        UUID carol = UUID.randomUUID();
+        accounts.register(new AccountIdentifier(carol), new Email(carol + "@joutio.test"), null);
+        // Deux signalements, un seul joueur à juger.
+        for (UUID reporter : new UUID[] {ada, carol}) {
+            assertThat(call(reporter, HttpMethod.POST, "/api/players/{p}/reports", "{\"reasons\":[\"SPAM\"],\"comment\":null,\"gameId\":null}", bob))
+                    .hasStatus(HttpStatus.NO_CONTENT);
+        }
+        String notice = notice();
+        assertThat(waiting()).containsExactly("1", "1");
+
+        assertThat(admin(HttpMethod.PUT, "/api/admin/users/{u}/reports/closure", "{\"outcome\":\"DISMISSED\",\"note\":null}", bob)).hasStatus(HttpStatus.NO_CONTENT);
+        assertThat(waiting()).containsExactly("0", "1");
+        assertThat(admin(HttpMethod.POST, "/api/admin/content-notices/{id}/decision", "{\"decision\":\"REJECTED\",\"reason\":\"Non\"}", notice)).hasStatusOk();
+        assertThat(waiting()).containsExactly("0", "0");
+        assertThat(call(bob, HttpMethod.GET, "/api/admin/screens/moderation", null)).hasStatus(HttpStatus.FORBIDDEN);
+    }
+
+    private List<String> waiting() throws UnsupportedEncodingException {
+        MvcTestResult home = admin(HttpMethod.GET, "/api/admin/screens/moderation", null);
+        assertThat(home).hasStatusOk();
+        return List.of(read(home, "$.players"), read(home, "$.notices"));
+    }
+
+    private String notice() throws UnsupportedEncodingException {
+        var sent = mvc.method(HttpMethod.POST).uri("/api/public/content-notices").header("X-Forwarded-For", UUID.randomUUID().toString())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Ana\",\"email\":\"ana@example.test\",\"quality\":\"THIRD_PARTY\","
+                        + "\"contentUrl\":\"https://joutio.com/x\",\"category\":\"COPYRIGHT\",\"description\":\"Cette image est la mienne, sans droit.\",\"goodFaith\":true}")
+                .exchange();
+        assertThat(sent).hasStatus(HttpStatus.ACCEPTED);
+        return read(sent, "$.id");
     }
 
     @Test

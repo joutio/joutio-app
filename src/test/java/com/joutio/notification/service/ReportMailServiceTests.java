@@ -57,7 +57,7 @@ class ReportMailServiceTests {
     void theFirstOpenReportOfAPlayerIsMailedToTheStaff() {
         publish(reported(1));
 
-        await().untilAsserted(() -> verify(mails).send(eq(staff), eq("Un joueur a été signalé"), anyString()));
+        await().untilAsserted(() -> verify(mails).send(eq(staff), eq("Un joueur a été signalé"), contains("Ouvre Modération dans Joutio")));
     }
 
     @Test

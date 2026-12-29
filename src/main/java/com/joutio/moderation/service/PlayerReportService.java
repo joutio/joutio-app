@@ -117,6 +117,18 @@ public class PlayerReportService {
                 .collect(Collectors.toSet());
     }
 
+    /** Le joueur que vise ce signalement. */
+    @Transactional(readOnly = true)
+    public Optional<PlayerIdentifier> target(PlayerReportIdentifier report) {
+        return reportedPlayers.findByReport(report).map(it -> it.getPlayer().getId());
+    }
+
+    /** Les joueurs qui ont un signalement ouvert, lus dans les signalements eux-mêmes : juste dès la décision. */
+    @Transactional(readOnly = true)
+    public long openPlayers() {
+        return reportedPlayers.countPlayers(ReportStatus.OPEN);
+    }
+
     @Transactional(readOnly = true)
     public long openReports() {
         return reportedPlayers.countReports(ReportStatus.OPEN);

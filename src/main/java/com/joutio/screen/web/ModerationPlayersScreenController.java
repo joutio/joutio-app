@@ -2,6 +2,7 @@ package com.joutio.screen.web;
 
 import com.joutio.identity.valueobject.AccountReports;
 import com.joutio.identity.valueobject.AccountStatus;
+import com.joutio.moderation.identifier.PlayerReportIdentifier;
 import com.joutio.moderation.valueobject.PlayerReportReason;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.screen.service.ModerationPlayersScreenService;
@@ -25,13 +26,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Modération › Joueurs, dans les apps, relu au signal {@code MODERATION}. */
 @RestController
-@RequestMapping("/api/admin/screens/players")
+@RequestMapping("/api/admin/screens")
 @RequiredArgsConstructor
 class ModerationPlayersScreenController {
 
     private final ModerationPlayersScreenService screens;
 
-    @GetMapping
+    @GetMapping("/players")
     SearchResponse<AdminUserRow> staffPlayers(@RequestParam(required = false) @Nullable @Size(max = 100) String q,
                                               @RequestParam(required = false) @Nullable AccountReports reports,
                                               @RequestParam(defaultValue = "") Set<PlayerReportReason> reasons,
@@ -44,12 +45,18 @@ class ModerationPlayersScreenController {
         return screens.players(q, reports, reasons, status, premium, staff, sort, page, size);
     }
 
-    @GetMapping("/{userId}")
+    @GetMapping("/players/{userId}")
     StaffPlayerScreen staffPlayer(@PathVariable PlayerIdentifier userId) {
         return screens.player(userId);
     }
 
-    @GetMapping("/{userId}/reports")
+    /** Le dossier du joueur que vise ce signalement : une notification ne porte que lui. */
+    @GetMapping("/user-reports/{reportId}")
+    StaffPlayerScreen reportedStaffPlayer(@PathVariable PlayerReportIdentifier reportId) {
+        return screens.reported(reportId);
+    }
+
+    @GetMapping("/players/{userId}/reports")
     StaffPlayerReportsScreen staffPlayerReports(@PathVariable PlayerIdentifier userId,
                                                 @RequestParam(defaultValue = "false") boolean closed,
                                                 @RequestParam(required = false) @Nullable PlayerReportReason reason,
