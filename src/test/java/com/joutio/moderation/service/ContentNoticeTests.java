@@ -12,7 +12,6 @@ import com.joutio.moderation.valueobject.NoticeStatus;
 import com.joutio.moderation.valueobject.NotifierQuality;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.shared.exception.Problem;
-import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -87,16 +86,8 @@ class ContentNoticeTests {
                 "urn:joutio:bff:notice:notFound");
     }
 
-    @Test
-    void aPageOfTheQueueIsBounded() {
-        receive("Ana", true, false);
-        assertThat(service.search(null, -3, 0)).hasSize(1);
-        assertThat(service.search(NoticeStatus.RECEIVED, 0, 1000)).hasSizeLessThanOrEqualTo(100);
-    }
-
     private ContentNotice notice(ContentNoticeIdentifier id) {
-        List<ContentNotice> notices = service.search(null, 0, 100);
-        return notices.stream().filter(it -> it.getId().equals(id)).findFirst().orElseThrow();
+        return service.notice(id);
     }
 
     private ContentNoticeIdentifier receive(String name, boolean goodFaith, boolean trapped) {

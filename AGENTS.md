@@ -15,7 +15,7 @@ make app-up                           # depuis la racine du workspace : Postgres
 ## Où trouver quoi
 
 - **Une règle du jeu** : la javadoc de son agrégat, dans `<module>/aggregate/`. `mvn verify` la reprend dans la fiche du module, avec les événements publiés et écoutés : `target/spring-modulith-docs/module-<module>.adoc`.
-- **Ce que lisent les clients** : `target/openapi.json` (web et mobile) et `target/openapi-admin.json` (console), produits par la même commande.
+- **Ce que lisent les clients** : `target/openapi.json`, produit par la même commande.
 - **Le schéma des modules** : `target/spring-modulith-docs/components.puml`.
 
 ## Pièges

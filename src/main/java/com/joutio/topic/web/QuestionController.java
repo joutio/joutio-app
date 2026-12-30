@@ -29,7 +29,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Les questions dans l'atelier, que la console utilise aussi. */
+/** Les questions dans l'atelier. */
 @RestController
 @RequiredArgsConstructor
 class QuestionController {

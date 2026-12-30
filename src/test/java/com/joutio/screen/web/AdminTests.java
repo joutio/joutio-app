@@ -5,7 +5,6 @@ import static org.awaitility.Awaitility.await;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 
 import com.joutio.identity.identifier.AccountIdentifier;
-import com.joutio.identity.valueobject.AccountStatus;
 import com.joutio.identity.valueobject.AccountFilter;
 import com.joutio.identity.valueobject.AccountReports;
 import com.joutio.moderation.service.PlayerReportService;
@@ -47,7 +46,7 @@ class AdminTests extends ScreenTestSupport {
     @Test
     void onlyStaffReadsTheAdministration() throws IOException {
         PlayerIdentifier ordinary = player();
-        JsonNode paths = json.readTree(new ClassPathResource("contract/openapi-admin.json").getInputStream()).path("paths");
+        JsonNode paths = json.readTree(new ClassPathResource("contract/openapi.json").getInputStream()).path("paths");
         paths.forEachEntry((path, methods) -> {
             if (path.startsWith("/api/admin/")) {
                 methods.forEachEntry((method, operation) -> assertThat(
@@ -57,23 +56,23 @@ class AdminTests extends ScreenTestSupport {
                         .hasStatus(HttpStatus.FORBIDDEN));
             }
         });
-        assertThat(call(staff, HttpMethod.GET, "/api/admin/users", null)).hasStatusOk();
+        assertThat(call(staff, HttpMethod.GET, "/api/admin/screens/players", null)).hasStatusOk();
     }
 
     @Test
     void aPromotedPlayerEntersWithTheSameToken() {
         PlayerIdentifier promoted = player();
         var token = jwt().jwt(it -> it.subject(promoted.id().toString())).authorities(new SimpleGrantedAuthority("ROLE_USER"));
-        assertThat(mvc.get().uri("/api/admin/users").with(token)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(mvc.get().uri("/api/admin/screens/players").with(token)).hasStatus(HttpStatus.FORBIDDEN);
 
         accounts.grantStaff(new AccountIdentifier(promoted.id()));
 
-        assertThat(mvc.get().uri("/api/admin/users").with(token)).hasStatusOk();
+        assertThat(mvc.get().uri("/api/admin/screens/players").with(token)).hasStatusOk();
     }
 
     @Test
     void aVisitorDoesNotReadTheAdministration() {
-        assertThat(mvc.get().uri("/api/admin/users")).hasStatus(HttpStatus.UNAUTHORIZED);
+        assertThat(mvc.get().uri("/api/admin/screens/players")).hasStatus(HttpStatus.UNAUTHORIZED);
     }
 
     @Test
@@ -91,11 +90,11 @@ class AdminTests extends ScreenTestSupport {
         accounts.suspend(new AccountIdentifier(zelie.id()), com.joutio.identity.valueobject.SuspensionReason.SPAM, null, null, AccountIdentifier.SYSTEM);
         assertThat(found("q=" + zelie.id() + "&status=SUSPENDED")).containsExactly(zelie.id().toString());
         assertThat(found("q=" + zelie.id() + "&status=ACTIVE")).isEmpty();
-        JsonNode row = read("/api/admin/users?q=" + zelie.id()).path("content").get(0);
+        JsonNode row = read("/api/admin/screens/players?q=" + zelie.id()).path("content").get(0);
         assertThat(row.path("player").path("pseudonym").asString()).isEqualTo(pseudonym);
         assertThat(row.path("account").path("email").asString()).isEqualTo(zelie.id() + "@joutio.test");
         // Les plus récents d'abord.
-        List<Instant> created = read("/api/admin/users?size=100").path("content").valueStream()
+        List<Instant> created = read("/api/admin/screens/players?size=50").path("content").valueStream()
                 .map(it -> Instant.parse(it.path("account").path("createdAt").asString())).toList();
         assertThat(created).isSortedAccordingTo(java.util.Comparator.reverseOrder());
     }
@@ -105,24 +104,14 @@ class AdminTests extends ScreenTestSupport {
         PlayerIdentifier often = player(unique("Often"));
         PlayerIdentifier once = player(unique("Once"));
         PlayerIdentifier never = player(unique("Never"));
-        JsonNode before = read("/api/admin/user-reports/stats");
         reports.report(player(), often, Set.of(PlayerReportReason.SPAM), null, null);
         reports.report(player(), often, Set.of(PlayerReportReason.SPAM), null, null);
         reports.report(player(), once, Set.of(PlayerReportReason.SPAM), null, null);
         await().untilAsserted(() -> assertThat(count(often)).isEqualTo(2));
         await().untilAsserted(() -> assertThat(count(once)).isEqualTo(1));
 
-        JsonNode after = read("/api/admin/user-reports/stats");
-        assertThat(after.path("openReports").asInt() - before.path("openReports").asInt()).isEqualTo(3);
-        assertThat(after.path("reportedUsers").asInt() - before.path("reportedUsers").asInt()).isEqualTo(2);
-        // La file de tous les signalés, rangée à la demande par signalements ouverts.
-        assertThat(read("/api/admin/user-reports?queue=ALL&sort=MOST_REPORTS&size=100").path("content").valueStream()
-                .map(it -> it.path("account").path("userId").asString())
-                .filter(it -> it.equals(often.id().toString()) || it.equals(once.id().toString()))
-                .toList()).containsExactly(often.id().toString(), once.id().toString());
-
-        assertThat(found("q=" + never.id() + "&reportedOnly=true")).isEmpty();
-        assertThat(found("q=" + once.id() + "&reportedOnly=true")).containsExactly(once.id().toString());
+        assertThat(found("q=" + never.id() + "&reports=ANY")).isEmpty();
+        assertThat(found("q=" + once.id() + "&reports=ANY")).containsExactly(once.id().toString());
         List<AccountIdentifier> ids = List.of(new AccountIdentifier(once.id()), new AccountIdentifier(often.id()));
         AccountFilter both = new AccountFilter(unique("nobody"), Set.copyOf(ids), null, Set.of(), AccountReports.ANY, false, false);
         assertThat(sorted(both, "openReports")).containsExactly(often.id(), once.id());
@@ -135,13 +124,13 @@ class AdminTests extends ScreenTestSupport {
         accounts.delete(new AccountIdentifier(gone.id()));
         await().until(() -> players.find(gone).isEmpty());
 
-        JsonNode dossier = read("/api/admin/users/" + gone.id());
+        JsonNode dossier = read("/api/admin/screens/players/" + gone.id());
         assertThat(dossier.path("account").path("status").asString()).isEqualTo("DELETED");
         assertThat(dossier.path("account").path("email").asString()).isEqualTo("deleted-" + gone.id() + "@invalid.local");
         assertThat(dossier.path("profile").isNull()).isTrue();
         assertThat(found("q=" + gone.id() + "&status=DELETED")).containsExactly(gone.id().toString());
-        assertThat(read("/api/admin/users?q=" + gone.id()).path("content").get(0).path("player").isNull()).isTrue();
-        assertThat(call(staff, HttpMethod.GET, "/api/admin/users/" + UUID.randomUUID(), null)).hasStatus(HttpStatus.NOT_FOUND);
+        assertThat(read("/api/admin/screens/players?status=DELETED&q=" + gone.id()).path("content").get(0).path("player").isNull()).isTrue();
+        assertThat(call(staff, HttpMethod.GET, "/api/admin/screens/players/" + UUID.randomUUID(), null)).hasStatus(HttpStatus.NOT_FOUND);
     }
 
     @Test
@@ -172,17 +161,17 @@ class AdminTests extends ScreenTestSupport {
         reports.report(bob, ada, Set.of(PlayerReportReason.CHEATING), "triche", null);
         await().untilAsserted(() -> assertThat(count(ada)).isEqualTo(1));
 
-        JsonNode dossier = read("/api/admin/users/" + ada.id());
+        JsonNode dossier = read("/api/admin/screens/players/" + ada.id());
         assertThat(dossier.path("account").path("openReports").asInt()).isEqualTo(1);
         assertThat(dossier.path("account").path("protectedAccount").asBoolean()).isFalse();
         assertThat(dossier.path("currentSuspension").isNull()).isTrue();
-        assertThat(dossier.path("premium").asBoolean()).isTrue();
+        assertThat(dossier.path("openReports").asInt()).isEqualTo(1);
         assertThat(dossier.path("currentPremium").path("source").asString()).isEqualTo("MANUAL");
         assertThat(dossier.path("currentPremium").path("grantedBy").asString()).isEqualTo(staff.id().toString());
         assertThat(Duration.between(instant(dossier.path("currentPremium"), "grantedAt"), instant(dossier.path("currentPremium"), "premiumUntil")))
                 .isEqualTo(Duration.ofDays(30));
         assertThat(dossier.path("profile").path("player").path("playerId").asString()).isEqualTo(ada.id().toString());
-        JsonNode received = dossier.path("reports").get(0);
+        JsonNode received = dossier.path("latestReports").get(0);
         assertThat(received.path("reporter").path("playerId").asString()).isEqualTo(bob.id().toString());
         assertThat(received.path("report").path("targetUserId").asString()).isEqualTo(ada.id().toString());
         assertThat(received.path("report").path("comment").asString()).isEqualTo("triche");
@@ -193,9 +182,8 @@ class AdminTests extends ScreenTestSupport {
                 + "/reports/" + received.path("report").path("reportId").asString() + "/resolution", "{\"resolution\":\"DISMISSED\",\"note\":null}"))
                 .hasStatus(HttpStatus.NO_CONTENT);
 
-        assertThat(call(staff, HttpMethod.DELETE, "/api/admin/users/" + ada.id() + "/premium", null)).hasStatus(HttpStatus.NO_CONTENT);
-        JsonNode revoked = read("/api/admin/users/" + ada.id());
-        assertThat(revoked.path("premium").asBoolean()).isFalse();
+        assertThat(call(staff, HttpMethod.PUT, "/api/admin/users/" + ada.id() + "/premium/revocation", "{\"note\":null}")).hasStatus(HttpStatus.NO_CONTENT);
+        JsonNode revoked = read("/api/admin/screens/players/" + ada.id());
         assertThat(revoked.path("currentPremium").isNull()).isTrue();
         assertThat(revoked.path("premiums").get(0).path("revokedBy").asString()).isEqualTo(staff.id().toString());
     }
@@ -207,18 +195,18 @@ class AdminTests extends ScreenTestSupport {
         assertThat(suspend(timed, "{\"reason\":\"SPAM\",\"note\":\"  \",\"durationHours\":48}")).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(suspend(endless, "{\"reason\":\"SPAM\",\"note\":\"vu\",\"durationHours\":null}")).hasStatus(HttpStatus.NO_CONTENT);
 
-        JsonNode suspension = read("/api/admin/users/" + timed.id()).path("currentSuspension");
+        JsonNode suspension = read("/api/admin/screens/players/" + timed.id()).path("currentSuspension");
         assertThat(Duration.between(instant(suspension, "suspendedAt"), instant(suspension, "suspendedUntil"))).isEqualTo(Duration.ofHours(48));
         assertThat(suspension.path("note").isNull()).isTrue();
         assertThat(suspension.path("suspendedBy").asString()).isEqualTo(staff.id().toString());
-        JsonNode dossier = read("/api/admin/users/" + endless.id());
+        JsonNode dossier = read("/api/admin/screens/players/" + endless.id());
         assertThat(dossier.path("currentSuspension").path("suspendedUntil").isNull()).isTrue();
         assertThat(dossier.path("currentSuspension").path("note").asString()).isEqualTo("vu");
         assertThat(dossier.path("account").path("status").asString()).isEqualTo("SUSPENDED");
 
         assertThat(call(staff, HttpMethod.PUT, "/api/admin/users/" + timed.id() + "/reinstatement", "{\"note\":\"erreur\"}"))
                 .hasStatus(HttpStatus.NO_CONTENT);
-        JsonNode reinstated = read("/api/admin/users/" + timed.id());
+        JsonNode reinstated = read("/api/admin/screens/players/" + timed.id());
         assertThat(reinstated.path("currentSuspension").isNull()).isTrue();
         assertThat(reinstated.path("suspensions").get(0).path("reinstatementReason").asString()).isEqualTo("MANUAL");
         assertThat(reinstated.path("suspensions").get(0).path("reinstatedBy").asString()).isEqualTo(staff.id().toString());
@@ -261,7 +249,7 @@ class AdminTests extends ScreenTestSupport {
     }
 
     private List<String> found(String query) throws UnsupportedEncodingException {
-        return read("/api/admin/users?" + query).path("content").valueStream()
+        return read("/api/admin/screens/players?" + query).path("content").valueStream()
                 .map(it -> it.path("account").path("userId").asString()).toList();
     }
 

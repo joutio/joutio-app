@@ -15,15 +15,15 @@ import org.springframework.data.jpa.domain.Specification;
  * énoncé, sans accents ni casse.
  */
 public record QuestionFilter(@Nullable TopicIdentifier topic, @Nullable PlayerIdentifier author, @Nullable String text,
-                             @Nullable QuestionStatus status, @Nullable Boolean translated, @Nullable Boolean reported,
-                             @Nullable Difficulty difficulty, @Nullable Boolean illustrated) implements ValueObject {
+                             @Nullable QuestionStatus status, @Nullable Boolean translated,
+                             @Nullable Boolean illustrated) implements ValueObject {
 
     /** Le même filtre, sur les questions de ce joueur seulement. */
     public QuestionFilter writtenBy(PlayerIdentifier player) {
-        return new QuestionFilter(topic, player, text, status, translated, reported, difficulty, illustrated);
+        return new QuestionFilter(topic, player, text, status, translated, illustrated);
     }
 
-    /** Atelier et console : sans statut, tous les statuts, archivées comprises. */
+    /** Sans statut, tous les statuts, archivées comprises. */
     public Specification<Question> specification() {
         return Specification.allOf(Stream.concat(
                 Stream.of(
@@ -31,8 +31,6 @@ public record QuestionFilter(@Nullable TopicIdentifier topic, @Nullable PlayerId
                         author == null ? null : is("creator", author),
                         status == null ? null : is("status", status),
                         translated == null ? null : is("translated", translated),
-                        reported == null ? null : reported(reported),
-                        difficulty == null ? null : is("difficulty", difficulty),
                         illustrated == null ? null : illustrated(illustrated)),
                 text == null ? Stream.empty() : SearchText.words(text).map(QuestionFilter::mentions))
                 .filter(it -> it != null).toList());
@@ -44,11 +42,6 @@ public record QuestionFilter(@Nullable TopicIdentifier topic, @Nullable PlayerId
 
     private static Specification<Question> is(String field, Identifier id) {
         return (question, query, criteria) -> criteria.equal(question.get(field), Association.forId(id));
-    }
-
-    private static Specification<Question> reported(boolean reported) {
-        Specification<Question> open = (question, query, criteria) -> criteria.greaterThan(question.get("openReports"), 0);
-        return reported ? open : Specification.not(open);
     }
 
     private static Specification<Question> illustrated(boolean wanted) {

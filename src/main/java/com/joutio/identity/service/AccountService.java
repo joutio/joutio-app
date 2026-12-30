@@ -154,23 +154,6 @@ public class AccountService {
         return accounts.findAll(filter.of(clock.instant()), page);
     }
 
-    /** Les comptes signalés, pour la console. */
-    @Transactional(readOnly = true)
-    public Page<Account> reported(boolean closedToo, boolean suspendedOnly, Pageable page) {
-        return accounts.findReported(closedToo, suspendedOnly, clock.instant(), page);
-    }
-
-    /** Les comptes qui ont un signalement ouvert. */
-    @Transactional(readOnly = true)
-    public long countWithOpenReports() {
-        return accounts.countByOpenReportsGreaterThan(0);
-    }
-
-    @Transactional(readOnly = true)
-    public long countSuspended() {
-        return accounts.countSuspended(clock.instant());
-    }
-
     @ApplicationModuleListener
     void on(AccountReportsCounted event) {
         change(event.account(), account -> account.countReports(event.open(), event.total(), event.lastReportedAt(), event.revision()));

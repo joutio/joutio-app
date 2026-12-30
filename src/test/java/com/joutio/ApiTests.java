@@ -78,7 +78,7 @@ class ApiTests {
     }
 
     @Test
-    void onlyTheWebAndTheConsoleCallTheApiFromABrowser() {
+    void onlyTheWebCallsTheApiFromABrowser() {
         assertThat(preflight("http://localhost:5175")).hasStatusOk().hasHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, "http://localhost:5175");
         assertThat(preflight("https://ailleurs.test")).hasStatus(HttpStatus.FORBIDDEN);
     }

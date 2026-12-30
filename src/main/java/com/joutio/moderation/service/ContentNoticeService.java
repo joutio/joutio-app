@@ -7,8 +7,6 @@ import org.springframework.dao.TransientDataAccessException;
 import org.springframework.resilience.annotation.Retryable;
 import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
-import java.util.List;
-import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import com.joutio.shared.exception.Problem;
 import org.springframework.http.HttpStatus;
@@ -66,13 +64,6 @@ public class ContentNoticeService {
     public ContentNotice decide(ContentNoticeIdentifier id, NoticeDecision decision, String reason, PlayerIdentifier by) {
         ContentNotice notice = notices.findById(id).orElseThrow(ContentNotice::notFound);
         return notices.save(notice.decide(decision, reason, by, clock.instant()));
-    }
-
-    /** La file de la console, la plus récente d'abord. */
-    @Transactional(readOnly = true)
-    public List<ContentNotice> search(@Nullable NoticeStatus status, int page, int size) {
-        PageRequest wanted = PageRequest.of(Math.max(0, page), Math.clamp(size, 1, MAX_PAGE_SIZE), Sort.by(Sort.Direction.DESC, "receivedAt"));
-        return status == null ? notices.findAllBy(wanted) : notices.findByStatus(status, wanted);
     }
 
     @Transactional(readOnly = true)

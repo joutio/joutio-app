@@ -19,7 +19,6 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -98,12 +97,6 @@ public class MediaService {
 
     private boolean issued(String key) {
         return MediaOrigin.holdsSeed(key) || !assets.findByObjectKey(key).isEmpty();
-    }
-
-    public void delete(MediaAssetIdentifier id) {
-        assets.delete(assets.findById(id).orElseThrow(() -> new Problem(HttpStatus.NOT_FOUND, "urn:joutio:bff:media:notFound",
-                "No media with this id", Map.of("mediaId", id.id()))));
-        log.info("Media row {} deleted", id.id());
     }
 
     void discard(Collection<MediaAsset> discarded) {

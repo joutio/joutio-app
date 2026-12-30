@@ -14,19 +14,16 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.jmolecules.ddd.types.Association;
-import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 
-public interface ReportedQuestions extends Repository<ReportedQuestion, ReportedQuestionIdentifier>, JpaSpecificationExecutor<ReportedQuestion> {
+public interface ReportedQuestions extends Repository<ReportedQuestion, ReportedQuestionIdentifier> {
 
     ReportedQuestion save(ReportedQuestion reported);
 
     void delete(ReportedQuestion reported);
 
     Optional<ReportedQuestion> findByQuestion(Association<Question, QuestionIdentifier> question);
-
-    List<ReportedQuestion> findByQuestionIn(Collection<Association<Question, QuestionIdentifier>> questions);
 
     List<ReportedQuestion> findByTopic(Association<Topic, TopicIdentifier> topic);
 
@@ -40,9 +37,6 @@ public interface ReportedQuestions extends Repository<ReportedQuestion, Reported
     @Query("select q from ReportedQuestion q join q.reports r where r.id = :report")
     Optional<ReportedQuestion> findByReport(QuestionReportIdentifier report);
 
-    @Query("select q from ReportedQuestion q where q.reports is not empty")
-    List<ReportedQuestion> findAllReported();
-
     /** Un sujet, et combien de ses questions ont un signalement dans l'état demandé. */
     interface TopicCount {
         Association<Topic, TopicIdentifier> getTopic();
@@ -53,12 +47,6 @@ public interface ReportedQuestions extends Repository<ReportedQuestion, Reported
     /** Un sujet sans signalement dans cet état est absent. */
     @Query("select q.topic as topic, count(distinct q.id) as questions from ReportedQuestion q join q.reports r where r.status = :status group by q.topic")
     List<TopicCount> countByTopic(ReportStatus status);
-
-    @Query("select count(r) from ReportedQuestion q join q.reports r where r.status = :status")
-    long countReports(ReportStatus status);
-
-    @Query("select count(distinct q.id) from ReportedQuestion q join q.reports r where r.status = :status")
-    long countQuestions(ReportStatus status);
 
     @Query("select distinct r.playedImageUrl from ReportedQuestion q join q.reports r where r.playedImageUrl in :urls")
     List<String> playedImagesAmong(Collection<String> urls);

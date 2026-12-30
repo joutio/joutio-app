@@ -276,7 +276,7 @@ class SocialSignInTests {
 
     @Test
     void aToolWithoutSessionGoesToTheSignInPage() {
-        for (String client : List.of("console", "grafana", "argocd")) {
+        for (String client : List.of("grafana", "argocd")) {
             MvcTestResult sent = authorize(client, new MockHttpSession());
             assertThat(sent.getResponse().getRedirectedUrl()).endsWith("/sign-in");
         }
@@ -288,7 +288,7 @@ class SocialSignInTests {
 
     @Test
     void aToolIgnoresPlayerActions() throws Exception {
-        for (String client : List.of("console", "grafana", "argocd")) {
+        for (String client : List.of("grafana", "argocd")) {
             String address = UUID.randomUUID() + "@load.joutio.test";
             accounts.grantStaff(accounts.enter(new Email(address), null));
             MockHttpSession session = new MockHttpSession();
@@ -297,7 +297,7 @@ class SocialSignInTests {
             assertThat(tokens).hasStatusOk();
             assertThat(renew(client, read(tokens, "$.refresh_token"))).hasStatusOk();
             Integer lifetime = read(tokens, "$.expires_in");
-            assertThat(lifetime).isBetween(client.equals("console") ? 3590 : 14390, client.equals("console") ? 3600 : 14400);
+            assertThat(lifetime).isBetween(14390, 14400);
         }
     }
 
@@ -305,16 +305,16 @@ class SocialSignInTests {
     void aGoogleSignInFromTheToolsPageResumesTheAuthorization() throws Exception {
         accounts.grantStaff(accounts.enter(new Email(email), null));
         MockHttpSession session = new MockHttpSession();
-        authorize("console", session);
+        authorize("grafana", session);
         mvc.get().uri("/sign-in/google").session(session).exchange();
         MvcTestResult back = back("google", session);
         assertThat(back).hasRedirectedUrl("/sign-in/continue");
-        assertThat(exchange("console", resume((MockHttpSession) back.getRequest().getSession(false)))).hasStatusOk();
+        assertThat(exchange("grafana", resume((MockHttpSession) back.getRequest().getSession(false)))).hasStatusOk();
     }
 
     @Test
     void aToolGivesNoTokenToAPlayer() throws Exception {
-        for (String client : List.of("console", "grafana", "argocd")) {
+        for (String client : List.of("grafana", "argocd")) {
             MockHttpSession session = new MockHttpSession();
             authorize(client, session);
             assertThat(exchange(client, withCode(UUID.randomUUID() + "@load.joutio.test", session)))
@@ -327,27 +327,27 @@ class SocialSignInTests {
         AccountIdentifier account = accounts.enter(new Email(email), null);
         accounts.grantStaff(account);
         MockHttpSession session = new MockHttpSession();
-        authorize("console", session);
-        MvcTestResult tokens = exchange("console", withCode(email, session));
+        authorize("grafana", session);
+        MvcTestResult tokens = exchange("grafana", withCode(email, session));
         accounts.revokeStaff(account);
         assertThat(mvc.get().uri("/api/admin/nothing").header(HttpHeaders.AUTHORIZATION, "Bearer " + read(tokens, "$.access_token")).exchange())
                 .hasStatus(HttpStatus.FORBIDDEN);
-        assertThat(renew("console", read(tokens, "$.refresh_token"))).hasStatus(HttpStatus.BAD_REQUEST);
+        assertThat(renew("grafana", read(tokens, "$.refresh_token"))).hasStatus(HttpStatus.BAD_REQUEST);
     }
 
     @Test
     void aStaffTokenCarriesTheAdminRole() throws Exception {
         accounts.grantStaff(accounts.enter(new Email(email), null));
         MockHttpSession session = new MockHttpSession();
-        authorize("console", session);
-        MvcTestResult tokens = exchange("console", withCode(email, session));
+        authorize("grafana", session);
+        MvcTestResult tokens = exchange("grafana", withCode(email, session));
         String access = read(tokens, "$.access_token");
         String claims = new String(Base64.getUrlDecoder().decode(access.split("\\.")[1]), StandardCharsets.UTF_8);
         List<String> roles = JsonPath.read(claims, "$.roles");
         assertThat(roles).containsExactly("ROLE_USER", "ROLE_ADMIN");
         assertThat(mvc.get().uri("/api/admin/nothing").header(HttpHeaders.AUTHORIZATION, "Bearer " + access).exchange()).hasStatus(HttpStatus.NOT_FOUND);
         assertThat(mvc.get().uri("/connect/logout?id_token_hint={token}&post_logout_redirect_uri={back}", read(tokens, "$.id_token"),
-                "http://localhost:5174").session(session).exchange()).hasRedirectedUrl("http://localhost:5174");
+                "http://localhost:3000").session(session).exchange()).hasRedirectedUrl("http://localhost:3000");
     }
 
     static RSAKey key(String id) {
@@ -415,7 +415,6 @@ class SocialSignInTests {
 
     static String redirectUri(String client) {
         return switch (client) {
-            case "console" -> "http://localhost:5174/callback";
             case "grafana" -> "http://localhost:3000/login/generic_oauth";
             case "argocd" -> "http://localhost:8080/auth/callback";
             default -> "http://localhost:5175/callback";
@@ -451,12 +450,12 @@ class SocialSignInTests {
     MvcTestResult exchange(String client, String code) {
         var request = mvc.post().uri("/oauth2/token").param("grant_type", "authorization_code").param("code", code)
                 .param("redirect_uri", redirectUri(client)).param("code_verifier", "v".repeat(64));
-        return (client.equals("console") ? request.param("client_id", client) : request.header(HttpHeaders.AUTHORIZATION, basic(client))).exchange();
+        return request.header(HttpHeaders.AUTHORIZATION, basic(client)).exchange();
     }
 
     MvcTestResult renew(String client, String refreshToken) {
         var request = mvc.post().uri("/oauth2/token").param("grant_type", "refresh_token").param("refresh_token", refreshToken);
-        return (client.equals("console") ? request.param("client_id", client) : request.header(HttpHeaders.AUTHORIZATION, basic(client))).exchange();
+        return request.header(HttpHeaders.AUTHORIZATION, basic(client)).exchange();
     }
 
     static String basic(String client) {

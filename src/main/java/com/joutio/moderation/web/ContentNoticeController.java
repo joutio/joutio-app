@@ -13,8 +13,6 @@ import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import com.joutio.player.identifier.PlayerIdentifier;
 import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.servlet.http.HttpServletRequest;
@@ -26,10 +24,9 @@ import com.joutio.moderation.valueobject.NoticeDecision;
 import com.joutio.moderation.valueobject.NoticeStatus;
 import com.joutio.moderation.valueobject.NotifierQuality;
 import java.time.Instant;
-import java.util.List;
 import org.jmolecules.ddd.types.Association;
 
-/** La notification d'un contenu illicite, ouverte à tous, et sa file dans la console. */
+/** La notification d'un contenu illicite, ouverte à tous, et la décision du staff. */
 @RestController
 @RequiredArgsConstructor
 class ContentNoticeController {
@@ -45,17 +42,6 @@ class ContentNoticeController {
         boolean trapped = request.website() != null && !request.website().isBlank();
         return new ContentNoticeReceipt(notices.receive(request.name(), request.email(), request.quality(), request.contentUrl(),
                 request.category(), request.description(), request.rightsEvidence(), request.goodFaith(), trapped, address, me));
-    }
-
-    @GetMapping("/api/admin/content-notices")
-    List<ContentNoticeEntry> list(@RequestParam(required = false) NoticeStatus status, @RequestParam(defaultValue = "0") int page,
-                                  @RequestParam(defaultValue = "20") int size) {
-        return notices.search(status, page, size).stream().map(ContentNoticeEntry::of).toList();
-    }
-
-    @GetMapping("/api/admin/content-notices/summary")
-    ContentNoticeSummary summary() {
-        return new ContentNoticeSummary(notices.received());
     }
 
     @PostMapping("/api/admin/content-notices/{id}/decision")
@@ -85,8 +71,6 @@ class ContentNoticeController {
     record DecideContentNoticeRequest(@NotNull NoticeDecision decision, @NotBlank @Size(max = 1000) String reason) {}
 
     record ContentNoticeReceipt(ContentNoticeIdentifier id) {}
-
-    record ContentNoticeSummary(long received) {}
 
     record ContentNoticeEntry(ContentNoticeIdentifier id, NoticeStatus status, String notifierName, String notifierEmail,
                               NotifierQuality notifierQuality, String contentUrl, NoticeCategory category, String description,

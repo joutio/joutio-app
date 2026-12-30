@@ -22,7 +22,6 @@ import com.joutio.media.event.MediaEvent.MediaPurged;
 import com.joutio.media.spi.ImageTrace;
 import com.joutio.media.spi.ImageUsage;
 import com.joutio.media.valueobject.AdminMediaStats;
-import com.joutio.media.valueobject.MediaOrigin;
 import com.joutio.media.valueobject.UploadedMedia;
 import com.joutio.shared.exception.Problem;
 import java.awt.Color;
@@ -116,7 +115,7 @@ class MediaInventoryServiceTests {
     void anUnusedObjectIsPurged() {
         String orphan = object("uploads/orphan.jpg");
         anHourLater();
-        assertThat(inventory.orphans().objects()).extracting(it -> it.key()).containsExactly(orphan);
+        assertThat(inventory.stats().orphanObjectCount()).isEqualTo(1);
         assertThat(inventory.purgeOrphans().deletedObjects()).isEqualTo(1);
         assertThat(holds(s3, orphan)).isFalse();
     }
@@ -126,7 +125,7 @@ class MediaInventoryServiceTests {
         String banner = object("uploads/banner.jpg");
         shown.add(BASE_URL + banner);
         anHourLater();
-        assertThat(inventory.orphans().objects()).isEmpty();
+        assertThat(inventory.stats().orphanObjectCount()).isZero();
         var purge = inventory.purgeOrphans();
         assertThat(purge.deletedObjects()).isZero();
         assertThat(purge.skippedReferenced()).isEqualTo(1);
@@ -137,7 +136,7 @@ class MediaInventoryServiceTests {
     void aFreshObjectIsNeverPurged() {
         String fresh = object("uploads/fresh.jpg");
         at(Duration.ofMinutes(59));
-        assertThat(inventory.orphans().objects()).isEmpty();
+        assertThat(inventory.stats().orphanObjectCount()).isZero();
         assertThat(inventory.purgeOrphans().deletedObjects()).isZero();
         assertThat(holds(s3, fresh)).isTrue();
     }
@@ -151,12 +150,12 @@ class MediaInventoryServiceTests {
     }
 
     @Test
-    void aRowWithoutItsObjectIsListedAndPurged() {
+    void aRowWithoutItsObjectIsCountedAndPurged() {
         UploadedMedia uploaded = upload(account(), 20);
         s3.deleteObject(delete -> delete.bucket(BUCKET).key(key(uploaded)));
-        assertThat(inventory.orphans().assets()).extracting(it -> it.id()).containsExactly(uploaded.id());
+        assertThat(inventory.stats().danglingAssetCount()).isEqualTo(1);
         assertThat(inventory.purgeOrphans().deletedAssets()).isEqualTo(1);
-        assertThat(inventory.orphans().assets()).isEmpty();
+        assertThat(inventory.stats().danglingAssetCount()).isZero();
     }
 
     @Test
@@ -164,7 +163,6 @@ class MediaInventoryServiceTests {
         UploadedMedia abandoned = upload(account(), 30);
         upload(account(), 30);
         at(Duration.ofDays(8));
-        assertThat(inventory.orphans().objects()).extracting(it -> it.key()).containsExactly(key(abandoned));
         assertThat(inventory.stats().orphanObjectCount()).isEqualTo(1);
         var purge = inventory.purgeOrphans();
         assertThat(purge.deletedObjects()).isEqualTo(1);
@@ -177,7 +175,7 @@ class MediaInventoryServiceTests {
     void anUnusedImageIsKeptSevenDays() {
         UploadedMedia recent = upload(account(), 31);
         at(Duration.ofDays(6));
-        assertThat(inventory.orphans().objects()).isEmpty();
+        assertThat(inventory.stats().orphanObjectCount()).isZero();
         assertThat(inventory.purgeOrphans().deletedObjects()).isZero();
         assertThat(holds(s3, key(recent))).isTrue();
     }
@@ -211,7 +209,7 @@ class MediaInventoryServiceTests {
         shown.add(banner.url());
         kept.add(played.url());
         at(Duration.ofDays(400));
-        assertThat(inventory.orphans().objects()).isEmpty();
+        assertThat(inventory.stats().orphanObjectCount()).isZero();
         assertThat(inventory.purgeOrphans().deletedObjects()).isZero();
         assertThat(holds(s3, key(banner))).isTrue();
         assertThat(holds(s3, key(played))).isTrue();
@@ -296,25 +294,13 @@ class MediaInventoryServiceTests {
         shown.add(uploaded.url());
         shown.add(uploaded.url());
 
-        var listed = inventory.objects(null, null, null, 0).objects();
+        var listed = inventory.inventory().objects();
         assertThat(listed).extracting(it -> it.origin()).containsExactlyInAnyOrder("UPLOAD", "SEED", "OTHER");
-        var found = inventory.objects(MediaOrigin.UPLOAD, null, null, 0).objects();
-        assertThat(found).singleElement().satisfies(it -> {
+        assertThat(listed).filteredOn(it -> it.origin().equals("UPLOAD")).singleElement().satisfies(it -> {
             assertThat(it.uploaders()).containsExactly(ada);
             assertThat(it.assetCount()).isEqualTo(1);
             assertThat(it.referenceCount()).isEqualTo(2);
         });
-    }
-
-    @Test
-    void theSearchFiltersThePageAndTheCursorReadsTheNext() {
-        object("uploads/aa.jpg");
-        object("uploads/bb.jpg");
-        object("uploads/cc.jpg");
-        assertThat(inventory.objects(null, "BB", null, 200).objects()).extracting(it -> it.key()).containsExactly("uploads/bb.jpg");
-        var first = inventory.objects(null, null, "", 2);
-        assertThat(first.objects()).hasSize(2);
-        assertThat(inventory.objects(null, null, first.nextCursor(), 2).objects()).extracting(it -> it.key()).containsExactly("uploads/cc.jpg");
     }
 
     @Test

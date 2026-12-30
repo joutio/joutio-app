@@ -6,11 +6,8 @@ import com.joutio.media.event.MediaEvent.MediaObjectDeleted;
 import com.joutio.media.event.MediaEvent.MediaPurged;
 import com.joutio.media.spi.ImageTrace;
 import com.joutio.media.spi.ImageUsage;
-import com.joutio.media.valueobject.AdminMediaAsset;
 import com.joutio.media.valueobject.AdminMediaDeleteResult;
 import com.joutio.media.valueobject.AdminMediaObject;
-import com.joutio.media.valueobject.AdminMediaObjects;
-import com.joutio.media.valueobject.AdminMediaOrphans;
 import com.joutio.media.valueobject.AdminMediaPurge;
 import com.joutio.media.valueobject.AdminMediaStats;
 import com.joutio.media.valueobject.AdminMediaUsage;
@@ -24,10 +21,8 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
@@ -38,7 +33,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.ddd.annotation.Service;
 import org.jmolecules.event.annotation.DomainEventHandler;
-import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
@@ -71,15 +65,6 @@ public class MediaInventoryService {
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
-    /** La recherche filtre la page lue. */
-    public AdminMediaObjects objects(@Nullable MediaOrigin origin, @Nullable String search, @Nullable String cursor, int size) {
-        StoredPage page = storage.list(origin == null ? null : origin.prefix(), cursor == null || cursor.isBlank() ? null : cursor, sized(size));
-        String needle = search == null ? "" : search.strip().toLowerCase(Locale.ROOT);
-        List<StoredObject> found = page.objects().stream().filter(object -> object.key().toLowerCase(Locale.ROOT).contains(needle)).toList();
-        Map<String, List<MediaAsset>> rows = media.stored(keys(found)).stream().collect(Collectors.groupingBy(MediaAsset::getObjectKey));
-        return new AdminMediaObjects(described(found, rows), page.nextCursor());
-    }
-
     /** Tout le stockage, pour l'écran qui cherche, filtre et trie. */
     public MediaInventory inventory() {
         Map<String, List<MediaAsset>> rows = byKey(media.all());
@@ -110,21 +95,6 @@ public class MediaInventoryService {
         var assets = new AdminMediaStats.AssetStats(rows.size(), rows.stream().mapToLong(MediaAsset::getSizeBytes).sum(),
                 rows.stream().map(row -> row.getUploadedBy().getId()).distinct().count());
         return new AdminMediaStats(buckets, assets, orphans.size(), bytes(orphans), dangling(scan, rows).size(), scan.truncated());
-    }
-
-    /** Les objets orphelins, et les lignes dont l'objet n'existe plus. */
-    public AdminMediaOrphans orphans() {
-        List<MediaAsset> rows = media.all();
-        Scan scan = scan();
-        Map<String, List<MediaAsset>> recorded = byKey(rows);
-        List<AdminMediaObject> objects = Stream.concat(unused(unrecorded(scan, rows)).stream(), abandoned(scan, rows).stream())
-                .map(object -> described(object, recorded.getOrDefault(object.key(), List.of()), 0))
-                .toList();
-        List<AdminMediaAsset> assets = dangling(scan, rows).stream()
-                .map(row -> new AdminMediaAsset(row.getId(), row.getObjectKey(), row.getUrl(), row.getUploadedBy().getId(), row.getSizeBytes(),
-                        row.getCreatedAt()))
-                .toList();
-        return new AdminMediaOrphans(objects, assets);
     }
 
     /** Par joueur, les plus gros d'abord. */
@@ -293,10 +263,6 @@ public class MediaInventoryService {
         List<AccountIdentifier> uploaders = rows.stream().map(row -> row.getUploadedBy().getId()).distinct().toList();
         return new AdminMediaObject(object.key(), MediaOrigin.labelOf(object.key()), storage.urlOf(object.key()), object.sizeBytes(),
                 object.lastModified(), rows.size(), uploaders, references);
-    }
-
-    private static Collection<String> keys(List<StoredObject> objects) {
-        return objects.stream().map(StoredObject::key).toList();
     }
 
     private static long bytes(List<StoredObject> objects) {

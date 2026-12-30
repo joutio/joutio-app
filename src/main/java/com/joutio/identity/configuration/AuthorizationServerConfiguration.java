@@ -37,7 +37,7 @@ import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.util.matcher.AnyRequestMatcher;
 import org.springframework.security.web.util.matcher.MediaTypeRequestMatcher;
 
-/** Joutio est son propre serveur d'identité : les apps, la console, Grafana et ArgoCD obtiennent leurs jetons ici. */
+/** Joutio est son propre serveur d'identité : les apps, Grafana et ArgoCD obtiennent leurs jetons ici. */
 @Configuration
 class AuthorizationServerConfiguration {
 

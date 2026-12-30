@@ -20,10 +20,6 @@ public interface ContentNotices extends Repository<ContentNotice, ContentNoticeI
 
     Optional<ContentNotice> findById(ContentNoticeIdentifier id);
 
-    List<ContentNotice> findAllBy(Pageable page);
-
-    List<ContentNotice> findByStatus(NoticeStatus status, Pageable page);
-
     Page<ContentNotice> findByStatusIn(Collection<NoticeStatus> statuses, Pageable page);
 
     Page<ContentNotice> findByStatusInAndTopic(Collection<NoticeStatus> statuses, Association<Topic, TopicIdentifier> topic, Pageable page);

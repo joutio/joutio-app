@@ -31,8 +31,6 @@ import com.joutio.moderation.valueobject.PlayedQuestion;
 import com.joutio.moderation.valueobject.QuestionReportReasons;
 import com.joutio.moderation.valueobject.ReportComment;
 import com.joutio.moderation.valueobject.ReportOutcome;
-import com.joutio.moderation.valueobject.ReportQueue;
-import com.joutio.moderation.valueobject.ReportSort;
 import com.joutio.moderation.valueobject.ReportStatus;
 import com.joutio.shared.valueobject.Language;
 import com.joutio.topic.aggregate.Question;
@@ -44,20 +42,12 @@ import com.joutio.topic.service.QuestionService;
 import com.joutio.topic.service.TopicService;
 import com.joutio.topic.valueobject.Choice;
 import com.joutio.topic.valueobject.Wording;
-import jakarta.persistence.criteria.Predicate;
-import jakarta.persistence.criteria.Root;
-import jakarta.persistence.criteria.Subquery;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.Map;
-import java.util.Set;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.hibernate.Hibernate;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
-import org.springframework.data.jpa.domain.Specification;
 
 @Service
 @Transactional
@@ -110,14 +100,6 @@ public class QuestionReportService {
         return reportedQuestions.findByReport(report).map(QuestionReportService::initialized);
     }
 
-    /** Les signalements de ces questions, par question. */
-    @Transactional(readOnly = true)
-    public Map<QuestionIdentifier, ReportedQuestion> byQuestion(Collection<QuestionIdentifier> ids) {
-        return reportedQuestions.findByQuestionIn(ids.stream().map(Association::<Question, QuestionIdentifier>forId).toList()).stream()
-                .map(QuestionReportService::initialized)
-                .collect(Collectors.toMap(it -> it.getQuestion().getId(), Function.identity()));
-    }
-
     /** La file d'un sujet : ses questions qui ont un signalement ouvert, la plus récemment signalée d'abord. */
     @Transactional(readOnly = true)
     public List<ReportedQuestion> open(TopicIdentifier topic) {
@@ -141,60 +123,6 @@ public class QuestionReportService {
     public Map<TopicIdentifier, Long> openCounts() {
         return reportedQuestions.countByTopic(ReportStatus.OPEN).stream()
                 .collect(Collectors.toMap(it -> it.getTopic().getId(), TopicCount::getQuestions));
-    }
-
-    /** Toutes les questions déjà signalées. */
-    @Transactional(readOnly = true)
-    public Set<QuestionIdentifier> reported() {
-        return reportedQuestions.findAllReported().stream().map(it -> it.getQuestion().getId()).collect(Collectors.toSet());
-    }
-
-    /** La file de la console ; {@code among}, quand il est donné, restreint aux questions de ces identifiants. */
-    @Transactional(readOnly = true)
-    public Page<ReportedQuestion> queue(ReportQueue queue, ReportSort sort, @Nullable TopicIdentifier topic,
-                                        @Nullable Collection<QuestionIdentifier> among, Pageable page) {
-        Specification<ReportedQuestion> wanted = (root, query, criteria) -> {
-            Subquery<Long> open = query.subquery(Long.class);
-            Root<ReportedQuestion> counted = open.correlate(root);
-            var opened = counted.join("reports");
-            open.select(criteria.count(opened)).where(criteria.equal(opened.get("status"), ReportStatus.OPEN));
-
-            if (query.getResultType() == ReportedQuestion.class) {
-                if (sort == ReportSort.MOST_REPORTS) {
-                    query.orderBy(criteria.desc(open));
-                } else {
-                    Subquery<Instant> last = query.subquery(Instant.class);
-                    Root<ReportedQuestion> dated = last.correlate(root);
-                    var reports = dated.join("reports");
-                    last.select(criteria.greatest(reports.<Instant>get("reportedAt")));
-                    query.orderBy(criteria.desc(last));
-                }
-            }
-            Predicate predicate = queue == ReportQueue.OPEN
-                    ? criteria.greaterThan(open, 0L)
-                    : criteria.isNotEmpty(root.get("reports"));
-            if (topic != null) {
-                predicate = criteria.and(predicate, criteria.equal(root.get("topic"), Association.forId(topic)));
-            }
-            if (among != null) {
-                predicate = criteria.and(predicate, among.isEmpty()
-                        ? criteria.disjunction()
-                        : root.get("question").in(among.stream().map(Association::<Question, QuestionIdentifier>forId).toList()));
-            }
-            return predicate;
-        };
-        return reportedQuestions.findAll(wanted, page).map(QuestionReportService::initialized);
-    }
-
-    @Transactional(readOnly = true)
-    public long openReports() {
-        return reportedQuestions.countReports(ReportStatus.OPEN);
-    }
-
-    /** Les questions qui ont un signalement ouvert. */
-    @Transactional(readOnly = true)
-    public long openQuestions() {
-        return reportedQuestions.countQuestions(ReportStatus.OPEN);
     }
 
     /** Ses signalements sont effacés, et ceux des questions qu'il avait écrites. */

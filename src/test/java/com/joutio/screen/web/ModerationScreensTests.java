@@ -154,7 +154,7 @@ class ModerationScreensTests {
                 .hasStatus(HttpStatus.NO_CONTENT);
 
         MvcTestResult screen = call(ada, HttpMethod.GET, "/api/screens/workshop/{t}/questions/{q}/reports", null, topic, question);
-        String closed = read(admin(HttpMethod.GET, "/api/admin/questions/{q}", null, question), "$.reports[0].report.report.reportId");
+        String closed = read(admin(HttpMethod.GET, "/api/admin/screens/questions/{q}", null, question), "$.reports[0].reportId");
         assertThat(read(call(ada, HttpMethod.GET, "/api/screens/workshop/reports/{r}", null, closed), "$.highlight")).isEqualTo(closed);
         assertThat(read(screen, "$.open.length()")).isEqualTo("0");
         assertThat(read(screen, "$.history.lastOutcome")).isEqualTo("DISMISSED");
@@ -205,39 +205,7 @@ class ModerationScreensTests {
     }
 
     @Test
-    void theStaffReadsTheReporterInTheConsole() throws Exception {
-        report();
-
-        MvcTestResult dossier = admin(HttpMethod.GET, "/api/admin/questions/{q}", null, question);
-        assertThat(dossier).hasStatusOk();
-        assertThat(read(dossier, "$.reports[0].report.reporterId")).isEqualTo(bob.toString());
-        assertThat(read(dossier, "$.reports[0].reporter.playerId")).isEqualTo(bob.toString());
-        assertThat(read(dossier, "$.reports[0].report.report.snapshot.contents.fr.text")).isEqualTo("Capitale ?");
-        assertThat(read(dossier, "$.question.question.totalReportCount")).isEqualTo("1");
-        MvcTestResult queue = admin(HttpMethod.GET, "/api/admin/question-reports?topicId={t}&sort=MOST_REPORTS", null, topic);
-        assertThat(read(queue, "$.content[0].question.questionId")).isEqualTo(question);
-        assertThat(read(admin(HttpMethod.GET, "/api/admin/question-reports?topicId={t}", null, topic), "$.totalElements")).isEqualTo("1");
-        assertThat(read(admin(HttpMethod.GET, "/api/admin/question-reports?topicId={t}&suspendedOnly=true", null, topic), "$.totalElements"))
-                .isEqualTo("0");
-        assertThat(read(admin(HttpMethod.GET, "/api/admin/questions?topicId={t}&reportedOnly=true", null, topic), "$.totalElements"))
-                .isEqualTo("1");
-        assertThat(admin(HttpMethod.GET, "/api/admin/question-reports/stats", null)).hasStatusOk();
-        assertThat(call(bob, HttpMethod.GET, "/api/admin/question-reports", null)).hasStatus(HttpStatus.FORBIDDEN);
-    }
-
-    @Test
-    void theStaffResolvesAReportedPlayer() throws Exception {
-        assertThat(call(bob, HttpMethod.POST, "/api/players/{p}/reports",
-                "{\"reasons\":[\"SPAM\"],\"comment\":null,\"gameId\":\"" + game + "\"}", ada)).hasStatus(HttpStatus.NO_CONTENT);
-        await().untilAsserted(() -> assertThat(accounts.find(new AccountIdentifier(ada)).orElseThrow().getOpenReports()).isOne());
-
-        MvcTestResult queue = admin(HttpMethod.GET, "/api/admin/user-reports", null);
-        assertThat(queue).hasStatusOk();
-        assertThat(read(queue, "$.content[0].account.userId")).isEqualTo(ada.toString());
-        assertThat(read(queue, "$.content[0].account.openReports")).isEqualTo("1");
-        assertThat(read(queue, "$.content[0].player.playerId")).isEqualTo(ada.toString());
-        assertThat(admin(HttpMethod.GET, "/api/admin/user-reports/stats", null)).hasStatusOk();
-        assertThat(call(bob, HttpMethod.GET, "/api/admin/user-reports", null)).hasStatus(HttpStatus.FORBIDDEN);
+    void anUnknownReportCannotBeResolved() {
         assertThat(admin(HttpMethod.PUT, "/api/admin/user-report-threads/{t}/reports/{r}/resolution", "{\"resolution\":\"RESOLVED\"}",
                 UUID.randomUUID(), UUID.randomUUID())).hasStatus(HttpStatus.NOT_FOUND);
     }
@@ -432,9 +400,9 @@ class ModerationScreensTests {
         assertThat(admin(HttpMethod.POST, "/api/admin/content-notices/{id}/decision",
                 "{\"decision\":\"REJECTED\",\"reason\":\"Non\"}", id)).hasStatusOk().bodyJson().extractingPath("$.status")
                 .isEqualTo("REJECTED");
-        assertThat(admin(HttpMethod.GET, "/api/admin/content-notices?status=REJECTED", null)).hasStatusOk();
-        assertThat(admin(HttpMethod.GET, "/api/admin/content-notices/summary", null)).hasStatusOk();
-        assertThat(call(bob, HttpMethod.GET, "/api/admin/content-notices", null)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(admin(HttpMethod.GET, "/api/admin/screens/content-notices?decided=true", null)).hasStatusOk()
+                .bodyJson().extractingPath("$.notices.content[*].noticeId").asArray().contains(id);
+        assertThat(call(bob, HttpMethod.GET, "/api/admin/screens/content-notices", null)).hasStatus(HttpStatus.FORBIDDEN);
     }
 
     private List<String> staffPlayers(String query) throws UnsupportedEncodingException {

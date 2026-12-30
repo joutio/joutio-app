@@ -3,7 +3,6 @@ package com.joutio.topic.web;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.topic.identifier.QuestionIdentifier;
 import com.joutio.topic.service.QuestionService;
-import com.joutio.topic.service.TopicService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
@@ -17,7 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** La suspension à la main d'une question, depuis la console. */
+/** La suspension à la main d'une question, par le staff. */
 @RestController
 @RequestMapping("/api/admin/questions")
 @RequiredArgsConstructor

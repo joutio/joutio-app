@@ -1,9 +1,7 @@
 package com.joutio.topic.service;
 
-import com.joutio.identity.aggregate.Account;
 import com.joutio.identity.event.AccountEvent.AccountDeleted;
 import com.joutio.media.service.MediaService;
-import com.joutio.player.aggregate.Player;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.shared.exception.Problem;
 import com.joutio.shared.valueobject.Language;
@@ -200,11 +198,6 @@ public class TopicService {
     @Transactional(readOnly = true)
     public Page<Topic> memberships(PlayerIdentifier me, Pageable page) {
         return topics.memberships(Association.forId(me), page);
-    }
-
-    @Transactional(readOnly = true)
-    public List<Topic> all() {
-        return topics.findAllByOrderByCreatedAt();
     }
 
     /** Le sujet publié qui porte ce nom dans une langue, sans accents ni casse. */

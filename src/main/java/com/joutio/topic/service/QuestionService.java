@@ -6,7 +6,6 @@ import com.joutio.topic.event.QuestionReportedTooOften;
 import com.joutio.topic.event.QuestionReportsCounted;
 import java.util.Optional;
 import java.util.function.Function;
-import org.springframework.data.jpa.domain.Specification;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import com.joutio.shared.exception.Problem;
 import com.joutio.shared.valueobject.Language;
@@ -200,15 +199,6 @@ public class QuestionService {
         return questions.countByTopicInAndStatus(topics.stream().map(Association::<Topic, TopicIdentifier>forId).toList(), QuestionStatus.PENDING);
     }
 
-    /** Les questions de ces identifiants seulement, pour la console. */
-    @Transactional(readOnly = true)
-    public Page<Question> catalogue(QuestionFilter filter, Collection<QuestionIdentifier> among, Pageable page) {
-        Specification<Question> wanted = (question, query, criteria) -> among.isEmpty()
-                ? criteria.disjunction()
-                : question.get("id").in(among);
-        return loaded(questions.findAll(filter.specification().and(wanted), page));
-    }
-
     @ApplicationModuleListener
     void on(QuestionReportsCounted event) {
         questions.findById(event.question()).ifPresent(it -> questions.save(it.countReports(event.open(), event.revision())));
@@ -218,12 +208,6 @@ public class QuestionService {
     void on(QuestionReportedTooOften event) {
         questions.findById(event.question()).ifPresent(it ->
                 questions.save(it.suspendReported(new PlayerIdentifier(AccountIdentifier.SYSTEM.id()), event.note(), event.reportedAt(), clock.instant())));
-    }
-
-    /** Toutes les questions, pour la console. */
-    @Transactional(readOnly = true)
-    public Page<Question> catalogue(QuestionFilter filter, Pageable page) {
-        return loaded(questions.findAll(filter.specification(), page));
     }
 
     /**
@@ -298,12 +282,6 @@ public class QuestionService {
     @Transactional(readOnly = true)
     public long approvedCount(TopicIdentifier topic) {
         return questions.countByTopicAndStatusIn(Association.forId(topic), EnumSet.of(QuestionStatus.APPROVED));
-    }
-
-    /** Les questions approuvées de ces sujets, comptées en une lecture ; un sujet qui n'en a pas est absent. */
-    @Transactional(readOnly = true)
-    public Map<TopicIdentifier, Long> approvedCounts(Collection<TopicIdentifier> topics) {
-        return counts(topics, QuestionStatus.APPROVED);
     }
 
     /** Les questions de ces sujets qui attendent une validation, comptées en une lecture ; un sujet qui n'en a pas est absent. */

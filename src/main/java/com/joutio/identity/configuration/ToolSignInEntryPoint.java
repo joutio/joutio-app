@@ -13,7 +13,7 @@ import org.springframework.security.web.authentication.LoginUrlAuthenticationEnt
 class ToolSignInEntryPoint implements AuthenticationEntryPoint {
 
     /** Les outils n'ont pas le parcours du joueur, ni date de naissance ni conditions : ils ne donnent de jeton qu'au staff. */
-    static final Set<String> TOOLS = Set.of("console", "grafana", "argocd");
+    static final Set<String> TOOLS = Set.of("grafana", "argocd");
 
     private final AuthenticationEntryPoint tools = new LoginUrlAuthenticationEntryPoint("/sign-in");
     private final AuthenticationEntryPoint players;

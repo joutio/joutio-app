@@ -12,8 +12,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.StreamSupport;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -26,8 +25,8 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 /**
- * Chaque route et chaque record déjà réécrits sont identiques à ceux que les apps et la console lisent. Les contrats de référence,
- * dans {@code contract/}, sont ceux du dernier BFF ; les contrats produits sont écrits dans {@code target/}, sous le même nom.
+ * Chaque route et chaque record déjà réécrits sont identiques à ceux que les apps lisent. Le contrat de référence est
+ * dans {@code contract/} ; le contrat produit est écrit dans {@code target/}, sous le même nom.
  */
 @Import({TestcontainersConfiguration.class, OpenApiContract.class})
 @SpringBootTest(properties = {"springdoc.api-docs.version=openapi_3_0", "springdoc.default-produces-media-type=application/json"})
@@ -37,15 +36,14 @@ class ContractTests {
     @Autowired MockMvcTester mvc;
     @Autowired JsonMapper json;
 
-    @ParameterizedTest
-    @ValueSource(strings = {"openapi", "openapi-admin"})
-    void everyRouteAndRecordKeepsTheContractReadByTheApps(String contract) throws Exception {
-        MvcTestResult answer = mvc.get().uri("/v3/api-docs/" + contract).exchange();
+    @Test
+    void everyRouteAndRecordKeepsTheContractReadByTheApps() throws Exception {
+        MvcTestResult answer = mvc.get().uri("/v3/api-docs/openapi").exchange();
         assertThat(answer).hasStatusOk();
         String body = answer.getResponse().getContentAsString();
-        Files.writeString(Path.of("target", contract + ".json"), body);
+        Files.writeString(Path.of("target", "openapi.json"), body);
         JsonNode written = json.readTree(body);
-        JsonNode read = json.readTree(new ClassPathResource("contract/" + contract + ".json").getInputStream());
+        JsonNode read = json.readTree(new ClassPathResource("contract/openapi.json").getInputStream());
 
         assertThat(operations(written)).isEqualTo(operations(read));
         for (String name : names(written)) {

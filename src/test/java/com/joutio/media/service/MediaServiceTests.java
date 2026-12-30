@@ -153,14 +153,6 @@ class MediaServiceTests {
     }
 
     @Test
-    void anUnknownRowCannotBeDeleted() {
-        UploadedMedia uploaded = upload(ada, Images.png(14, 14, Color.RED));
-        media.delete(uploaded.id());
-        assertThat(rows(ada)).isZero();
-        assertThatThrownBy(() -> media.delete(uploaded.id())).hasMessageContaining("urn:joutio:bff:media:notFound");
-    }
-
-    @Test
     void aSharedImageSurvivesTheAccount(Scenario scenario) {
         UploadedMedia shared = upload(ada, Images.png(15, 15, Color.RED));
         upload(bob, Images.png(15, 15, Color.RED));

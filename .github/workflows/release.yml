@@ -14,9 +14,9 @@ jobs:
       java-version: "25"
       github-username: ${{ vars.JOUTIO_GITHUB_USERNAME }}
       service-name: app
-      # Contrats lus par @joutio/client (openapi.json) et par joutio-web-console (openapi-admin.json).
+      # Contrat lu par @joutio/client.
       release-assets-command: mvn -B test -Dtest=ContractTests
-      release-assets: target/openapi.json target/openapi-admin.json
+      release-assets: target/openapi.json
     secrets:
       GITHUB_PASSWORD: ${{ secrets.JOUTIO_GITHUB_TOKEN }}
 

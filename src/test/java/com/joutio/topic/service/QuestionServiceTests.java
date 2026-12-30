@@ -17,8 +17,6 @@ import com.joutio.topic.valueobject.Choice;
 import com.joutio.topic.valueobject.QuestionFilter;
 import com.joutio.topic.valueobject.QuestionStatus;
 import com.joutio.topic.valueobject.TeamRole;
-import com.joutio.topic.valueobject.TopicCategory;
-import com.joutio.topic.valueobject.TopicName;
 import com.joutio.topic.valueobject.TopicStatus;
 import com.joutio.topic.valueobject.Wording;
 import com.joutio.shared.valueobject.Language;
@@ -33,6 +31,7 @@ import com.joutio.topic.valueobject.Difficulty;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -44,6 +43,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
+import org.jmolecules.ddd.types.Association;
 import org.junit.jupiter.api.RepeatedTest;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -99,8 +99,7 @@ class QuestionServiceTests {
     }
 
     List<QuestionIdentifier> questionsOf(TopicIdentifier id) {
-        return service.catalogue(new QuestionFilter(id, null, null, null, null, null, null, null), PageRequest.of(0, 50, Sort.by("createdAt")))
-                .map(Question::getId).toList();
+        return questions.findByTopic(Association.forId(id)).stream().sorted(Comparator.comparing(Question::getCreatedAt)).map(Question::getId).toList();
     }
 
     Topic reload(TopicIdentifier id) {
@@ -218,23 +217,21 @@ class QuestionServiceTests {
         service.approve(zebre, ada);
         service.reword(zebre, ada, Language.EN, new Wording("The zebra of Africa?", "a", "b", "c", "d", null));
         service.archive(gone, ada, null);
-        QuestionFilter all = new QuestionFilter(id, null, null, null, null, null, null, null);
+        QuestionFilter all = new QuestionFilter(id, null, null, null, null, null);
 
         assertThat(list(ada, all, "createdAt", Sort.Direction.DESC)).containsExactly(gone, abeille, zebre);
         assertThat(list(ada, all, "createdAt", Sort.Direction.ASC)).containsExactly(zebre, abeille, gone);
         assertThat(list(ada, all, "textFr", Sort.Direction.ASC)).containsExactly(abeille, zebre, gone);
         assertThat(list(ada, all, "openReports", Sort.Direction.DESC)).containsExactlyInAnyOrder(abeille, gone, zebre);
         assertThat(list(bob, all, "createdAt", Sort.Direction.DESC)).containsExactly(abeille);
-        assertThat(list(ada, new QuestionFilter(id, null, "AFRIQUE zebre", null, null, null, null, null), "createdAt", Sort.Direction.DESC))
+        assertThat(list(ada, new QuestionFilter(id, null, "AFRIQUE zebre", null, null, null), "createdAt", Sort.Direction.DESC))
                 .containsExactly(zebre);
-        assertThat(list(ada, new QuestionFilter(id, null, "100%", null, null, null, null, null), "createdAt", Sort.Direction.DESC)).containsExactly(abeille);
-        assertThat(list(ada, new QuestionFilter(id, null, "1_0", null, null, null, null, null), "createdAt", Sort.Direction.DESC)).containsExactly(abeille);
-        assertThat(list(ada, new QuestionFilter(id, null, null, QuestionStatus.ARCHIVED, null, null, null, null), "createdAt", Sort.Direction.DESC))
+        assertThat(list(ada, new QuestionFilter(id, null, "100%", null, null, null), "createdAt", Sort.Direction.DESC)).containsExactly(abeille);
+        assertThat(list(ada, new QuestionFilter(id, null, "1_0", null, null, null), "createdAt", Sort.Direction.DESC)).containsExactly(abeille);
+        assertThat(list(ada, new QuestionFilter(id, null, null, QuestionStatus.ARCHIVED, null, null), "createdAt", Sort.Direction.DESC))
                 .containsExactly(gone);
-        assertThat(list(ada, new QuestionFilter(id, null, null, null, true, null, null, null), "createdAt", Sort.Direction.DESC)).containsExactly(zebre);
-        assertThat(list(ada, new QuestionFilter(id, null, null, null, false, null, null, null), "createdAt", Sort.Direction.DESC)).containsExactly(gone, abeille);
-        assertThat(list(ada, new QuestionFilter(id, null, null, null, null, true, null, null), "createdAt", Sort.Direction.DESC)).isEmpty();
-        assertThat(list(ada, new QuestionFilter(id, null, null, null, null, null, Difficulty.EASY, null), "createdAt", Sort.Direction.DESC)).isEmpty();
+        assertThat(list(ada, new QuestionFilter(id, null, null, null, true, null), "createdAt", Sort.Direction.DESC)).containsExactly(zebre);
+        assertThat(list(ada, new QuestionFilter(id, null, null, null, false, null), "createdAt", Sort.Direction.DESC)).containsExactly(gone, abeille);
         assertThat(questionsOf(id)).containsExactly(zebre, abeille, gone);
     }
 

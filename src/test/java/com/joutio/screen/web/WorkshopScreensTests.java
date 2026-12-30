@@ -208,9 +208,6 @@ class WorkshopScreensTests {
         assertThat(read(list, "$.questions.count")).isEqualTo("1");
 
         accounts.grantStaff(new AccountIdentifier(ada));
-        MvcTestResult catalogue = admin(ada, HttpMethod.GET, "/api/admin/questions?topicId=" + topic, null);
-        assertThat(catalogue).hasStatusOk().bodyJson().extractingPath("$.content[0].topicName").isEqualTo("Questions");
-        assertThat(read(catalogue, "$.content[0].question.contents.en.text")).isEqualTo("Capital ?");
         assertThat(admin(ada, HttpMethod.PUT, "/api/admin/questions/" + question + "/suspension", "{\"note\":\"Vérifier\"}"))
                 .hasStatus(HttpStatus.NO_CONTENT);
         done(ada, HttpMethod.PUT, "/api/questions/{id}/reinstatement", "{\"note\":null}", question);
@@ -251,16 +248,17 @@ class WorkshopScreensTests {
     }
 
     @Test
-    void theConsoleListsTheTopicsAndClosesThem() throws Exception {
-        String topic = named(ada, "Console");
+    void theStaffClosesATopicAndReopensIt() throws Exception {
+        String topic = named(ada, "Fermeture");
         accounts.grantStaff(new AccountIdentifier(bob));
         var staff = jwt().jwt(it -> it.subject(bob.toString())).authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
         assertThat(mvc.put().uri("/api/admin/topics/{id}/closure", topic).with(staff).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"reason\":\"Illicite\"}")).hasStatus(HttpStatus.NO_CONTENT);
         assertThat(mvc.put().uri("/api/admin/topics/{id}/official", topic).with(staff)).hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(mvc.get().uri("/api/admin/topics").with(staff)).hasStatusOk().bodyJson()
-                .extractingPath("$[?(@.topicId == '" + topic + "')].closed").asArray().containsExactly(true);
+        var closed = mvc.get().uri("/api/admin/screens/topics?scope=ALL&closed=true&q=Fermeture");
+        assertThat(closed.with(staff)).hasStatusOk().bodyJson().asString().contains(topic);
         assertThat(mvc.delete().uri("/api/admin/topics/{id}/closure", topic).with(staff)).hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(call(ada, HttpMethod.GET, "/api/admin/topics", null)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(closed.with(staff)).hasStatusOk().bodyJson().asString().doesNotContain(topic);
+        assertThat(call(ada, HttpMethod.DELETE, "/api/admin/topics/{id}/closure", null, topic)).hasStatus(HttpStatus.FORBIDDEN);
     }
 }

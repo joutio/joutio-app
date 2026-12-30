@@ -123,17 +123,13 @@ class MediaControllerTests {
     }
 
     @Test
-    void theStaffReadsAndDeletes() {
+    void theStaffPurgesAndDeletes() {
         upload(Images.png(9, 9, Color.BLUE), "true");
         accounts.grantStaff(new AccountIdentifier(ada));
         var staff = jwt().jwt(it -> it.subject(ada.toString())).authorities(new SimpleGrantedAuthority("ROLE_ADMIN"));
-        assertThat(mvc.get().uri("/api/admin/media/objects?origin=upload").with(staff).exchange()).hasStatusOk()
-                .bodyJson().extractingPath("$.objects[0].uploaders[0]").isEqualTo(ada.toString());
-        assertThat(mvc.get().uri("/api/admin/media/orphans").with(staff).exchange()).hasStatusOk();
-        assertThat(mvc.get().uri("/api/admin/media/usage").with(staff).exchange()).hasStatusOk();
+        assertThat(mvc.get().uri("/api/admin/media/stats").with(staff).exchange()).hasStatusOk()
+                .bodyJson().extractingPath("$.assets.count").isEqualTo(1);
         assertThat(mvc.post().uri("/api/admin/media/purge-orphans").with(staff).exchange()).hasStatusOk();
-        assertThat(mvc.delete().uri("/api/admin/media/assets/{id}", UUID.randomUUID()).with(staff).exchange())
-                .hasStatus(HttpStatus.NOT_FOUND).bodyJson().extractingPath("$.type").isEqualTo("urn:joutio:bff:media:notFound");
         assertThat(mvc.delete().uri("/api/admin/media/objects?key=uploads/none.jpg").with(staff).exchange())
                 .hasStatus(HttpStatus.NOT_FOUND);
     }

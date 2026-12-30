@@ -26,7 +26,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * La page de connexion des outils d'exploitation (console, Grafana, ArgoCD) : un code par e-mail ou Google, sans les actions
+ * La page de connexion des outils d'exploitation (Grafana, ArgoCD) : un code par e-mail ou Google, sans les actions
  * d'un joueur, puis la demande d'autorisation de l'outil reprend.
  */
 @RestController

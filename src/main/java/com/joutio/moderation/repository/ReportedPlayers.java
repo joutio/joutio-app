@@ -34,9 +34,6 @@ public interface ReportedPlayers extends Repository<ReportedPlayer, ReportedPlay
     @Query("select p from ReportedPlayer p join p.reports r where r.id = :report")
     Optional<ReportedPlayer> findByReport(PlayerReportIdentifier report);
 
-    @Query("select count(r) from ReportedPlayer p join p.reports r where r.status = :status")
-    long countReports(ReportStatus status);
-
     @Query("select count(distinct p.id) from ReportedPlayer p join p.reports r where r.status = :status")
     long countPlayers(ReportStatus status);
 

@@ -6,7 +6,7 @@ import java.util.Map;
 import org.jmolecules.ddd.types.ValueObject;
 import org.jspecify.annotations.Nullable;
 
-/** Une question dans une langue, telle que l'atelier et la console la lisent. */
+/** Une question dans une langue, telle que l'atelier la lit. */
 public record QuestionContent(Language language, String text, Map<Choice, String> answers, @Nullable String imageAlt) implements ValueObject {
 
     public static Map<Language, QuestionContent> of(Map<Language, Wording> wordings) {

@@ -42,15 +42,6 @@ class OpenApiContract {
                 .addOpenApiCustomizer(openApi -> describe(openApi, context, PUSHED)).build();
     }
 
-    /** Ce que lit la console, à qui rien n'est poussé : l'administration, et les routes de l'atelier dont elle se sert aussi, sans les écrans des apps. */
-    @Bean
-    GroupedOpenApi consoleApi(ApplicationContext context) {
-        return GroupedOpenApi.builder().group("openapi-admin")
-                .pathsToExclude("/api/admin/screens/**")
-                .pathsToMatch("/api/admin/**", "/api/media", "/api/questions/**", "/api/topics/{topicId}/questions")
-                .addOpenApiCustomizer(openApi -> describe(openApi, context, List.of())).build();
-    }
-
     @Bean
     ModelResolver nestedNames() {
         return new ModelResolver(Json.mapper(), new SchemaNames());

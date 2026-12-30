@@ -129,11 +129,6 @@ public class PlayerReportService {
         return reportedPlayers.countPlayers(ReportStatus.OPEN);
     }
 
-    @Transactional(readOnly = true)
-    public long openReports() {
-        return reportedPlayers.countReports(ReportStatus.OPEN);
-    }
-
     /** Ses signalements sont effacés, et ceux qui le visent. */
     @ApplicationModuleListener
     void on(AccountDeleted event) {

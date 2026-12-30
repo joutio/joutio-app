@@ -68,13 +68,6 @@ class AdminAccountController {
         accounts.revokePremium(userId, note(request.note()), me);
     }
 
-    /** Pour la console seulement, sans note. */
-    @DeleteMapping("/premium")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    void revokePremium(@RequestAttribute("me") AccountIdentifier me, @PathVariable AccountIdentifier userId) {
-        accounts.revokePremium(userId, null, me);
-    }
-
     private static @Nullable ModerationNote note(@Nullable String note) {
         return note == null || note.isBlank() ? null : new ModerationNote(note);
     }
