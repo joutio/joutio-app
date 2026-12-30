@@ -68,6 +68,19 @@ public interface Topics extends Repository<Topic, TopicIdentifier>, AssociationR
 
     long countByCreatorAndStatusAndOfficialFalse(Association<Player, PlayerIdentifier> creator, TopicStatus status);
 
+    /** Un sujet et l'une de ses images. */
+    interface Illustrated {
+        String getUrl();
+
+        TopicIdentifier getTopic();
+    }
+
+    @Query("select t.bannerUrl as url, t.id as topic from Topic t where t.bannerUrl in :urls")
+    List<Illustrated> withBannerAmong(Collection<String> urls);
+
+    @Query("select t.pictogramUrl as url, t.id as topic from Topic t where t.pictogramUrl in :urls")
+    List<Illustrated> withPictogramAmong(Collection<String> urls);
+
     @Query("select t.bannerUrl from Topic t where t.bannerUrl in :urls")
     List<String> bannersAmong(Collection<String> urls);
 

@@ -16,6 +16,7 @@ import com.joutio.media.valueobject.RightsDeclaration;
 import com.joutio.media.valueobject.UploadedMedia;
 import com.joutio.shared.exception.Problem;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -49,7 +50,7 @@ public class MediaService {
     private final List<ImageUsage> usages;
 
     /**
-     * La même image du même joueur rend la ligne existante. L'objet est écrit dans le stockage avant la ligne, hors transaction :
+     * La même image du même joueur rend la ligne existante, et repousse sa purge. L'objet est écrit dans le stockage avant la ligne, hors transaction :
      * un échec entre les deux laisse un objet orphelin, que l'inventaire purge.
      */
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
@@ -73,7 +74,7 @@ public class MediaService {
         Association<Account, AccountIdentifier> owner = Association.forId(uploader);
         var existing = assets.findByUploadedByAndSha256(owner, image.sha256());
         if (existing.isPresent()) {
-            return uploaded(existing.get());
+            return uploaded(assets.save(existing.get().uploadedAgain(clock.instant())));
         }
         admit(assets.findByUploadedBy(owner), image.content().length);
         RightsDeclaration declaration = rightsDeclared ? new RightsDeclaration(clock.instant(), termsVersion, sourceNote) : null;
@@ -107,6 +108,12 @@ public class MediaService {
 
     void discard(Collection<MediaAsset> discarded) {
         discarded.forEach(assets::delete);
+    }
+
+    /** Efface les lignes de cet objet ; vrai si plus aucune ne le désigne. Un renvoi fait entre-temps garde la sienne. */
+    boolean forget(String key, Instant limit) {
+        assets.deleteLastUploadedBefore(key, limit);
+        return assets.findByObjectKey(key).isEmpty();
     }
 
     @Transactional(readOnly = true)

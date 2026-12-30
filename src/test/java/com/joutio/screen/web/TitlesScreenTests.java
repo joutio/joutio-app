@@ -51,4 +51,26 @@ class TitlesScreenTests extends PlayersScreenTestSupport {
         assertThat(screen.path("titles").path("content").path(1).path("title").isNull()).isTrue();
         assertThat(screen(player(), "titles").path("equipped").isNull()).isTrue();
     }
+
+    @Test
+    void theSearchReadsTheTitleAndTheTopicWithoutAccentsAndCountsWhatItFinds() throws Exception {
+        PlayerIdentifier ada = player();
+        TopicIdentifier rome = topic("Rome");
+        UUID romeProgress = topicGames(ada, rome, 1, 600);
+        UUID jazzProgress = topicGames(ada, topic("Jazz"), 1, 10);
+        Instant now = Instant.now();
+        title(romeProgress, "FER", now.minus(3, ChronoUnit.DAYS));
+        title(jazzProgress, "FER", now.minus(2, ChronoUnit.DAYS));
+        title(romeProgress, "BRONZE", now.minus(1, ChronoUnit.DAYS));
+        customTitle(rome, "FR", "BRONZE", "Légionnaire");
+
+        assertThat(titles(screen(ada, "titles?q=legion"))).containsExactly("Rome BRONZE");
+        assertThat(titles(screen(ada, "titles?q=rome legion"))).containsExactly("Rome BRONZE");
+        assertThat(titles(screen(ada, "titles?q=ROME&sort=OLDEST"))).containsExactly("Rome FER", "Rome BRONZE");
+        assertThat(titles(screen(ada, "titles?q=rome&tier=FER"))).containsExactly("Rome FER");
+        assertThat(titles(screen(ada, "titles?q=jazz legion"))).isEmpty();
+        JsonNode second = screen(ada, "titles?q=rome&size=1&page=1");
+        assertThat(titles(second)).containsExactly("Rome FER");
+        assertThat(second.path("titles").path("totalElements").asInt()).isEqualTo(2);
+    }
 }

@@ -21,8 +21,10 @@ import com.joutio.identity.valueobject.PremiumSource;
 import com.joutio.identity.valueobject.SuspensionReason;
 import com.joutio.identity.valueobject.TermsVersion;
 import com.joutio.matchmaking.identifier.RoomIdentifier;
+import com.joutio.media.Images;
 import com.joutio.media.MinioTestcontainersConfiguration;
 import com.joutio.media.service.MediaInventoryService;
+import com.joutio.media.service.MediaService;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import com.joutio.moderation.service.ContentNoticeService;
@@ -60,6 +62,7 @@ import com.joutio.shared.valueobject.Language;
 import com.joutio.presence.service.PresenceService;
 import com.joutio.presence.service.VisitService;
 import java.lang.reflect.Type;
+import java.awt.Color;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -128,6 +131,7 @@ class RealTimeTests {
     @Autowired PlayerReportService playerReports;
     @Autowired ContentNoticeService notices;
     @Autowired MediaInventoryService media;
+    @Autowired MediaService images;
     @Autowired S3Client s3;
 
     final PlayerIdentifier ada = new PlayerIdentifier(UUID.randomUUID());
@@ -370,6 +374,22 @@ class RealTimeTests {
 
         media.deleteObject("uploads/gone.jpg", false);
 
+        assertTheStaffIsTold(staff);
+        device.disconnect();
+    }
+
+    @Test
+    void theStaffIsToldThatThePurgePassed() throws Exception {
+        accounts.grantStaff(new AccountIdentifier(bob.id()));
+        MinioTestcontainersConfiguration.emptyBucket(s3);
+        var lost = images.upload(new AccountIdentifier(ada.id()), Images.png(71, 71, Color.RED), true, null, null);
+        s3.deleteObject(delete -> delete.bucket(MinioTestcontainersConfiguration.BUCKET)
+                .key(lost.url().substring(MinioTestcontainersConfiguration.BASE_URL.length())));
+        StompSession device = connect(bob);
+        var staff = listen(device, bob, "feed");
+        drain(staff);
+
+        media.purgeOrphans();
         assertTheStaffIsTold(staff);
         device.disconnect();
     }

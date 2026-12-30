@@ -41,6 +41,8 @@ class ContentNoticesScreenTests extends ScreenTestSupport {
         ContentNoticeIdentifier first = notice("https://exemple.com/a", null);
         ContentNoticeIdentifier second = notice("https://exemple.com/b", null);
         ContentNoticeIdentifier third = notice("https://exemple.com/c", null);
+        receivedMinutesAgo(first, 2);
+        receivedMinutesAgo(second, 1);
 
         JsonNode page = screen(staff, NOTICES + "?size=2");
         assertThat(shown(page)).containsExactly(id(third), id(second));
@@ -122,6 +124,10 @@ class ContentNoticesScreenTests extends ScreenTestSupport {
     private ContentNoticeIdentifier notice(String address, @Nullable PlayerIdentifier reporter) {
         return notices.receive("Ana", "ana@example.test", NotifierQuality.RIGHTS_HOLDER, address, NoticeCategory.COPYRIGHT,
                 "Cette image est la mienne, sans droit.", null, true, false, UUID.randomUUID().toString(), reporter);
+    }
+
+    private void receivedMinutesAgo(ContentNoticeIdentifier notice, int minutes) {
+        jdbc.sql("update content_notice set received_at = received_at - make_interval(mins => ?) where id = ?").params(minutes, notice.id()).update();
     }
 
     private static String id(ContentNoticeIdentifier notice) {

@@ -5,5 +5,5 @@
  * signalement ouvert sur une même cible. Trois signaleurs différents d'une question la font suspendre, ce que fait
  * {@code topic}. L'équipe d'un sujet ne voit jamais qui a signalé.
  */
-@org.springframework.modulith.ApplicationModule(allowedDependencies = {"shared :: *", "identity :: *", "player :: *", "topic :: *", "game :: *"})
+@org.springframework.modulith.ApplicationModule(allowedDependencies = {"shared :: *", "identity :: *", "media :: *", "player :: *", "topic :: *", "game :: *"})
 package com.joutio.moderation;

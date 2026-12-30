@@ -40,6 +40,7 @@ import java.util.UUID;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,6 +56,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 class QuestionReportServiceTests {
 
     @Autowired QuestionReportService service;
+    @Autowired QuestionReportImageTraceService trace;
     @Autowired QuestionService workshop;
     @Autowired GameService games;
     @Autowired Topics topics;
@@ -300,6 +302,20 @@ class QuestionReportServiceTests {
             assertThat(report.getStatus()).isEqualTo(ReportStatus.RESOLVED);
             assertThat(report.getNote()).isEqualTo("QUESTION_DELETED");
         }));
+    }
+
+    /** La question a changé d'image et son signalement est clos : la preuve reste. */
+    @Test
+    void aReportKeepsThePlayedImageOnceClosed() {
+        String image = "http://media/played-" + UUID.randomUUID();
+        Question illustrated = questions.save(new Question(new QuestionIdentifier(UUID.randomUUID()), topic.getId(), creator,
+                sheets.getFirst().getWordings(), Choice.A, image, Instant.now()).approve(Instant.now()));
+        List<Question> played = Stream.concat(Stream.of(illustrated), sheets.stream().skip(1)).toList();
+        report(ada, illustrated.getId(), finished(games, topic, played, ada, creator));
+        workshop.delete(illustrated.getId(), creator);
+        await().untilAsserted(() -> assertThat(service.find(illustrated.getId()).orElseThrow().getReports()).singleElement()
+                .satisfies(report -> assertThat(report.isOpen()).isFalse()));
+        assertThat(trace.kept(List.of(image, "http://media/none"))).containsExactly(image);
     }
 
     private PlayerIdentifier player() {

@@ -3,6 +3,8 @@ package com.joutio.media.service;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.media.aggregate.MediaAsset;
 import com.joutio.media.event.MediaEvent.MediaObjectDeleted;
+import com.joutio.media.event.MediaEvent.MediaPurged;
+import com.joutio.media.spi.ImageTrace;
 import com.joutio.media.spi.ImageUsage;
 import com.joutio.media.valueobject.AdminMediaAsset;
 import com.joutio.media.valueobject.AdminMediaDeleteResult;
@@ -31,17 +33,23 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.jmolecules.ddd.annotation.Service;
+import org.jmolecules.event.annotation.DomainEventHandler;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
+import org.springframework.modulith.moments.DayHasPassed;
+import org.springframework.scheduling.TaskScheduler;
 
 /**
- * L'inventaire du stockage pour la console, rapproché des lignes et de ce que les modules affichent. Un orphelin est un envoi
- * sans ligne, que personne n'affiche, et vieux de plus d'une heure : un envoi en cours n'est jamais purgé. Les images de départ
- * n'ont pas de ligne et ne sont pas des orphelins.
+ * L'inventaire du stockage pour le staff, rapproché des lignes et de ce que les modules affichent. Deux sortes d'envois sont
+ * orphelins, si personne ne les affiche : ceux sans ligne, vieux de plus d'une heure, car un envoi en cours n'est jamais purgé ;
+ * ceux dont le dernier envoi a plus de sept jours, sauf si une partie ou un signalement les garde. Les images de départ n'ont
+ * pas de ligne et ne sont pas des orphelins.
  */
 @Slf4j
 @Service
@@ -53,10 +61,13 @@ public class MediaInventoryService {
     private static final int SCAN_PAGE_SIZE = 1000;
     private static final int MAX_SCAN_PAGES = 50;
     private static final Duration UPLOAD_IN_PROGRESS = Duration.ofHours(1);
+    private static final Duration UNUSED_KEPT = Duration.ofDays(7);
 
     private final MediaService media;
     private final StorageService storage;
     private final List<ImageUsage> usages;
+    private final ObjectProvider<ImageTrace> traces;
+    private final TaskScheduler taskScheduler;
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
@@ -71,7 +82,7 @@ public class MediaInventoryService {
 
     /** Tout le stockage, pour l'écran qui cherche, filtre et trie. */
     public MediaInventory inventory() {
-        Map<String, List<MediaAsset>> rows = media.all().stream().collect(Collectors.groupingBy(MediaAsset::getObjectKey));
+        Map<String, List<MediaAsset>> rows = byKey(media.all());
         Scan scan = scan();
         return new MediaInventory(described(scan.objects(), rows), scan.truncated());
     }
@@ -89,7 +100,7 @@ public class MediaInventoryService {
         // Les lignes sont lues avant le stockage : un envoi fait entre les deux ne passe pas pour une ligne sans objet.
         List<MediaAsset> rows = media.all();
         Scan scan = scan();
-        List<StoredObject> orphans = unused(unrecorded(scan, rows));
+        List<StoredObject> orphans = Stream.concat(unused(unrecorded(scan, rows)).stream(), abandoned(scan, rows).stream()).toList();
         List<AdminMediaStats.BucketStats> buckets = scan.objects().stream()
                 .collect(Collectors.groupingBy(object -> MediaOrigin.labelOf(object.key())))
                 .entrySet().stream()
@@ -105,7 +116,10 @@ public class MediaInventoryService {
     public AdminMediaOrphans orphans() {
         List<MediaAsset> rows = media.all();
         Scan scan = scan();
-        List<AdminMediaObject> objects = unused(unrecorded(scan, rows)).stream().map(object -> described(object, List.of(), 0)).toList();
+        Map<String, List<MediaAsset>> recorded = byKey(rows);
+        List<AdminMediaObject> objects = Stream.concat(unused(unrecorded(scan, rows)).stream(), abandoned(scan, rows).stream())
+                .map(object -> described(object, recorded.getOrDefault(object.key(), List.of()), 0))
+                .toList();
         List<AdminMediaAsset> assets = dangling(scan, rows).stream()
                 .map(row -> new AdminMediaAsset(row.getId(), row.getObjectKey(), row.getUrl(), row.getUploadedBy().getId(), row.getSizeBytes(),
                         row.getCreatedAt()))
@@ -157,18 +171,41 @@ public class MediaInventoryService {
         return new AdminMediaDeleteResult(exists ? 1 : 0, rows.size());
     }
 
-    /** Supprime les objets orphelins et les lignes sans objet. */
+    /** Dans son propre fil : le parcours du stockage ne retient pas les autres tâches du jour. */
+    @DomainEventHandler
+    void on(DayHasPassed day) {
+        taskScheduler.schedule(this::purgeOfTheDay, Instant.now());
+    }
+
+    private void purgeOfTheDay() {
+        try {
+            purgeOrphans();
+        } catch (Problem unavailable) {
+            log.warn("Media purge postponed to the next day: {}", unavailable.getMessage());
+        }
+    }
+
+    /** Supprime les objets orphelins, avec leurs lignes, et les lignes sans objet. */
     public AdminMediaPurge purgeOrphans() {
         List<MediaAsset> rows = media.all();
         Scan scan = scan();
         List<StoredObject> unrecorded = unrecorded(scan, rows);
         List<StoredObject> orphans = unused(unrecorded);
         orphans.forEach(object -> storage.delete(object.key()));
+        Map<String, List<MediaAsset>> recorded = byKey(rows);
+        // Les lignes d'abord : si le stockage tombe, l'objet reste un orphelin, repris le lendemain.
+        List<StoredObject> abandoned = abandoned(scan, rows).stream().filter(object -> media.forget(object.key(), unusedSince())).toList();
+        abandoned.forEach(object -> storage.delete(object.key()));
         List<MediaAsset> dangling = dangling(scan, rows);
         media.discard(dangling);
+        int objects = orphans.size() + abandoned.size();
+        int assets = dangling.size() + abandoned.stream().mapToInt(object -> recorded.get(object.key()).size()).sum();
         int skipped = unrecorded.size() - orphans.size();
-        log.info("Media purge: {} object(s), {} row(s), {} object(s) still shown", orphans.size(), dangling.size(), skipped);
-        return new AdminMediaPurge(orphans.size(), dangling.size(), skipped);
+        if (objects + assets > 0) {
+            events.publishEvent(new MediaPurged(objects, assets));
+        }
+        log.info("Media purge: {} object(s), {} row(s), {} object(s) still shown", objects, assets, skipped);
+        return new AdminMediaPurge(objects, assets, skipped);
     }
 
     private record Scan(List<StoredObject> objects, boolean truncated) {}
@@ -196,6 +233,27 @@ public class MediaInventoryService {
                 .toList();
     }
 
+    /** Les envois qui ont leur ligne, dont personne ne s'est servi ou ne se sert plus, et que rien ne garde. */
+    private List<StoredObject> abandoned(Scan scan, List<MediaAsset> rows) {
+        Map<String, List<MediaAsset>> recorded = byKey(rows);
+        Instant limit = unusedSince();
+        List<StoredObject> unused = unused(scan.objects().stream()
+                .filter(object -> MediaOrigin.UPLOAD.holds(object.key()))
+                .filter(object -> recorded.containsKey(object.key()))
+                .filter(object -> recorded.get(object.key()).stream().allMatch(row -> row.getLastUploadedAt().isBefore(limit)))
+                .toList());
+        Set<String> kept = batches(unused).flatMap(batch -> traces.stream().flatMap(trace -> trace.kept(batch).stream())).collect(Collectors.toSet());
+        return unused.stream().filter(object -> !kept.contains(storage.urlOf(object.key()))).toList();
+    }
+
+    private Instant unusedSince() {
+        return clock.instant().minus(UNUSED_KEPT);
+    }
+
+    private static Map<String, List<MediaAsset>> byKey(List<MediaAsset> rows) {
+        return rows.stream().collect(Collectors.groupingBy(MediaAsset::getObjectKey));
+    }
+
     private List<StoredObject> unused(List<StoredObject> objects) {
         Map<String, Long> references = references(objects);
         return objects.stream().filter(object -> !references.containsKey(storage.urlOf(object.key()))).toList();
@@ -212,15 +270,16 @@ public class MediaInventoryService {
 
     /** Le nombre d'affichages de chaque adresse affichée. */
     private Map<String, Long> references(List<StoredObject> objects) {
-        if (objects.isEmpty()) {
-            return Map.of();
-        }
-        List<String> urls = objects.stream().map(object -> storage.urlOf(object.key())).toList();
-        // Par lots : une requête n'accepte qu'un nombre borné de paramètres.
-        return IntStream.iterate(0, start -> start < urls.size(), start -> start + SCAN_PAGE_SIZE)
-                .mapToObj(start -> urls.subList(start, Math.min(start + SCAN_PAGE_SIZE, urls.size())))
+        return batches(objects)
                 .flatMap(batch -> usages.stream().flatMap(usage -> usage.used(batch).stream()))
                 .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()));
+    }
+
+    /** Les adresses par lots : une requête n'accepte qu'un nombre borné de paramètres. */
+    private Stream<List<String>> batches(List<StoredObject> objects) {
+        List<String> urls = objects.stream().map(object -> storage.urlOf(object.key())).toList();
+        return IntStream.iterate(0, start -> start < urls.size(), start -> start + SCAN_PAGE_SIZE)
+                .mapToObj(start -> urls.subList(start, Math.min(start + SCAN_PAGE_SIZE, urls.size())));
     }
 
     private List<AdminMediaObject> described(List<StoredObject> objects, Map<String, List<MediaAsset>> rows) {

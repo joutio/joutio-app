@@ -49,6 +49,16 @@ public interface Questions extends Repository<Question, QuestionIdentifier>, Ass
     @Query("select q.topic as topic, count(q) as questions from Question q where q.topic in :topics and q.status = :status group by q.topic")
     List<TopicCount> countByTopic(Collection<Association<Topic, TopicIdentifier>> topics, QuestionStatus status);
 
+    /** Le sujet d'une question, et l'image de celle-ci. */
+    interface Illustrated {
+        String getUrl();
+
+        Association<Topic, TopicIdentifier> getTopic();
+    }
+
+    @Query("select q.imageUrl as url, q.topic as topic from Question q where q.imageUrl in :urls")
+    List<Illustrated> withImageAmong(Collection<String> urls);
+
     @Query("select q.imageUrl from Question q where q.imageUrl in :urls")
     List<String> imagesAmong(Collection<String> urls);
 

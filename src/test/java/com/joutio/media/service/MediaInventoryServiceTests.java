@@ -5,17 +5,26 @@ import static com.joutio.media.MinioTestcontainersConfiguration.BUCKET;
 import static com.joutio.media.MinioTestcontainersConfiguration.holds;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.joutio.TestcontainersConfiguration;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.media.Images;
 import com.joutio.media.MinioTestcontainersConfiguration;
+import com.joutio.media.event.MediaEvent.MediaPurged;
+import com.joutio.media.spi.ImageTrace;
 import com.joutio.media.spi.ImageUsage;
 import com.joutio.media.valueobject.AdminMediaStats;
 import com.joutio.media.valueobject.MediaOrigin;
 import com.joutio.media.valueobject.UploadedMedia;
+import com.joutio.shared.exception.Problem;
 import java.awt.Color;
 import java.time.Clock;
 import java.time.Duration;
@@ -29,8 +38,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.modulith.moments.support.TimeMachine;
 import org.springframework.modulith.test.ApplicationModuleTest;
+import org.springframework.modulith.test.PublishedEvents;
+import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import software.amazon.awssdk.core.sync.RequestBody;
@@ -38,6 +51,7 @@ import software.amazon.awssdk.services.s3.S3Client;
 
 @Import({TestcontainersConfiguration.class, MinioTestcontainersConfiguration.class})
 @ApplicationModuleTest
+@TestPropertySource(properties = "spring.modulith.moments.enable-time-machine=true")
 class MediaInventoryServiceTests {
 
     @Autowired MediaInventoryService inventory;
@@ -46,15 +60,25 @@ class MediaInventoryServiceTests {
     @Autowired JdbcClient jdbc;
     /** Ce qu'un module affiche : media n'en connaît aucun. */
     @MockitoBean ImageUsage usage;
+    /** Ce qu'une partie ou un signalement garde. */
+    @MockitoBean ImageTrace trace;
     @MockitoSpyBean Clock clock;
+    @MockitoSpyBean StorageService storage;
+    @Autowired TimeMachine time;
 
     final List<String> shown = new ArrayList<>();
+    final List<String> kept = new ArrayList<>();
 
     @BeforeEach
     void emptyStorage() {
         MinioTestcontainersConfiguration.emptyBucket(s3);
         jdbc.sql("delete from media_asset").update();
         shown.clear();
+        kept.clear();
+        when(trace.kept(org.mockito.ArgumentMatchers.anyCollection())).thenAnswer(call -> {
+            Collection<String> urls = call.getArgument(0);
+            return kept.stream().filter(urls::contains).toList();
+        });
         when(usage.used(org.mockito.ArgumentMatchers.anyCollection())).thenAnswer(call -> {
             Collection<String> urls = call.getArgument(0);
             return shown.stream().filter(urls::contains).toList();
@@ -133,6 +157,106 @@ class MediaInventoryServiceTests {
         assertThat(inventory.orphans().assets()).extracting(it -> it.id()).containsExactly(uploaded.id());
         assertThat(inventory.purgeOrphans().deletedAssets()).isEqualTo(1);
         assertThat(inventory.orphans().assets()).isEmpty();
+    }
+
+    @Test
+    void anImageUnusedForSevenDaysIsPurgedWithItsRows() {
+        UploadedMedia abandoned = upload(account(), 30);
+        upload(account(), 30);
+        at(Duration.ofDays(8));
+        assertThat(inventory.orphans().objects()).extracting(it -> it.key()).containsExactly(key(abandoned));
+        assertThat(inventory.stats().orphanObjectCount()).isEqualTo(1);
+        var purge = inventory.purgeOrphans();
+        assertThat(purge.deletedObjects()).isEqualTo(1);
+        assertThat(purge.deletedAssets()).isEqualTo(2);
+        assertThat(holds(s3, key(abandoned))).isFalse();
+        assertThat(inventory.usage(0, 0).content()).isEmpty();
+    }
+
+    @Test
+    void anUnusedImageIsKeptSevenDays() {
+        UploadedMedia recent = upload(account(), 31);
+        at(Duration.ofDays(6));
+        assertThat(inventory.orphans().objects()).isEmpty();
+        assertThat(inventory.purgeOrphans().deletedObjects()).isZero();
+        assertThat(holds(s3, key(recent))).isTrue();
+    }
+
+    @Test
+    void sendingAnImageAgainPostponesItsPurge() {
+        AccountIdentifier ada = account();
+        UploadedMedia sent = upload(ada, 32);
+        at(Duration.ofDays(6));
+        assertThat(upload(ada, 32).id()).isEqualTo(sent.id());
+        at(Duration.ofDays(8));
+        assertThat(inventory.purgeOrphans().deletedObjects()).isZero();
+        at(Duration.ofDays(14));
+        assertThat(inventory.purgeOrphans().deletedObjects()).isEqualTo(1);
+    }
+
+    @Test
+    void aRecentUploadKeepsTheImageOfAnotherPlayer() {
+        upload(account(), 33);
+        at(Duration.ofDays(6));
+        UploadedMedia recent = upload(account(), 33);
+        at(Duration.ofDays(8));
+        assertThat(inventory.purgeOrphans().deletedAssets()).isZero();
+        assertThat(holds(s3, key(recent))).isTrue();
+    }
+
+    @Test
+    void anImageShownOrKeptIsNeverPurged() {
+        UploadedMedia banner = upload(account(), 34);
+        UploadedMedia played = upload(account(), 35);
+        shown.add(banner.url());
+        kept.add(played.url());
+        at(Duration.ofDays(400));
+        assertThat(inventory.orphans().objects()).isEmpty();
+        assertThat(inventory.purgeOrphans().deletedObjects()).isZero();
+        assertThat(holds(s3, key(banner))).isTrue();
+        assertThat(holds(s3, key(played))).isTrue();
+    }
+
+    /** Une partie ne retient pas l'image d'un compte supprimé, dont la ligne est partie. */
+    @Test
+    void aTraceDoesNotKeepAnObjectWithoutRow() {
+        String orphan = object("uploads/left.jpg");
+        kept.add(BASE_URL + orphan);
+        anHourLater();
+        assertThat(inventory.purgeOrphans().deletedObjects()).isEqualTo(1);
+    }
+
+    @Test
+    void orphansArePurgedEveryDay() {
+        String orphan = object("uploads/orphan.jpg");
+        UploadedMedia abandoned = upload(account(), 36);
+        at(Duration.ofDays(8));
+        time.shiftBy(Duration.ofDays(1));
+        await().atMost(Duration.ofSeconds(10)).until(() -> !holds(s3, orphan) && !holds(s3, key(abandoned)));
+    }
+
+    @Test
+    void aStorageFailureWaitsForTheNextDay() {
+        String orphan = object("uploads/orphan.jpg");
+        anHourLater();
+        doThrow(new Problem(HttpStatus.SERVICE_UNAVAILABLE, "urn:joutio:bff:media:storageUnavailable", "down")).doCallRealMethod()
+                .when(storage).list(any(), any(), anyInt());
+        time.shiftBy(Duration.ofDays(1));
+        verify(storage, timeout(5000)).list(any(), any(), anyInt());
+        assertThat(holds(s3, orphan)).isTrue();
+        time.shiftBy(Duration.ofDays(1));
+        await().atMost(Duration.ofSeconds(10)).until(() -> !holds(s3, orphan));
+    }
+
+    @Test
+    void aPurgeIsAnnouncedOnceAndOnlyIfItDeletes(PublishedEvents published) {
+        inventory.purgeOrphans();
+        assertThat(published.ofType(MediaPurged.class)).isEmpty();
+        object("uploads/one.jpg");
+        object("uploads/two.jpg");
+        anHourLater();
+        inventory.purgeOrphans();
+        assertThat(published.ofType(MediaPurged.class)).containsExactly(new MediaPurged(2, 0));
     }
 
     @Test

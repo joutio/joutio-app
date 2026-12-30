@@ -59,4 +59,7 @@ public interface ReportedQuestions extends Repository<ReportedQuestion, Reported
 
     @Query("select count(distinct q.id) from ReportedQuestion q join q.reports r where r.status = :status")
     long countQuestions(ReportStatus status);
+
+    @Query("select distinct r.playedImageUrl from ReportedQuestion q join q.reports r where r.playedImageUrl in :urls")
+    List<String> playedImagesAmong(Collection<String> urls);
 }

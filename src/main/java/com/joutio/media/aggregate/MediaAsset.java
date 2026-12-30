@@ -12,7 +12,7 @@ import org.jmolecules.ddd.types.Association;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.AbstractAggregateRoot;
 
-/** Une image envoyée par un joueur, rangée sous la clé de son empreinte. Elle ne change pas : elle est envoyée, puis supprimée. */
+/** Une image envoyée par un joueur, rangée sous la clé de son empreinte. Elle ne change pas : elle est envoyée, parfois renvoyée, puis supprimée. */
 @Getter
 public class MediaAsset extends AbstractAggregateRoot<MediaAsset> implements AggregateRoot<MediaAsset, MediaAssetIdentifier> {
 
@@ -26,6 +26,8 @@ public class MediaAsset extends AbstractAggregateRoot<MediaAsset> implements Agg
     private final int height;
     private final String sha256;
     private final Instant createdAt;
+    /** La purge des images non utilisées part de là. */
+    private Instant lastUploadedAt;
     private final @Nullable RightsDeclaration rightsDeclaration;
 
     public MediaAsset(MediaAssetIdentifier id, AccountIdentifier uploadedBy, NormalizedImage image, String url,
@@ -40,6 +42,13 @@ public class MediaAsset extends AbstractAggregateRoot<MediaAsset> implements Agg
         this.height = image.height();
         this.sha256 = image.sha256();
         this.createdAt = now;
+        this.lastUploadedAt = now;
         this.rightsDeclaration = rightsDeclaration;
+    }
+
+    /** Le même joueur renvoie la même image : il va sans doute s'en servir. */
+    public MediaAsset uploadedAgain(Instant now) {
+        this.lastUploadedAt = now;
+        return this;
     }
 }

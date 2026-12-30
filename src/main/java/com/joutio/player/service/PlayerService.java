@@ -86,6 +86,12 @@ public class PlayerService {
         return players.findByIdIn(ids).stream().collect(Collectors.toMap(Player::getId, Function.identity()));
     }
 
+    /** Les joueurs dont la bannière est l'une de ces adresses. */
+    @Transactional(readOnly = true)
+    public List<Player> withBannerAmong(Collection<String> urls) {
+        return players.findByBannerBannerUrlIn(urls);
+    }
+
     /** Par ordre alphabétique. */
     @Transactional(readOnly = true)
     public List<Player> search(PlayerFilter filter, int limit) {

@@ -50,4 +50,13 @@ public interface Games extends Repository<Game, GameIdentifier>, AssociationReso
               and ((g.first = :player and key(a) = com.joutio.game.valueobject.Seat.FIRST) or (g.second = :player and key(a) = com.joutio.game.valueobject.Seat.SECOND))
             """)
     int countAnsweredQuestions(Association<Player, PlayerIdentifier> player, Association<Topic, TopicIdentifier> topic);
+
+    @Query("select distinct r.imageUrl from Game g join g.rounds r where r.imageUrl in :urls")
+    List<String> questionImagesAmong(Collection<String> urls);
+
+    @Query("select distinct g.topicBannerUrl from Game g where g.topicBannerUrl in :urls")
+    List<String> bannersAmong(Collection<String> urls);
+
+    @Query("select distinct g.topicPictogramUrl from Game g where g.topicPictogramUrl in :urls")
+    List<String> pictogramsAmong(Collection<String> urls);
 }

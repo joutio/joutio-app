@@ -24,6 +24,8 @@ public interface Players extends Repository<Player, PlayerIdentifier>, Associati
     /** Les joueurs dont le pseudonyme commence ainsi, sans casse. */
     List<Player> findByPseudonymPseudonymStartingWithIgnoreCaseAndIdNotInOrderByPseudonymPseudonym(String prefix, Collection<PlayerIdentifier> excluded, Limit limit);
 
+    List<Player> findByBannerBannerUrlIn(Collection<String> urls);
+
     @Query("select p.banner.bannerUrl from Player p where p.banner.bannerUrl in :urls")
     List<String> bannersAmong(Collection<String> urls);
 

@@ -7,6 +7,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 
 import com.jayway.jsonpath.JsonPath;
 import com.joutio.TestcontainersConfiguration;
+import com.joutio.game.GameFixtures;
+import com.joutio.game.service.GameService;
+import com.joutio.game.valueobject.PlayedTopic;
 import com.joutio.identity.identifier.AccountIdentifier;
 import com.joutio.identity.service.AccountService;
 import com.joutio.identity.valueobject.Email;
@@ -16,10 +19,18 @@ import com.joutio.media.service.MediaService;
 import com.joutio.media.valueobject.UploadedMedia;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.player.service.PlayerService;
+import com.joutio.player.valueobject.Banner;
+import com.joutio.shared.valueobject.Language;
+import com.joutio.topic.identifier.TopicIdentifier;
+import com.joutio.topic.service.TopicService;
+import com.joutio.topic.valueobject.TopicCategory;
+import com.joutio.topic.valueobject.TopicName;
 import java.awt.Color;
 import java.io.UnsupportedEncodingException;
 import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -44,6 +55,8 @@ class StaffMediaScreenTests {
     @Autowired AccountService accounts;
     @Autowired PlayerService players;
     @Autowired MediaService media;
+    @Autowired TopicService topics;
+    @Autowired GameService games;
     @Autowired S3Client s3;
     @Autowired JdbcClient jdbc;
 
@@ -85,15 +98,61 @@ class StaffMediaScreenTests {
     void theImagesAreSortedByDateOrByWeight() throws Exception {
         assertThat(keys(list("?sort=OLDEST"))).containsExactly(seed, orphan, uploaded);
         assertThat(keys(list("?sort=HEAVIEST")).getFirst()).isEqualTo(seed);
-        assertThat(keys(list("?sort=LIGHTEST")).getFirst()).isEqualTo(orphan);
     }
 
     @Test
     void theFiltersAddUp() throws Exception {
         assertThat(keys(list("?origin=UPLOAD"))).containsExactly(uploaded, orphan);
-        assertThat(keys(list("?usage=SHOWN"))).isEmpty();
-        assertThat(keys(list("?usage=UNUSED"))).hasSize(3);
+        assertThat(keys(list("?unused=true"))).hasSize(3);
+        assertThat(keys(list("?origin=UPLOAD&unused=true&q=ORPHAN"))).containsExactly(orphan);
         assertThat(keys(list("?origin=UPLOAD&q=ORPHAN"))).containsExactly(orphan);
+    }
+
+    @Test
+    void anImageSaysWhereItIsShown() throws Exception {
+        PlayerIdentifier me = new PlayerIdentifier(ada);
+        // Une image à lui : l'adresse d'un envoi vient de son contenu, et sa bannière resterait aux autres tests.
+        String url = media.upload(new AccountIdentifier(ada), Images.png(50, 50, Color.GREEN), true, null, null).url();
+        String shown = url.substring(MinioTestcontainersConfiguration.BASE_URL.length());
+        String name = "Karnak-" + ada.toString().substring(0, 8);
+        TopicIdentifier topic = topics.create(me);
+        topics.rename(topic, me, Language.FR, new TopicName(name));
+        topics.changePictogram(topic, me, url);
+        players.updateBanner(me, new Banner(url));
+
+        MvcTestResult answer = admin("/api/admin/screens/media/object?key=" + shown);
+
+        assertThat(read(answer, "$.places[*].use")).isEqualTo("[\"PROFILE_BANNER\",\"PICTOGRAM\"]");
+        assertThat(read(answer, "$.places[0].player.pseudonym")).isEqualTo(pseudonym);
+        assertThat(read(answer, "$.places[1].topic.name")).isEqualTo(name);
+        assertThat(keys(list("?uses=PICTOGRAM"))).containsExactly(shown);
+        assertThat(keys(list("?uses=QUESTION,TOPIC_BANNER"))).isEmpty();
+        assertThat(keys(list("?uses=PROFILE_BANNER&unused=true"))).containsExactlyInAnyOrder(shown, uploaded, orphan, seed);
+        assertThat(keys(list("?unused=true"))).containsExactly(uploaded, orphan, seed);
+        assertThat(keys(list("?q=" + name.toLowerCase()))).containsExactly(shown);
+    }
+
+    @Test
+    void anImageKeptByAGameIsNotUnused() throws Exception {
+        String url = media.upload(new AccountIdentifier(ada), Images.png(60, 60, Color.ORANGE), true, null, null).url();
+        String kept = url.substring(MinioTestcontainersConfiguration.BASE_URL.length());
+        games.create(new PlayedTopic(GameFixtures.HISTORY, Map.of(Language.FR, new TopicName("Histoire")), TopicCategory.HISTORY, url, null, false,
+                Set.of()), GameFixtures.opponents(GameFixtures.ADA, GameFixtures.BOB), GameFixtures.questions());
+
+        MvcTestResult answer = admin("/api/admin/screens/media/object?key=" + kept);
+
+        assertThat(read(answer, "$.places")).isEqualTo("[]");
+        assertThat(read(answer, "$.traces")).isEqualTo("[\"GAME\"]");
+        assertThat(keys(list("?unused=true"))).containsExactly(uploaded, orphan, seed);
+        assertThat(keys(list(""))).contains(kept);
+    }
+
+    @Test
+    void aStarterPictogramIsAStarterImage() throws Exception {
+        String pictogram = "pictogrammes/drapeaux.svg";
+        object(pictogram, 20);
+
+        assertThat(keys(list("?origin=SEED"))).containsExactlyInAnyOrder(seed, pictogram);
     }
 
     @Test
@@ -102,14 +161,13 @@ class StaffMediaScreenTests {
     }
 
     @Test
-    void anImageOfADeletedAccountIsFound() throws Exception {
+    void anImageOfADeletedAccountHasNoUploaderCard() throws Exception {
         UploadedMedia gone = media.upload(new AccountIdentifier(UUID.randomUUID()), Images.png(30, 30, Color.BLUE), true, null, null);
         String key = gone.url().substring(MinioTestcontainersConfiguration.BASE_URL.length());
 
-        MvcTestResult answer = list("?deletedUploader=true");
+        MvcTestResult answer = admin("/api/admin/screens/media/object?key=" + key);
 
-        assertThat(keys(answer)).containsExactly(key);
-        assertThat(answer).bodyJson().extractingPath("$.media.content[0].uploaders[0].player").isNull();
+        assertThat(answer).bodyJson().extractingPath("$.uploaders[0].player").isNull();
     }
 
     @Test
@@ -128,6 +186,25 @@ class StaffMediaScreenTests {
         assertThat(answer).hasStatusOk();
         assertThat(read(answer, "$.key")).isEqualTo(uploaded);
         assertThat(admin("/api/admin/screens/media/object?key=uploads/none.jpg")).hasStatus(404);
+    }
+
+    @Test
+    void theUsageGoesFromTheHeaviestPlayerToTheLightest() throws Exception {
+        UUID gone = UUID.randomUUID();
+        jdbc.sql("""
+                insert into media_asset (id, object_key, url, content_type, size_bytes, width, height, sha256, uploaded_by, created_at, last_uploaded_at)
+                select ?, 'uploads/gone.jpg', url, content_type, size_bytes + 1000000, width, height, sha256, ?, created_at, last_uploaded_at from media_asset
+                """).params(UUID.randomUUID(), gone).update();
+
+        MvcTestResult answer = admin("/api/admin/screens/media/usage?size=1");
+        MvcTestResult next = admin("/api/admin/screens/media/usage?size=1&page=1");
+
+        assertThat(answer).hasStatusOk();
+        assertThat(read(answer, "$.totalElements")).isEqualTo("2");
+        assertThat(read(answer, "$.content[0].playerId")).isEqualTo(gone.toString());
+        assertThat(JsonPath.<Object>read(answer.getResponse().getContentAsString(), "$.content[0].player")).isNull();
+        assertThat(read(next, "$.content[0].player.pseudonym")).isEqualTo(pseudonym);
+        assertThat(read(next, "$.content[0].images")).isEqualTo("1");
     }
 
     private void object(String key, int size) {

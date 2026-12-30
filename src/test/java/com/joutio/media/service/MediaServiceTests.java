@@ -75,8 +75,8 @@ class MediaServiceTests {
     /** Des lignes déjà là, sans passer par le stockage. */
     void seedRows(int count, long size) {
         IntStream.range(0, count).forEach(number -> jdbc.sql("""
-                insert into media_asset (id, object_key, url, content_type, size_bytes, width, height, sha256, uploaded_by, created_at)
-                values (?, ?, 'u', 'image/png', ?, 1, 1, ?, ?, now())""")
+                insert into media_asset (id, object_key, url, content_type, size_bytes, width, height, sha256, uploaded_by, created_at, last_uploaded_at)
+                values (?, ?, 'u', 'image/png', ?, 1, 1, ?, ?, now(), now())""")
                 .params(UUID.randomUUID(), "uploads/" + number, size, "seed" + number, ada.id()).update());
     }
 

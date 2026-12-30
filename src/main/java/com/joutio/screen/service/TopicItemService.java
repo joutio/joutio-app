@@ -9,6 +9,7 @@ import com.joutio.shared.valueobject.Language;
 import com.joutio.topic.aggregate.Topic;
 import com.joutio.topic.identifier.TopicIdentifier;
 import com.joutio.topic.service.TopicService;
+import com.joutio.topic.valueobject.SearchText;
 import com.joutio.topic.valueobject.TitleTier;
 import java.util.Collection;
 import java.util.List;
@@ -60,6 +61,14 @@ public class TopicItemService {
         public @Nullable EquippedTitleItem equipped(@Nullable WornTitle worn) {
             return worn == null ? null
                     : new EquippedTitleItem(item(worn.topic()), worn.topic(), worn.tier(), label(worn.topic(), worn.tier()));
+        }
+
+        /** Chaque mot figure dans le titre saisi ou le nom du sujet ; un sujet disparu n'a plus ni l'un ni l'autre. */
+        boolean mentions(UnlockedTitle title, List<String> words) {
+            TopicItem topic = item(title.topic().getId());
+            String label = label(title.topic().getId(), title.tier());
+            String read = SearchText.of((label == null ? "" : label) + " " + (topic == null ? "" : topic.name()));
+            return words.stream().allMatch(read::contains);
         }
 
         private @Nullable TopicItem item(TopicIdentifier id) {

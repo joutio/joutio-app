@@ -14,6 +14,8 @@ import com.joutio.topic.repository.Questions;
 import com.joutio.topic.repository.Topics;
 import com.joutio.topic.valueobject.Choice;
 import com.joutio.topic.valueobject.TopicCategory;
+import com.joutio.topic.valueobject.TopicImage;
+import com.joutio.topic.valueobject.TopicImageRole;
 import com.joutio.topic.valueobject.TopicName;
 import com.joutio.topic.valueobject.Wording;
 import java.time.Instant;
@@ -46,6 +48,9 @@ class TopicImageUsageServiceTests {
                 TopicCategory.GENERAL, Instant.now()).official(Map.of(), Set.of(), banner, pictogram));
         questions.save(new Question(new QuestionIdentifier(UUID.randomUUID()), topic, creator, Map.of(Language.FR, new Wording("?", "a", "b", "c", "d", null)), Choice.A, image, Instant.now()));
         assertThat(usage.used(List.of(banner, pictogram, image, "http://media/unused"))).containsExactlyInAnyOrder(banner, pictogram, image);
+        assertThat(usage.among(List.of(banner, pictogram, image, "http://media/unused"))).containsExactlyInAnyOrder(
+                new TopicImage(banner, topic, TopicImageRole.BANNER), new TopicImage(pictogram, topic, TopicImageRole.PICTOGRAM),
+                new TopicImage(image, topic, TopicImageRole.QUESTION));
         // Le compte du créateur emporte son sujet et ses questions ; un autre compte, rien de tout cela.
         assertThat(usage.shownWithout(List.of(banner, pictogram, image), new AccountIdentifier(creator.id()))).isEmpty();
         assertThat(usage.shownWithout(List.of(banner, pictogram, image), new AccountIdentifier(UUID.randomUUID())))
