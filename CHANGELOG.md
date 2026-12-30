@@ -1,3 +1,9 @@
+## [1.28.0](https://github.com/joutio/joutio-app/compare/v1.27.0...v1.28.0) (2026-12-30)
+
+### Features
+
+* search the played games and filter questions by image ([1ac7436](https://github.com/joutio/joutio-app/commit/1ac74365e6f2b311800bb29f3a08252842a00a2b))
+
 ## [1.27.0](https://github.com/joutio/joutio-app/compare/v1.26.0...v1.27.0) (2026-12-30)
 
 ### Features
