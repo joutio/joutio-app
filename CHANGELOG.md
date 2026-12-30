@@ -1,3 +1,9 @@
+## [1.29.0](https://github.com/joutio/joutio-app/compare/v1.28.0...v1.29.0) (2026-12-30)
+
+### Features
+
+* retire the console from the server ([5a837d5](https://github.com/joutio/joutio-app/commit/5a837d578c3a21c963e799b5cdbf8ee3dbb47a40))
+
 ## [1.28.0](https://github.com/joutio/joutio-app/compare/v1.27.0...v1.28.0) (2026-12-30)
 
 ### Features
