@@ -60,7 +60,7 @@ public class ModerationScreenService {
         boolean frozen = topic.frozen(topics.standing(topic));
         Language language = language(me);
         boolean recent = sort == ModerationSort.RECENT;
-        QuestionFilter pending = new QuestionFilter(id, null, null, QuestionStatus.PENDING, null, null, null);
+        QuestionFilter pending = new QuestionFilter(id, null, null, QuestionStatus.PENDING, null, null, null, null);
         SearchResponse<ModerationQuestionItem> waiting = SearchResponse.of(
                 questions.workshop(me, pending, PageRequest.of(page, size, Sort.by(recent ? Sort.Direction.DESC : Sort.Direction.ASC, "createdAt"))),
                 question -> new ModerationQuestionItem(view(question, language), question.getCorrect(),

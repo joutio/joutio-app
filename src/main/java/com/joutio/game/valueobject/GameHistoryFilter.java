@@ -3,6 +3,7 @@ package com.joutio.game.valueobject;
 import com.joutio.game.aggregate.Game;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.topic.identifier.TopicIdentifier;
+import java.util.List;
 import java.util.stream.Stream;
 import org.jmolecules.ddd.types.Association;
 import org.jmolecules.ddd.types.Identifier;
@@ -10,14 +11,27 @@ import org.jmolecules.ddd.types.ValueObject;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.jpa.domain.Specification;
 
-/** Ce qu'un joueur cherche dans ses parties ; un critère absent ne filtre rien. */
+/** Ce qu'un joueur cherche dans ses parties ; un critère absent ne filtre rien, et chaque mot est dans le sujet joué ou chez l'adversaire. */
 public record GameHistoryFilter(@Nullable TopicIdentifier topic, @Nullable PlayerIdentifier opponent, @Nullable Boolean human,
-                                @Nullable GameOutcome outcome) implements ValueObject {
+                                @Nullable GameOutcome outcome, List<GameWord> words) implements ValueObject {
 
     public static final GameHistoryFilter ALL = new GameHistoryFilter(null, null, null, null);
 
+    public GameHistoryFilter {
+        words = List.copyOf(words);
+    }
+
+    public GameHistoryFilter(@Nullable TopicIdentifier topic, @Nullable PlayerIdentifier opponent, @Nullable Boolean human,
+                             @Nullable GameOutcome outcome) {
+        this(topic, opponent, human, outcome, List.of());
+    }
+
+    public GameHistoryFilter naming(List<GameWord> words) {
+        return new GameHistoryFilter(topic, opponent, human, outcome, words);
+    }
+
     public Specification<Game> of(PlayerIdentifier player) {
-        return Specification.allOf(Stream.of(
+        return Specification.allOf(Stream.concat(words.stream().map(GameHistoryFilter::naming), Stream.of(
                 played(player),
                 topic == null ? null : is("topic", topic),
                 opponent == null ? null : played(opponent),
@@ -28,7 +42,7 @@ public record GameHistoryFilter(@Nullable TopicIdentifier topic, @Nullable Playe
                     case DRAW -> status(GameStatus.FINISHED).and(isNull("winner"));
                     case WIN -> status(GameStatus.FINISHED).and(is("winner", player));
                     case LOSS -> status(GameStatus.FINISHED).and(Specification.not(isNull("winner"))).and(Specification.not(is("winner", player)));
-                }).filter(it -> it != null).toList());
+                }).filter(it -> it != null)).toList());
     }
 
     /** Les meilleurs scores de ce joueur d'abord, quelle que soit sa place ; la page demandée ne porte alors aucun tri. */
@@ -43,6 +57,11 @@ public record GameHistoryFilter(@Nullable TopicIdentifier topic, @Nullable Playe
             }
             return criteria.conjunction();
         };
+    }
+
+    private static Specification<Game> naming(GameWord word) {
+        Specification<Game> topic = (game, query, criteria) -> criteria.like(game.get("topicSearch"), "%" + word.word() + "%");
+        return Specification.anyOf(Stream.concat(Stream.of(topic), word.opponents().stream().map(GameHistoryFilter::played)).toList());
     }
 
     private static Specification<Game> played(PlayerIdentifier player) {

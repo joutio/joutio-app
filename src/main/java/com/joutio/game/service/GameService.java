@@ -28,6 +28,7 @@ import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.ddd.annotation.Service;
 import org.jmolecules.ddd.types.Association;
@@ -107,6 +108,14 @@ public class GameService {
     @Transactional(readOnly = true)
     public Page<Game> bestScores(PlayerIdentifier player, GameHistoryFilter filter, Pageable page) {
         return games.findAll(filter.of(player).and(GameHistoryFilter.bestScoreFirst(player)), page);
+    }
+
+    /** Les joueurs déjà affrontés, hors entraînement. */
+    @Transactional(readOnly = true)
+    public Set<PlayerIdentifier> opponents(PlayerIdentifier player) {
+        return Stream.concat(games.findSecondsAgainst(Association.forId(player)).stream(), games.findFirstsAgainst(Association.forId(player)).stream())
+                .map(Association::getId)
+                .collect(Collectors.toSet());
     }
 
     @Transactional(readOnly = true)

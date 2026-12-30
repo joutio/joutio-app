@@ -37,6 +37,14 @@ public interface Games extends Repository<Game, GameIdentifier>, AssociationReso
     @Query("select g from Game g where g.status = :status and (g.first in :players or g.second in :players)")
     List<Game> findByStatusAndPlayers(GameStatus status, Collection<Association<Player, PlayerIdentifier>> players);
 
+    /** Ses adversaires quand il tenait la première place, hors entraînement. */
+    @Query("select distinct g.second from Game g where g.first = :player and g.bot is null")
+    List<Association<Player, PlayerIdentifier>> findSecondsAgainst(Association<Player, PlayerIdentifier> player);
+
+    /** Ses adversaires quand il tenait la seconde. */
+    @Query("select distinct g.first from Game g where g.second = :player and g.bot is null")
+    List<Association<Player, PlayerIdentifier>> findFirstsAgainst(Association<Player, PlayerIdentifier> player);
+
     @Query("select g from Game g where g.status = com.joutio.game.valueobject.GameStatus.FINISHED and ((g.first = :one and g.second = :other) or (g.first = :other and g.second = :one))")
     List<Game> findFinishedBetween(Association<Player, PlayerIdentifier> one, Association<Player, PlayerIdentifier> other);
 

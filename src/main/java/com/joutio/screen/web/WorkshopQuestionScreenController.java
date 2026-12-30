@@ -33,10 +33,11 @@ class WorkshopQuestionScreenController {
                                       @RequestParam(required = false) @Size(max = 100) String q,
                                       @RequestParam(required = false) QuestionStatus status,
                                       @RequestParam(required = false) Boolean translated,
+                                      @RequestParam(required = false) Boolean illustrated,
                                       @RequestParam(required = false) WorkshopQuestionSort sort,
                                       @RequestParam(defaultValue = "0") @Min(0) int page,
                                       @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
-        QuestionFilter filter = new QuestionFilter(topicId, null, q, status, translated, null, null);
+        QuestionFilter filter = new QuestionFilter(topicId, null, q, status, translated, null, null, illustrated);
         return screens.questions(me, filter, topicId, sort == null ? WorkshopQuestionSort.RECENT : sort, page, size);
     }
 

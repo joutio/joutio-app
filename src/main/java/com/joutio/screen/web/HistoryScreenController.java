@@ -10,6 +10,7 @@ import com.joutio.screen.view.MatchItem;
 import com.joutio.topic.identifier.TopicIdentifier;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,6 +27,7 @@ class HistoryScreenController {
 
     @GetMapping("/api/screens/history")
     HistoryScreen history(@RequestAttribute PlayerIdentifier me,
+                          @RequestParam(defaultValue = "") @Size(max = 100) String q,
                           @RequestParam(required = false) @Nullable PlayerIdentifier opponentId,
                           @RequestParam(required = false) @Nullable TopicIdentifier topicId,
                           @RequestParam(required = false) MatchItem.@Nullable OpponentType opponentType,
@@ -34,6 +36,6 @@ class HistoryScreenController {
                           @RequestParam(defaultValue = "0") @Min(0) int page,
                           @RequestParam(defaultValue = "20") @Min(1) @Max(50) int size) {
         Boolean human = opponentType == null ? null : opponentType == MatchItem.OpponentType.HUMAN;
-        return history.of(me, new GameHistoryFilter(topicId, opponentId, human, outcome), sort, page, size);
+        return history.of(me, q, new GameHistoryFilter(topicId, opponentId, human, outcome), sort, page, size);
     }
 }

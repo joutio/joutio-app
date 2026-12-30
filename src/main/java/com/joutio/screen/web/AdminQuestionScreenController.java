@@ -42,7 +42,7 @@ class AdminQuestionScreenController {
                                                @RequestParam(required = false) QuestionSort sort,
                                                @RequestParam(defaultValue = "0") @Min(0) int page,
                                                @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        QuestionFilter filter = new QuestionFilter(topicId, null, q, status, null, null, difficulty);
+        QuestionFilter filter = new QuestionFilter(topicId, null, q, status, null, null, difficulty, null);
         Sort order = Sort.by(Sort.Direction.DESC, sort == QuestionSort.RECENT_CREATED ? "createdAt" : "updatedAt");
         return screens.catalogue(filter, Boolean.TRUE.equals(reportedOnly), PageRequest.of(page, size, order));
     }

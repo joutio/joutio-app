@@ -3,7 +3,7 @@ package com.joutio.screen.service;
 import com.joutio.game.aggregate.Game;
 import com.joutio.game.service.GameService;
 import com.joutio.game.valueobject.GameHistoryFilter;
-import com.joutio.game.valueobject.GameOutcome;
+import com.joutio.game.valueobject.GameWord;
 import com.joutio.player.aggregate.Player;
 import com.joutio.player.identifier.PlayerIdentifier;
 import com.joutio.player.service.PlayerService;
@@ -11,7 +11,9 @@ import com.joutio.screen.view.*;
 import com.joutio.shared.valueobject.Language;
 import com.joutio.shared.valueobject.SearchResponse;
 import com.joutio.topic.identifier.TopicIdentifier;
+import com.joutio.topic.valueobject.SearchText;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import org.jmolecules.ddd.annotation.Service;
@@ -34,8 +36,9 @@ public class HistoryScreenService {
     private final PlayerCardService cards;
     private final MatchService matches;
 
-    public HistoryScreen of(PlayerIdentifier me, GameHistoryFilter filter, HistorySort sort, int page, int size) {
+    public HistoryScreen of(PlayerIdentifier me, String text, GameHistoryFilter asked, HistorySort sort, int page, int size) {
         Language language = players.find(me).map(Player::getLanguage).orElse(Language.FR);
+        GameHistoryFilter filter = asked.naming(words(me, text));
         Page<Game> found = switch (sort) {
             case RECENT -> games.history(me, filter, PageRequest.of(page, size, NEWEST));
             case OLDEST -> games.history(me, filter, PageRequest.of(page, size, Sort.by(Sort.Direction.ASC, "createdAt")));
@@ -52,6 +55,15 @@ public class HistoryScreenService {
                         shape.first(), shape.last(), shape.empty()),
                 filter.opponent() == null ? null : cards.of(List.of(filter.opponent())).get(filter.opponent()),
                 filter.topic() == null ? null : playedTopic(me, filter.topic(), language));
+    }
+
+    private List<GameWord> words(PlayerIdentifier me, String text) {
+        List<String> words = SearchText.words(text).toList();
+        if (words.isEmpty()) {
+            return List.of();
+        }
+        Set<PlayerIdentifier> opponents = games.opponents(me);
+        return words.stream().map(word -> new GameWord(word, players.named(word, opponents))).toList();
     }
 
     /** Le sujet tel qu'il a été joué la dernière fois, même supprimé depuis ; rien s'il ne l'a jamais joué. */

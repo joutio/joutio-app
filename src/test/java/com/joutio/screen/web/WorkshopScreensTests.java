@@ -189,6 +189,8 @@ class WorkshopScreensTests {
         done(bob, HttpMethod.PUT, "/api/questions/{id}/contents/en", content.replace("Capitale", "Capital"), question);
         done(bob, HttpMethod.PUT, "/api/questions/{id}/correct-answer", "{\"correctAnswer\":\"B\"}", question);
         done(bob, HttpMethod.PUT, "/api/questions/{id}/image", "{\"url\":\"http://image\"}", question);
+        assertThat(read(call(bob, HttpMethod.GET, "/api/screens/workshop/{id}/questions?illustrated=true", null, topic), "$.page.totalElements")).isEqualTo("1");
+        assertThat(read(call(bob, HttpMethod.GET, "/api/screens/workshop/{id}/questions?illustrated=false", null, topic), "$.page.totalElements")).isEqualTo("0");
         done(bob, HttpMethod.DELETE, "/api/questions/{id}/image", null, question);
         done(ada, HttpMethod.PUT, "/api/questions/{id}/rejection", "{\"reason\":\"Trop facile\"}", question);
         assertThat(call(ada, HttpMethod.PUT, "/api/questions/{id}/rejection", "{\"reason\":\"" + "x".repeat(501) + "\"}", question))

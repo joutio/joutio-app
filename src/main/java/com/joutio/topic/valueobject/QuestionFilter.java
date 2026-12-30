@@ -16,11 +16,11 @@ import org.springframework.data.jpa.domain.Specification;
  */
 public record QuestionFilter(@Nullable TopicIdentifier topic, @Nullable PlayerIdentifier author, @Nullable String text,
                              @Nullable QuestionStatus status, @Nullable Boolean translated, @Nullable Boolean reported,
-                             @Nullable Difficulty difficulty) implements ValueObject {
+                             @Nullable Difficulty difficulty, @Nullable Boolean illustrated) implements ValueObject {
 
     /** Le même filtre, sur les questions de ce joueur seulement. */
     public QuestionFilter writtenBy(PlayerIdentifier player) {
-        return new QuestionFilter(topic, player, text, status, translated, reported, difficulty);
+        return new QuestionFilter(topic, player, text, status, translated, reported, difficulty, illustrated);
     }
 
     /** Atelier et console : sans statut, tous les statuts, archivées comprises. */
@@ -32,7 +32,8 @@ public record QuestionFilter(@Nullable TopicIdentifier topic, @Nullable PlayerId
                         status == null ? null : is("status", status),
                         translated == null ? null : is("translated", translated),
                         reported == null ? null : reported(reported),
-                        difficulty == null ? null : is("difficulty", difficulty)),
+                        difficulty == null ? null : is("difficulty", difficulty),
+                        illustrated == null ? null : illustrated(illustrated)),
                 text == null ? Stream.empty() : SearchText.words(text).map(QuestionFilter::mentions))
                 .filter(it -> it != null).toList());
     }
@@ -48,6 +49,10 @@ public record QuestionFilter(@Nullable TopicIdentifier topic, @Nullable PlayerId
     private static Specification<Question> reported(boolean reported) {
         Specification<Question> open = (question, query, criteria) -> criteria.greaterThan(question.get("openReports"), 0);
         return reported ? open : Specification.not(open);
+    }
+
+    private static Specification<Question> illustrated(boolean wanted) {
+        return (question, query, criteria) -> wanted ? criteria.isNotNull(question.get("imageUrl")) : criteria.isNull(question.get("imageUrl"));
     }
 
     private static Specification<Question> mentions(String word) {

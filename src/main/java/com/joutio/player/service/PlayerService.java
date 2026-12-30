@@ -21,6 +21,7 @@ import com.joutio.shared.valueobject.Language;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.UnaryOperator;
 import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
@@ -103,6 +104,14 @@ public class PlayerService {
     @Transactional(readOnly = true)
     public List<PlayerIdentifier> named(String text, int limit) {
         return search(new PlayerFilter(text), limit).stream().map(Player::getId).toList();
+    }
+
+    /** Parmi ces joueurs, ceux dont le pseudonyme contient ce texte. */
+    @Transactional(readOnly = true)
+    public Set<PlayerIdentifier> named(String text, Collection<PlayerIdentifier> among) {
+        return players.findAll(new PlayerFilter(text).of().and((player, _, _) -> player.get("id").in(among))).stream()
+                .map(Player::getId)
+                .collect(Collectors.toSet());
     }
 
     /**

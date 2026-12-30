@@ -55,6 +55,27 @@ class HistoryScreenTests extends PlayersScreenTestSupport {
     }
 
     @Test
+    void theSearchReadsThePlayedTopicAndTheOpponentWithoutAccents() throws Exception {
+        PlayerIdentifier ada = player();
+        String pseudonym = unique("Bob");
+        PlayerIdentifier bob = player(pseudonym);
+        TopicIdentifier greece = topic("Grèce antique");
+        TopicIdentifier jazz = topic("Jazz");
+        GameIdentifier greek = wonBy(ada, bob, greece);
+        GameIdentifier music = wonBy(bob, ada, jazz);
+        GameIdentifier other = wonBy(ada, player(), jazz);
+        GameIdentifier training = trained(ada, greece);
+
+        assertThat(ids(screen(ada, "history?q=ANTIQUE grece"))).containsExactly(of(training, greek));
+        assertThat(ids(screen(ada, "history?q=" + pseudonym.toLowerCase()))).containsExactly(of(music, greek));
+        assertThat(ids(screen(ada, "history?q=jazz " + pseudonym))).containsExactly(of(music));
+        assertThat(ids(screen(ada, "history?q=jazz&outcome=WIN"))).containsExactly(of(other));
+        assertThat(ids(screen(ada, "history?q=jazz&sort=SCORE"))).containsExactlyInAnyOrder(of(music, other));
+        assertThat(ids(screen(ada, "history?q= "))).hasSize(4);
+        assertThat(ids(screen(ada, "history?q=nowhere"))).isEmpty();
+    }
+
+    @Test
     void theFiltersKeepTheMatchingGamesAndTheHeaderNamesThem() throws Exception {
         PlayerIdentifier ada = player();
         String pseudonym = unique("Bob");

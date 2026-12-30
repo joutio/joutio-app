@@ -2797,6 +2797,14 @@
             }
           },
           {
+            "name": "illustrated",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -4193,6 +4201,17 @@
         ],
         "operationId": "history",
         "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 0,
+              "type": "string",
+              "default": ""
+            }
+          },
           {
             "name": "opponentId",
             "in": "query",
