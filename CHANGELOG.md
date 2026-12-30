@@ -1,3 +1,9 @@
+## [1.27.0](https://github.com/joutio/joutio-app/compare/v1.26.0...v1.27.0) (2026-12-30)
+
+### Features
+
+* search the followed players and let the staff delete an account ([e5348b8](https://github.com/joutio/joutio-app/commit/e5348b8800b09cd9a44ca09fed15cc11e9c04b1d))
+
 ## [1.26.0](https://github.com/joutio/joutio-app/compare/v1.25.0...v1.26.0) (2026-12-30)
 
 ### Features
