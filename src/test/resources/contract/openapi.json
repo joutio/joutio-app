@@ -3479,6 +3479,17 @@
             }
           },
           {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 0,
+              "type": "string",
+              "default": ""
+            }
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -5483,6 +5494,37 @@
                 }
               }
             }
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "admin-account-controller"
+        ],
+        "operationId": "delete_4",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
           },
           "default": {
             "description": "Problème RFC 7807",
@@ -15100,7 +15142,8 @@
                 "REINSTATE",
                 "CLOSE_REPORTS",
                 "GRANT_PREMIUM",
-                "REVOKE_PREMIUM"
+                "REVOKE_PREMIUM",
+                "DELETE"
               ]
             }
           }

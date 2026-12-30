@@ -123,6 +123,18 @@ class AccountTests {
     }
 
     @Test
+    void theStaffDeletesAPlayerButNeitherThemselvesNorAColleague() {
+        AccountIdentifier by = new AccountIdentifier(UUID.randomUUID());
+        refused("identity:ownAccountProtected", () -> account.deleteBy(account.getId(), NOW));
+        refused("identity:ownAccountProtected", () -> account.suspend(SuspensionReason.SPAM, null, null, account.getId(), NOW));
+        account.grantStaff();
+        refused("identity:staffAccountProtected", () -> account.deleteBy(by, NOW));
+        account.revokeStaff();
+        account.deleteBy(by, NOW);
+        assertThat(account.getDeletedAt()).isEqualTo(NOW);
+    }
+
+    @Test
     void theSystemAccountIsProtected() {
         Account system = new Account(AccountIdentifier.SYSTEM, new Email("system@joutio.com"), null, NOW);
         assertThat(system.isStaff()).isTrue();

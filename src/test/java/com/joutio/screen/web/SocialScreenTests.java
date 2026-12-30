@@ -58,6 +58,25 @@ class SocialScreenTests extends PlayersScreenTestSupport {
     }
 
     @Test
+    void aSearchKeepsTheNamesOfTheTabAndBothCounts() throws Exception {
+        PlayerIdentifier ada = player();
+        PlayerIdentifier zelie = player(unique("Zelie"));
+        PlayerIdentifier marc = player(unique("Marc"));
+        follows.follow(ada, zelie);
+        follows.follow(ada, marc);
+        follows.follow(marc, ada);
+
+        JsonNode found = screen(ada, "social?q=ZEL");
+        assertThat(found.path("following").asInt()).isEqualTo(2);
+        assertThat(found.path("players").path("totalElements").asInt()).isEqualTo(1);
+        assertThat(found.path("players").path("content").path(0).path("player").path("playerId").asString()).isEqualTo(zelie.id().toString());
+        assertThat(screen(ada, "social?tab=FOLLOWERS&q=zel").path("players").path("content")).isEmpty();
+        assertThat(screen(ada, "social?tab=FOLLOWERS&q=marc").path("players").path("totalElements").asInt()).isEqualTo(1);
+        assertThat(screen(ada, "social?q=%").path("players").path("content")).isEmpty();
+        assertThat(screen(ada, "social?q= ").path("players").path("totalElements").asInt()).isEqualTo(2);
+    }
+
+    @Test
     void aFollowedPlayerWithoutProfileIsLeftOut() throws Exception {
         PlayerIdentifier ada = player();
         PlayerIdentifier gone = player();

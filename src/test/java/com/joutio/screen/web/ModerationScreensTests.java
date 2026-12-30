@@ -312,7 +312,7 @@ class ModerationScreensTests {
             assertThat(call(reporter, HttpMethod.POST, "/api/players/{p}/reports", "{\"reasons\":[\"CHEATING\"],\"comment\":null,\"gameId\":null}", bob))
                     .hasStatus(HttpStatus.NO_CONTENT);
         }
-        assertThat(actions(bob)).containsExactly("SUSPEND", "CLOSE_REPORTS", "GRANT_PREMIUM");
+        assertThat(actions(bob)).containsExactly("SUSPEND", "CLOSE_REPORTS", "GRANT_PREMIUM", "DELETE");
 
         String closure = "/api/admin/users/{u}/reports/closure";
         String body = "{\"outcome\":\"RESOLVED\",\"note\":\"Vu\"}";
@@ -325,10 +325,10 @@ class ModerationScreensTests {
         assertThat(read(closed, "$.total")).isEqualTo("2");
         assertThat(read(closed, "$.reports.content[0].report.status")).isEqualTo("RESOLVED");
         assertThat(read(closed, "$.reports.content[1].report.resolutionNote")).isEqualTo("Vu");
-        assertThat(actions(bob)).containsExactly("SUSPEND", "GRANT_PREMIUM");
+        assertThat(actions(bob)).containsExactly("SUSPEND", "GRANT_PREMIUM", "DELETE");
 
         accounts.suspend(new AccountIdentifier(bob), SuspensionReason.CHEATING, null, null, AccountIdentifier.SYSTEM);
-        assertThat(actions(bob)).containsExactly("REINSTATE", "GRANT_PREMIUM");
+        assertThat(actions(bob)).containsExactly("REINSTATE", "GRANT_PREMIUM", "DELETE");
         assertThat(actions(AccountIdentifier.SYSTEM.id())).isEmpty();
     }
 
@@ -336,7 +336,7 @@ class ModerationScreensTests {
     void theStaffGrantsPremiumThenWithdrawsItWithANote() throws Exception {
         assertThat(read(admin(HttpMethod.GET, "/api/admin/screens/players/{u}", null, bob), "$.account.staff")).isEqualTo("false");
         assertThat(admin(HttpMethod.PUT, "/api/admin/users/{u}/premium", "{\"durationDays\":1}", bob)).hasStatus(HttpStatus.NO_CONTENT);
-        assertThat(actions(bob)).containsExactly("SUSPEND", "REVOKE_PREMIUM");
+        assertThat(actions(bob)).containsExactly("SUSPEND", "REVOKE_PREMIUM", "DELETE");
 
         String revocation = "/api/admin/users/{u}/premium/revocation";
         assertThat(call(bob, HttpMethod.PUT, revocation, "{\"note\":null}", bob)).hasStatus(HttpStatus.FORBIDDEN);
@@ -345,7 +345,7 @@ class ModerationScreensTests {
         MvcTestResult file = admin(HttpMethod.GET, "/api/admin/screens/players/{u}", null, bob);
         assertThat(read(file, "$.premiums[0].revocationNote")).isEqualTo("Essai fini");
         assertThat(read(file, "$.premiums[0].revokedBy")).isEqualTo(ada.toString());
-        assertThat(actions(bob)).containsExactly("SUSPEND", "GRANT_PREMIUM");
+        assertThat(actions(bob)).containsExactly("SUSPEND", "GRANT_PREMIUM", "DELETE");
         // Rien à retirer : rien ne change.
         assertThat(admin(HttpMethod.PUT, revocation, "{\"note\":null}", bob)).hasStatus(HttpStatus.NO_CONTENT);
     }

@@ -46,6 +46,13 @@ class AdminAccountController {
         accounts.reinstate(userId, ReinstatementReason.MANUAL, note(request.note()), me);
     }
 
+    /** Définitif : chaque module efface ou rend anonyme ce qu'il possède. */
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@RequestAttribute("me") AccountIdentifier me, @PathVariable AccountIdentifier userId) {
+        accounts.deleteBy(userId, me);
+    }
+
     @PutMapping("/premium")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void grantPremium(@RequestAttribute("me") AccountIdentifier me, @PathVariable AccountIdentifier userId,

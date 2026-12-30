@@ -115,6 +115,10 @@ public class AccountService {
         change(id, account -> account.delete(clock.instant()));
     }
 
+    public void deleteBy(AccountIdentifier id, AccountIdentifier by) {
+        change(id, account -> account.deleteBy(by, clock.instant()));
+    }
+
     void expirePremium(AccountIdentifier id) {
         change(id, account -> account.expirePremium(clock.instant()));
     }

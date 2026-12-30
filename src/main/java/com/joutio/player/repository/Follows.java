@@ -27,6 +27,18 @@ public interface Follows extends Repository<Follow, FollowIdentifier> {
 
     Page<Follow> findByFollowed(Association<Player, PlayerIdentifier> followed, Pageable page);
 
+    /** Ceux qu'il suit et dont le pseudonyme contient ce texte, sans casse. */
+    @Query("""
+            select f from Follow f where f.follower = :follower and exists (
+            select 1 from Player p where p.id.id = cast(f.followed as java.util.UUID) and locate(lower(:text), lower(p.pseudonym.pseudonym)) > 0)""")
+    Page<Follow> followedNamed(Association<Player, PlayerIdentifier> follower, String text, Pageable page);
+
+    /** Ceux qui le suivent et dont le pseudonyme contient ce texte, sans casse. */
+    @Query("""
+            select f from Follow f where f.followed = :followed and exists (
+            select 1 from Player p where p.id.id = cast(f.follower as java.util.UUID) and locate(lower(:text), lower(p.pseudonym.pseudonym)) > 0)""")
+    Page<Follow> followersNamed(Association<Player, PlayerIdentifier> followed, String text, Pageable page);
+
     long countByFollower(Association<Player, PlayerIdentifier> follower);
 
     long countByFollowed(Association<Player, PlayerIdentifier> followed);

@@ -51,9 +51,11 @@ public class FollowService {
         return find(follower, followed).isPresent();
     }
 
+    /** Ceux qu'il suit, dont le pseudonyme contient ce texte ; tous sans texte. */
     @Transactional(readOnly = true)
-    public Page<Follow> followedBy(PlayerIdentifier player, Pageable page) {
-        return follows.findByFollower(Association.forId(player), page);
+    public Page<Follow> followedBy(PlayerIdentifier player, String text, Pageable page) {
+        return text.isBlank() ? follows.findByFollower(Association.forId(player), page)
+                : follows.followedNamed(Association.forId(player), text.strip(), page);
     }
 
     /** Tous ceux qu'il suit. */
@@ -62,9 +64,11 @@ public class FollowService {
         return follows.findByFollower(Association.forId(player)).stream().map(follow -> follow.getFollowed().getId()).toList();
     }
 
+    /** Ceux qui le suivent, dont le pseudonyme contient ce texte ; tous sans texte. */
     @Transactional(readOnly = true)
-    public Page<Follow> followersOf(PlayerIdentifier player, Pageable page) {
-        return follows.findByFollowed(Association.forId(player), page);
+    public Page<Follow> followersOf(PlayerIdentifier player, String text, Pageable page) {
+        return text.isBlank() ? follows.findByFollowed(Association.forId(player), page)
+                : follows.followersNamed(Association.forId(player), text.strip(), page);
     }
 
     @Transactional(readOnly = true)

@@ -139,6 +139,7 @@ public class Account extends AbstractAggregateRoot<Account> implements Aggregate
     public Account suspend(SuspensionReason reason, @Nullable ModerationNote note, @Nullable ModerationTerm term, AccountIdentifier by, Instant now) {
         requireNotSystem();
         requireNotDeleted();
+        requireNotSelf(by);
         if (suspension(now).isPresent()) {
             throw new Problem(HttpStatus.BAD_REQUEST, "urn:joutio:identity:accountAlreadySuspended", "The account is already suspended");
         }
@@ -235,6 +236,16 @@ public class Account extends AbstractAggregateRoot<Account> implements Aggregate
         return this;
     }
 
+    /** Un membre du staff efface le compte d'un joueur, jamais le sien ni celui d'un autre membre. */
+    public Account deleteBy(AccountIdentifier by, Instant now) {
+        requireNotSystem();
+        requireNotSelf(by);
+        if (staff) {
+            throw new Problem(HttpStatus.FORBIDDEN, "urn:joutio:identity:staffAccountProtected", "A staff account cannot be deleted this way");
+        }
+        return delete(now);
+    }
+
     public Account delete(Instant now) {
         requireNotSystem();
         if (deletedAt == null) {
@@ -261,6 +272,12 @@ public class Account extends AbstractAggregateRoot<Account> implements Aggregate
     private void requireNotSystem() {
         if (id.equals(AccountIdentifier.SYSTEM)) {
             throw new Problem(HttpStatus.FORBIDDEN, "urn:joutio:identity:systemAccountProtected", "The system account cannot be changed this way");
+        }
+    }
+
+    private void requireNotSelf(AccountIdentifier by) {
+        if (id.equals(by)) {
+            throw new Problem(HttpStatus.FORBIDDEN, "urn:joutio:identity:ownAccountProtected", "This decision cannot be taken on one's own account");
         }
     }
 

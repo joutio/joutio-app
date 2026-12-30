@@ -145,6 +145,25 @@ class AdminTests extends ScreenTestSupport {
     }
 
     @Test
+    void theStaffDeletesAPlayerButNeitherThemselvesNorAColleague() throws Exception {
+        PlayerIdentifier target = player(unique("Target"));
+        PlayerIdentifier colleague = player(unique("Colleague"));
+        accounts.grantStaff(new AccountIdentifier(colleague.id()));
+        assertThat(actions(target)).contains("SUSPEND", "DELETE");
+        assertThat(actions(colleague)).contains("SUSPEND").doesNotContain("DELETE");
+        assertThat(actions(staff)).doesNotContain("SUSPEND", "DELETE");
+
+        assertThat(call(staff, HttpMethod.DELETE, "/api/admin/users/" + colleague.id(), null)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(call(staff, HttpMethod.DELETE, "/api/admin/users/" + staff.id(), null)).hasStatus(HttpStatus.FORBIDDEN);
+        assertThat(suspend(staff, "{\"reason\":\"SPAM\",\"note\":null,\"durationHours\":48}")).hasStatus(HttpStatus.FORBIDDEN);
+
+        assertThat(call(staff, HttpMethod.DELETE, "/api/admin/users/" + target.id(), null)).hasStatus(HttpStatus.NO_CONTENT);
+        await().until(() -> players.find(target).isEmpty());
+        assertThat(read("/api/admin/screens/players/" + target.id()).path("account").path("status").asString()).isEqualTo("DELETED");
+        assertThat(actions(target)).doesNotContain("DELETE");
+    }
+
+    @Test
     void theDossierJoinsTheRightsTheProfileAndTheReceivedReports() throws Exception {
         PlayerIdentifier ada = player(unique("Ada"));
         PlayerIdentifier bob = player(unique("Bob"));
@@ -249,6 +268,10 @@ class AdminTests extends ScreenTestSupport {
     private List<UUID> sorted(AccountFilter filter, String property) {
         return accounts.search(filter, PageRequest.of(0, 10, Sort.by(Sort.Direction.DESC, property)))
                 .map(it -> it.getId().id()).getContent();
+    }
+
+    private List<String> actions(PlayerIdentifier player) throws Exception {
+        return read("/api/admin/screens/players/" + player.id()).path("actions").valueStream().map(JsonNode::asString).toList();
     }
 
     private int count(PlayerIdentifier player) {

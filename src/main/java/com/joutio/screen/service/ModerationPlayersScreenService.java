@@ -81,11 +81,11 @@ public class ModerationPlayersScreenService {
     }
 
     /** Un signalement effacé, avec son auteur ou sa cible, n'existe plus. */
-    public StaffPlayerScreen reported(PlayerReportIdentifier report) {
-        return player(reports.target(report).orElseThrow(ReportedPlayer::reportNotFound));
+    public StaffPlayerScreen reported(PlayerIdentifier me, PlayerReportIdentifier report) {
+        return player(me, reports.target(report).orElseThrow(ReportedPlayer::reportNotFound));
     }
 
-    public StaffPlayerScreen player(PlayerIdentifier id) {
+    public StaffPlayerScreen player(PlayerIdentifier me, PlayerIdentifier id) {
         Account account = accounts.findAny(new AccountIdentifier(id.id()))
                 .orElseThrow(() -> new Problem(HttpStatus.NOT_FOUND, "urn:joutio:user:notFound", "This account does not exist"));
         Instant now = clock.instant();
@@ -100,15 +100,18 @@ public class ModerationPlayersScreenService {
                 reports.count(id, true),
                 reports.reasons(id, false),
                 items(id, latest).getContent(),
-                actions(account, latest.getTotalElements() > 0, now));
+                actions(account, new AccountIdentifier(me.id()), latest.getTotalElements() > 0, now));
     }
 
-    /** Le compte système et un compte supprimé ne se suspendent pas et ne reçoivent pas Premium. */
-    private static Set<StaffPlayerAction> actions(Account account, boolean open, Instant now) {
+    /**
+     * Le compte système et un compte supprimé ne se suspendent pas et ne reçoivent pas Premium. Personne ne se suspend soi-même,
+     * et un compte du staff ne s'efface pas d'ici.
+     */
+    private static Set<StaffPlayerAction> actions(Account account, AccountIdentifier me, boolean open, Instant now) {
         Set<StaffPlayerAction> actions = EnumSet.noneOf(StaffPlayerAction.class);
         if (account.status(now) == AccountStatus.SUSPENDED) {
             actions.add(StaffPlayerAction.REINSTATE);
-        } else if (account.status(now) == AccountStatus.ACTIVE && !account.getId().equals(AccountIdentifier.SYSTEM)) {
+        } else if (account.status(now) == AccountStatus.ACTIVE && !account.getId().equals(AccountIdentifier.SYSTEM) && !account.getId().equals(me)) {
             actions.add(StaffPlayerAction.SUSPEND);
         }
         if (account.getPremiums().stream().anyMatch(it -> it.active(now))) {
@@ -118,6 +121,9 @@ public class ModerationPlayersScreenService {
         }
         if (open) {
             actions.add(StaffPlayerAction.CLOSE_REPORTS);
+        }
+        if (account.status(now) != AccountStatus.DELETED && !account.isStaff()) {
+            actions.add(StaffPlayerAction.DELETE);
         }
         return actions;
     }

@@ -26,10 +26,10 @@ public class SocialScreenService {
     private final FollowService follows;
     private final PlayerRowService rows;
 
-    public SocialScreen of(PlayerIdentifier me, SocialTab tab, SocialSort sort, int page, int size) {
+    public SocialScreen of(PlayerIdentifier me, SocialTab tab, String text, SocialSort sort, int page, int size) {
         Sort.Direction direction = sort == SocialSort.RECENT ? Sort.Direction.DESC : Sort.Direction.ASC;
         PageRequest request = PageRequest.of(page, size, Sort.by(direction, "since"));
-        Page<Follow> followed = tab == SocialTab.FOLLOWING ? follows.followedBy(me, request) : follows.followersOf(me, request);
+        Page<Follow> followed = tab == SocialTab.FOLLOWING ? follows.followedBy(me, text, request) : follows.followersOf(me, text, request);
         List<PlayerRowItem> lines = rows.of(followed.stream()
                 .map(follow -> (tab == SocialTab.FOLLOWING ? follow.getFollowed() : follow.getFollower()).getId())
                 .toList());

@@ -20,6 +20,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -46,14 +47,14 @@ class ModerationPlayersScreenController {
     }
 
     @GetMapping("/players/{userId}")
-    StaffPlayerScreen staffPlayer(@PathVariable PlayerIdentifier userId) {
-        return screens.player(userId);
+    StaffPlayerScreen staffPlayer(@RequestAttribute PlayerIdentifier me, @PathVariable PlayerIdentifier userId) {
+        return screens.player(me, userId);
     }
 
     /** Le dossier du joueur que vise ce signalement : une notification ne porte que lui. */
     @GetMapping("/user-reports/{reportId}")
-    StaffPlayerScreen reportedStaffPlayer(@PathVariable PlayerReportIdentifier reportId) {
-        return screens.reported(reportId);
+    StaffPlayerScreen reportedStaffPlayer(@RequestAttribute PlayerIdentifier me, @PathVariable PlayerReportIdentifier reportId) {
+        return screens.reported(me, reportId);
     }
 
     @GetMapping("/players/{userId}/reports")

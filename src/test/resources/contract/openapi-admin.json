@@ -1214,6 +1214,37 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "admin-account-controller"
+        ],
+        "operationId": "delete_4",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Problème RFC 7807",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExceptionResponse"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/admin/user-reports": {
