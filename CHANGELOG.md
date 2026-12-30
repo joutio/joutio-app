@@ -1,3 +1,9 @@
+## [1.26.0](https://github.com/joutio/joutio-app/compare/v1.25.0...v1.26.0) (2026-12-30)
+
+### Features
+
+* purge unused images, show storage usage and search titles ([0f95607](https://github.com/joutio/joutio-app/commit/0f9560700507de48a0f6d7e204ec366a844aecb5))
+
 ## [1.25.0](https://github.com/joutio/joutio-app/compare/v1.24.0...v1.25.0) (2026-12-29)
 
 ### Features
